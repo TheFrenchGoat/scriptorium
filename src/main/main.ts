@@ -9,7 +9,13 @@ import { registerFileIpc } from './ipc/files';
 import { registerBackupIpc } from './ipc/backups';
 import { registerGrammarIpc, stopGrammarServer } from './ipc/grammar';
 import { checkForUpdates, setupAutoUpdater, FOUR_HOURS_MS } from './updater';
-import { mainText, setMainLanguageSource } from './main-texts';
+import { mainMessage, mainText, setMainLanguageSource } from './main-texts';
+import {
+  hasPendingProjectWrites,
+  PROJECT_WRITES_TIMEOUT_MS,
+  startProjectStorage,
+  waitForProjectWrites
+} from './project-files';
 
 // Langue des messages d'erreur du processus principal, relue à chaque message.
 setMainLanguageSource(() => store.get('language'));
@@ -101,6 +107,10 @@ async function prepareForQuit(): Promise<void> {
   if (target && !target.isDestroyed()) {
     await saveBeforeClose(target);
   }
+
+  // Les fichiers de projets doivent être complets avant que l'installateur
+  // démarre.
+  await waitForProjectWrites(PROJECT_WRITES_TIMEOUT_MS);
 
   quitPreparedUntil = Date.now() + 15000;
 }
@@ -336,6 +346,38 @@ function setupContentSecurityPolicy(): void {
   });
 }
 
+/**
+ * Prépare le rangement des projets dès le démarrage et signale, s'il y en a,
+ * un fichier de projet abîmé (mis de côté) ou illisible. Ne rejette jamais.
+ */
+async function showProjectStorageProblems(): Promise<void> {
+  try {
+    const report = await startProjectStorage();
+    let message = '';
+
+    if (report.unavailable) {
+      message = mainMessage('projectFilesUnavailable');
+    } else if (report.damaged.length > 0) {
+      message = mainMessage('projectFilesDamaged', { files: report.damaged.join(', ') });
+    }
+
+    if (message === '') {
+      return;
+    }
+
+    const options = { type: 'warning' as const, title: 'Scriptorium', message };
+    const target = getWindow();
+
+    if (target && !target.isDestroyed()) {
+      await dialog.showMessageBox(target, options);
+    } else {
+      await dialog.showMessageBox(options);
+    }
+  } catch (error) {
+    console.error('[projets]', error);
+  }
+}
+
 // --- Câblage IPC (une seule fois, avant la création de la fenêtre) ---
 ipcMain.handle('window:set-fullscreen', (_event, enabled: unknown) => {
   const target = getWindow();
@@ -354,6 +396,10 @@ void app.whenReady().then(() => {
   setupContentSecurityPolicy();
   createWindow();
   setupAutoUpdater(getWindow, prepareForQuit);
+
+  // Rangement des projets : transfert au premier lancement, signalement d'un
+  // fichier abîmé.
+  void showProjectStorageProblems();
 
   // Premier check 5s après le démarrage (laisse l'UI se charger), puis check
   // périodique pour les sessions d'écriture qui restent ouvertes longtemps.
@@ -376,6 +422,32 @@ void app.whenReady().then(() => {
 });
 
 app.on('will-quit', stopGrammarServer);
+
+// Avant de quitter : on attend la fin des écritures de projets en cours
+// (10 secondes au plus), puis on quitte vraiment. Les fichiers sont écrits de
+// façon sécurisée : même interrompue, une écriture n'abîme rien.
+let projectWritesWaiting = false;
+let projectWritesGaveUp = false;
+
+app.on('before-quit', (event) => {
+  if (projectWritesGaveUp || !hasPendingProjectWrites()) {
+    return;
+  }
+
+  event.preventDefault();
+
+  if (projectWritesWaiting) {
+    return;
+  }
+
+  projectWritesWaiting = true;
+
+  void waitForProjectWrites(PROJECT_WRITES_TIMEOUT_MS).finally(() => {
+    projectWritesWaiting = false;
+    projectWritesGaveUp = hasPendingProjectWrites();
+    app.quit();
+  });
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

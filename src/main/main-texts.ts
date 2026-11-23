@@ -66,6 +66,11 @@ const fr = {
   fileExternalUrlInvalid: 'URL externe invalide.',
   persistChapterDataInvalid: 'Données de sauvegarde du chapitre invalides.',
   persistProjectNotFound: 'Le projet « {name} » est introuvable.',
+  persistProjectsDataInvalid: 'Données des projets invalides.',
+  projectFilesDamaged:
+    'Un fichier de projet abîmé a été mis de côté, sans rien effacer : {files}. Vous pouvez récupérer ce projet depuis ses sauvegardes.',
+  projectFilesUnavailable:
+    "Les fichiers des projets n'ont pas pu être lus. Rien n'a été effacé : fermez Scriptorium, puis relancez-le.",
   epubNoChapters: 'Aucun chapitre à exporter.',
   zipTooManyFiles: 'Trop de fichiers pour une archive ZIP simple.',
   zipTooLarge: 'Archive ZIP trop volumineuse.',
@@ -147,6 +152,11 @@ const en: Record<MainTextKey, string> = {
   fileExternalUrlInvalid: 'Invalid external URL.',
   persistChapterDataInvalid: 'Invalid chapter save data.',
   persistProjectNotFound: 'The project "{name}" cannot be found.',
+  persistProjectsDataInvalid: 'Invalid project data.',
+  projectFilesDamaged:
+    'A damaged project file was set aside, nothing was deleted: {files}. You can recover this project from its backups.',
+  projectFilesUnavailable:
+    'The project files could not be read. Nothing was deleted: close Scriptorium, then open it again.',
   epubNoChapters: 'No chapters to export.',
   zipTooManyFiles: 'Too many files for a simple ZIP archive.',
   zipTooLarge: 'ZIP archive too large.',

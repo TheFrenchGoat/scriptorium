@@ -8,9 +8,9 @@
 // `store:save-project-chapter`. Seuls le nom du projet, le nom du chapitre et
 // son HTML traversent alors IPC.
 //
-// Important : electron-store réécrit toujours physiquement son fichier JSON.
-// Cette optimisation évite surtout de transférer et de reconstruire tous les
-// projets dans le renderer à chaque sauvegarde automatique.
+// Les projets sont rangés dans un fichier par projet (voir project-files.ts) :
+// seul le fichier du projet modifié est réécrit, sans figer l'application.
+// config.json ne garde que les réglages.
 
 import { ipcMain } from 'electron';
 import { store } from '../store';
@@ -18,12 +18,16 @@ import type {
   EditorPrefs,
   LanguageCode,
   LegacyData,
-  ProjectsMap,
   ThemeName,
   UiState,
   WritingStats
 } from '../../shared/types';
 import { mainMessage } from '../main-texts';
+import {
+  getAllProjects,
+  saveAllProjects,
+  saveProjectChapter
+} from '../project-files';
 
 export interface NativeSpellcheckHost {
   /** Appliqué à la fenêtre courante quand la préférence change. */
@@ -71,103 +75,60 @@ export function registerPersistenceIpc(
   // PROJETS
   // -----------------------------------------------------------------------
 
+  // Les projets sont rangés dans un fichier par projet (voir project-files.ts).
+  // Chaque canal attend la fin de l'écriture avant de répondre.
+
   ipcMain.handle(
     'store:get-projects',
-    () => store.get('projects')
+    () => getAllProjects()
   );
 
   /**
    * Sauvegarde complète de tous les projets.
    *
    * Ce canal reste nécessaire pour les opérations qui modifient la structure
-   * globale : création, importation, suppression ou renommage d’un projet.
+   * globale : création, importation, suppression ou renommage d'un projet.
+   * Seuls les projets modifiés sont réécrits ; un projet retiré de la liste
+   * est déplacé dans projets/supprimes, jamais effacé.
    */
   ipcMain.handle(
     'store:save-projects',
-    (
+    async (
       _event,
-      projects: ProjectsMap
+      projects: unknown
     ) => {
-      store.set(
-        'projects',
-        projects
-      );
+      await saveAllProjects(projects);
 
       return true;
     }
   );
 
   /**
-   * Sauvegarde uniquement le contenu HTML d’un chapitre.
+   * Sauvegarde uniquement le contenu HTML d'un chapitre.
    *
-   * Le renderer n’envoie plus l’intégralité des projets à chaque frappe.
-   * On reconstruit cependant les objets avant de les transmettre à
-   * electron-store afin de ne pas modifier directement les références
-   * retournées par le store.
-   *
-   * On n’utilise volontairement pas une clé electron-store telle que :
-   *
-   * projects.Mon projet.chapters.Chapitre 1
-   *
-   * car les noms de projets et de chapitres sont libres et peuvent contenir
-   * des points. Ces points seraient interprétés comme des séparateurs de
-   * chemin par electron-store.
+   * Le renderer n'envoie pas tous les projets à chaque frappe : seul le
+   * fichier du projet concerné est réécrit.
    */
   ipcMain.handle(
     'store:save-project-chapter',
-    (
+    async (
       _event,
       payload: unknown
     ) => {
       if (
         !isSaveProjectChapterPayload(
           payload
-        )
+ )
       ) {
-        throw new Error(
-          mainMessage('persistChapterDataInvalid')
+ throw new Error(
+   mainMessage('persistChapterDataInvalid')
         );
       }
 
-      const {
-        projectName,
-        chapterName,
-        html
-      } = payload;
-
-      const projects =
-        store.get('projects') || {};
-
-      const project =
-        projects[projectName];
-
-      if (!project) {
-        throw new Error(
-          mainMessage('persistProjectNotFound', { name: String(projectName) })
-        );
-      }
-
-      const currentChapters =
-        project.chapters &&
-        typeof project.chapters ===
-          'object'
-          ? project.chapters
-          : {};
-
-      const nextProjects: ProjectsMap = {
-        ...projects,
-        [projectName]: {
-          ...project,
-          chapters: {
-            ...currentChapters,
-            [chapterName]: html
-          }
-        }
-      };
-
-      store.set(
-        'projects',
-        nextProjects
+      await saveProjectChapter(
+        payload.projectName,
+        payload.chapterName,
+        payload.html
       );
 
       return true;
@@ -374,16 +335,16 @@ export function registerPersistenceIpc(
   /*
    * Migration ponctuelle : au premier lancement de cette version, on récupère
    * les anciennes données localStorage transmises par le renderer et on les
-   * copie dans le store persistant si celui-ci est encore vide.
+   * range (un fichier par projet) si aucun projet n'existe encore.
    */
   ipcMain.handle(
     'store:migrate',
-    (
+    async (
       _event,
       legacyData: LegacyData
     ) => {
       const projects =
-        store.get('projects') || {};
+        await getAllProjects();
 
       const hasExistingData =
         Object.keys(projects).length >
@@ -394,22 +355,21 @@ export function registerPersistenceIpc(
         legacyData &&
         legacyData.projects
       ) {
-        store.set(
-          'projects',
-          legacyData.projects
+        await saveAllProjects(
+   legacyData.projects
         );
 
         if (legacyData.uiState) {
           store.set(
-            'uiState',
-            legacyData.uiState
+     'uiState',
+     legacyData.uiState
           );
         }
 
         if (legacyData.theme) {
-          store.set(
+   store.set(
             'theme',
-            legacyData.theme as ThemeName
+     legacyData.theme as ThemeName
           );
         }
 
@@ -417,9 +377,9 @@ export function registerPersistenceIpc(
           legacyData.currentProject
         ) {
           store.set(
-            'currentProject',
-            legacyData.currentProject
-          );
+     'currentProject',
+     legacyData.currentProject
+   );
         }
 
         return true;

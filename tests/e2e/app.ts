@@ -38,13 +38,48 @@ function kill(app: ElectronApplication): void {
   }
 }
 
-/** Contenu de config.json dans le dossier de donnees, ou null s'il est absent ou illisible. */
-export function readConfig(dataDir: string): unknown {
+/** Projets ranges dans le dossier projets (un fichier par projet, depuis la 1.5.4), par nom exact. */
+function readProjectFiles(dataDir: string): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  const dir = path.join(dataDir, 'projets');
+  let fileNames: string[] = [];
   try {
-    return JSON.parse(fs.readFileSync(path.join(dataDir, 'config.json'), 'utf8')) as unknown;
+    fileNames = fs.readdirSync(dir);
+  } catch {
+    return result;
+  }
+  for (const fileName of fileNames) {
+    if (!fileName.toLowerCase().endsWith('.json')) continue;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(path.join(dir, fileName), 'utf8')) as unknown;
+      if (parsed && typeof parsed === 'object') {
+ const name: unknown = Reflect.get(parsed, 'name');
+        if (typeof name === 'string') result[name] = Reflect.get(parsed, 'data');
+      }
+    } catch {
+      // Fichier illisible ou en cours de remplacement : ignore.
+    }
+  }
+  return result;
+}
+
+/**
+ * Contenu de config.json dans le dossier de donnees, ou null s'il est absent ou
+ * illisible. Les projets ranges dans le dossier projets (version 1.5.4) sont
+ * replaces dans config.projects : les tests lisent les projets comme avant.
+ */
+export function readConfig(dataDir: string): unknown {
+  let config: unknown;
+  try {
+    config = JSON.parse(fs.readFileSync(path.join(dataDir, 'config.json'), 'utf8')) as unknown;
   } catch {
     return null;
   }
+  if (!config || typeof config !== 'object') return null;
+  const root = config as Record<string, unknown>;
+  const stored = root.projects;
+  const inConfig = stored && typeof stored === 'object' ? (stored as Record<string, unknown>) : {};
+  return { ...root, projects: { ...inConfig, ...readProjectFiles(dataDir) } };
 }
 
 /** Lance Scriptorium. config : contenu initial du fichier de reglages (projets...). */

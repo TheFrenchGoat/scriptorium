@@ -61,6 +61,17 @@ export interface StoreSchema {
    * session.setSpellCheckerEnabled(), sans redémarrage.
    */
   nativeSpellcheckEnabled: boolean;
+
+  /**
+   * Rangement des projets (version 1.5.4) : vrai quand les projets de
+   * config.json ont été transférés dans le dossier projets, un fichier
+   * par projet (voir project-files.ts). config.json ne garde alors que les
+   * réglages.
+   */
+  projectFilesMigrated: boolean;
+
+  /** Ordre des projets rangés dans le dossier projets. */
+  projectOrder: string[];
 }
 
 // Tests automatiques (Playwright) : la variable SCRIPTORIUM_USER_DATA place
@@ -125,6 +136,10 @@ export const store = new Store<StoreSchema>({
       picky: true
     },
 
-    nativeSpellcheckEnabled: true
+    nativeSpellcheckEnabled: true,
+
+    /** Rangement des projets en fichiers (version 1.5.4), voir project-files.ts. */
+    projectFilesMigrated: false,
+    projectOrder: []
   }
 });
