@@ -365,6 +365,13 @@ async function showProjectStorageProblems(): Promise<void> {
       return;
     }
 
+    // Tests automatiques : message gardé en mémoire (lu par le test) au
+    // lieu d'une fenêtre, que les tests ne peuvent pas fermer.
+    if (process.env.SCRIPTORIUM_USER_DATA && !app.isPackaged) {
+      Reflect.set(globalThis, 'scriptoriumProjectWarning', message);
+      return;
+    }
+
     const options = { type: 'warning' as const, title: 'Scriptorium', message };
     const target = getWindow();
 

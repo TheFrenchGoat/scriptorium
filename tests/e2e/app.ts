@@ -1,9 +1,11 @@
 // tests/e2e/app.ts
 // Lancement de Scriptorium pour les tests automatiques (Playwright).
-// Chaque lancement utilise un dossier de donnees temporaire, neuf, supprime a
-// la fermeture : les vrais projets de l'utilisateur ne sont jamais lus ni
-// modifies. Si l'application n'utilise pas ce dossier, elle est arretee
-// immediatement et le test echoue.
+// Chaque lancement utilise un dossier de donnees temporaire : les vrais projets
+// de l'utilisateur ne sont jamais lus ni modifies. Par defaut, le dossier est
+// neuf et supprime a la fermeture. Un test de redemarrage peut fournir son
+// propre dossier (createDataDir) : il est garde entre deux lancements, puis
+// supprime par le test (removeDataDir). Si l'application n'utilise pas ce
+// dossier, elle est arretee immediatement et le test echoue.
 
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
 import fs from 'node:fs';
@@ -16,13 +18,24 @@ export interface LaunchedApp {
   app: ElectronApplication;
   page: Page;
   dataDir: string;
-  /** Ferme l'application puis supprime le dossier de donnees. */
+  /** Ferme l'application puis supprime le dossier de donnees (sauf dossier fourni). */
   close: () => Promise<void>;
-  /** Ferme l'application, relit config.json (projets enregistres) puis supprime le dossier. */
+  /** Ferme l'application, relit config.json (projets enregistres) puis supprime le dossier (sauf dossier fourni). */
   closeAndRead: () => Promise<unknown>;
 }
 
-function removeDir(dir: string): void {
+export interface LaunchOptions {
+  /** Dossier de donnees existant (createDataDir) : reutilise et garde a la fermeture. */
+  dataDir?: string;
+}
+
+/** Cree un dossier de donnees temporaire neuf (chemin reel). */
+export function createDataDir(): string {
+  return fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'scriptorium-e2e-')));
+}
+
+/** Supprime un dossier de donnees temporaire (laisse en place s'il est encore verrouille). */
+export function removeDataDir(dir: string): void {
   try {
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   } catch {
@@ -82,12 +95,18 @@ export function readConfig(dataDir: string): unknown {
   return { ...root, projects: { ...inConfig, ...readProjectFiles(dataDir) } };
 }
 
-/** Lance Scriptorium. config : contenu initial du fichier de reglages (projets...). */
-export async function launchApp(config?: Record<string, unknown>): Promise<LaunchedApp> {
+/**
+ * Lance Scriptorium. config : contenu initial du fichier de reglages (projets...).
+ * options.dataDir : dossier de donnees a reutiliser (garde a la fermeture).
+ */
+export async function launchApp(config?: Record<string, unknown>, options?: LaunchOptions): Promise<LaunchedApp> {
   const mainFile = path.join(ROOT, 'dist', 'main', 'main.js');
   if (!fs.existsSync(mainFile)) throw new Error('dist/main/main.js absent : lancez npm run build.');
-  const dataDir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'scriptorium-e2e-')));
-  if (config) fs.writeFileSync(path.join(dataDir, 'config.json'), JSON.stringify(config), 'utf8');
+  const keepDir = options?.dataDir !== undefined;
+  const dataDir = options?.dataDir ?? createDataDir();
+  const cleanup = (): void => {
+    if (!keepDir) removeDataDir(dataDir);
+  };
 
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
@@ -100,6 +119,7 @@ export async function launchApp(config?: Record<string, unknown>): Promise<Launc
 
   let app: ElectronApplication | null = null;
   try {
+    if (config) fs.writeFileSync(path.join(dataDir, 'config.json'), JSON.stringify(config), 'utf8');
     app = await electron.launch({ args: [ROOT], cwd: ROOT, env });
     const userData = await app.evaluate(({ app: electronApp }) => electronApp.getPath('userData'));
     if (path.resolve(userData).toLowerCase() !== path.resolve(dataDir).toLowerCase()) {
@@ -115,10 +135,10 @@ export async function launchApp(config?: Record<string, unknown>): Promise<Launc
       page,
       dataDir,
       close: async () => {
- try {
-   await launched.close();
- } finally {
-   removeDir(dataDir);
+        try {
+          await launched.close();
+        } finally {
+          cleanup();
         }
       },
       closeAndRead: async () => {
@@ -126,13 +146,13 @@ export async function launchApp(config?: Record<string, unknown>): Promise<Launc
    await launched.close();
    return readConfig(dataDir);
         } finally {
-          removeDir(dataDir);
+          cleanup();
         }
       }
     };
   } catch (error) {
     if (app) kill(app);
-    removeDir(dataDir);
+    cleanup();
     throw error;
   }
 }
