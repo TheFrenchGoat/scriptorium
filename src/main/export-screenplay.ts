@@ -648,7 +648,7 @@ export async function generateScreenplayOdt(
   const g = getGeometry(doc);
   const title = doc.titlePage ? getTitleLayout(doc.titlePage, g) : null;
 
-  const archive = buildZip([
+  const archive = await buildZip([
     { name: 'mimetype', data: ODT_MIME_TYPE, store: true },
     { name: 'META-INF/manifest.xml', data: MANIFEST },
     { name: 'content.xml', data: buildOdtContent(doc, title) },

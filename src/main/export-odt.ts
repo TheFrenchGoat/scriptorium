@@ -533,7 +533,7 @@ export async function generateExportOdt(filePath: string, doc: ExportDocument): 
   const pictures: OdtPicture[] = [];
   const content = buildContent(doc, pictures);
 
-  const archive = buildZip([
+  const archive = await buildZip([
     { name: 'mimetype', data: ODT_MIME_TYPE, store: true },
     { name: 'META-INF/manifest.xml', data: buildManifest(pictures) },
     { name: 'content.xml', data: content },

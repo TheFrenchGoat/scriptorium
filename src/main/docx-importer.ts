@@ -666,19 +666,25 @@ function parseDocxBlocks(documentXml: string, data: DocxStyles): ImportBlock[] {
 }
 
 /** Importe un fichier Word (.docx) et le transforme en projet Scriptorium. */
-export function importDocxProject(filePath: string): ImportedProject {
+export async function importDocxProject(filePath: string): Promise<ImportedProject> {
   if (typeof filePath !== 'string' || path.extname(filePath).toLowerCase() !== '.docx') {
     throw new Error(mainMessage('importDocxInvalid'));
   }
 
-  if (!fs.existsSync(filePath)) {
-    throw new Error(mainMessage('importDocxNotFound'));
+  let fileData: Buffer;
+  try {
+    fileData = await fs.promises.readFile(filePath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      throw new Error(mainMessage('importDocxNotFound'));
+    }
+    throw new Error(mainMessage('importDocxOpenFailed'));
   }
 
   let archive: AdmZip;
 
   try {
-    archive = new AdmZip(filePath);
+    archive = new AdmZip(fileData);
   } catch {
     throw new Error(mainMessage('importDocxOpenFailed'));
   }

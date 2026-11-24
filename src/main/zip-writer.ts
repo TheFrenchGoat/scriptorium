@@ -39,6 +39,10 @@ function buildCrcTable(): number[] {
 }
 
 function crc32(data: Buffer): number {
+  // Calcul natif de zlib quand il existe (bien plus rapide) ; sinon, calcul par table.
+  if (typeof zlib.crc32 === 'function') {
+    return zlib.crc32(data) >>> 0;
+  }
   let crc = 0xffffffff;
 
   for (let i = 0; i < data.length; i++) {
@@ -47,6 +51,19 @@ function crc32(data: Buffer): number {
   }
 
   return (crc ^ 0xffffffff) >>> 0;
+}
+
+/** Compresse sans bloquer le processus principal : zlib travaille dans un fil séparé. */
+function deflateRawAsync(data: Uint8Array): Promise<Buffer> {
+  return new Promise<Buffer>((resolve, reject) => {
+    zlib.deflateRaw(data, { level: 9 }, (error, result) => {
+      if (error) {
+        reject(error);
+      } else {
+ resolve(result);
+      }
+    });
+  });
 }
 
 function toDosDateTime(date: Date): { time: number; day: number } {
@@ -59,7 +76,7 @@ function toDosDateTime(date: Date): { time: number; day: number } {
 }
 
 /** Construit une archive ZIP en mémoire, fichiers dans l'ordre donné. */
-export function buildZip(entries: readonly ZipEntry[], date: Date = new Date()): Buffer {
+export async function buildZip(entries: readonly ZipEntry[], date: Date = new Date()): Promise<Buffer> {
   if (entries.length > 0xffff) {
     throw new Error(mainMessage('zipTooManyFiles'));
   }
@@ -73,7 +90,7 @@ export function buildZip(entries: readonly ZipEntry[], date: Date = new Date()):
     const name = Buffer.from(entry.name, 'utf8');
     const raw: Buffer = typeof entry.data === 'string' ? Buffer.from(entry.data, 'utf8') : entry.data;
     const store = entry.store === true;
-    const body: Buffer = store ? raw : zlib.deflateRawSync(raw, { level: 9 });
+    const body: Buffer = store ? raw : await deflateRawAsync(raw);
     const method = store ? 0 : 8;
     // Bit 11 : nom encodé en UTF-8 (seulement s'il contient autre chose que de l'ASCII).
     const flags = /^[\x20-\x7e]*$/.test(entry.name) ? 0 : 0x0800;

@@ -404,7 +404,7 @@ export async function generateExportEpub(
     ...media
   ];
 
-  await fs.promises.writeFile(filePath, buildZip(entries));
+  await fs.promises.writeFile(filePath, await buildZip(entries));
 
   return { coverMissing };
 }

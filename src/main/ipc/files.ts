@@ -184,7 +184,7 @@ async function importSupportedProject(
 
   if (extension === '.docx') {
     const imported =
-      importDocxProject(
+      await importDocxProject(
         filePath
       );
 
