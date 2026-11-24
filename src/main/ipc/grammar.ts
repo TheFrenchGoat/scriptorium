@@ -85,16 +85,16 @@ async function removeQuietly(target: string): Promise<void> {
 /** Cherche languagetool-server.jar directement dans le dossier choisi, ou dans
  *  l'un de ses sous-dossiers immédiats (cas typique : l'utilisateur sélectionne
  *  le dossier parent dans lequel il a dézippé "LanguageTool-6.x/"). */
-function findLanguageToolJar(folderPath: string): string | null {
+async function findLanguageToolJar(folderPath: string): Promise<string | null> {
   try {
     const direct = path.join(folderPath, 'languagetool-server.jar');
-    if (fs.existsSync(direct)) return direct;
+    if (await pathPresent(direct)) return direct;
 
-    const entries = fs.readdirSync(folderPath, { withFileTypes: true });
+    const entries = await fs.promises.readdir(folderPath, { withFileTypes: true });
     for (const entry of entries) {
       if (entry.isDirectory()) {
         const nested = path.join(folderPath, entry.name, 'languagetool-server.jar');
-        if (fs.existsSync(nested)) return nested;
+        if (await pathPresent(nested)) return nested;
       }
     }
   } catch {
@@ -106,19 +106,30 @@ function findLanguageToolJar(folderPath: string): string | null {
 /** Une installation utilisable contient, à côté du jar serveur, un dossier
  *  libs/ rempli de bibliothèques .jar (slf4j, etc.). Sans lui, Java plante au
  *  démarrage avec des erreurs incompréhensibles pour l'utilisateur. */
-function isInstallComplete(jarDir: string): boolean {
+async function isInstallComplete(jarDir: string): Promise<boolean> {
   try {
     const libsDir = path.join(jarDir, 'libs');
-    return fs.readdirSync(libsDir).some((name) => name.toLowerCase().endsWith('.jar'));
+    const names = await fs.promises.readdir(libsDir);
+    return names.some((name) => name.toLowerCase().endsWith('.jar'));
   } catch {
     return false;
   }
 }
 
 /** Vrai si le dossier contient une installation complète de LanguageTool. */
-function hasCompleteInstall(folderPath: string): boolean {
-  const jarPath = findLanguageToolJar(folderPath);
-  return !!jarPath && isInstallComplete(path.dirname(jarPath));
+async function hasCompleteInstall(folderPath: string): Promise<boolean> {
+  const jarPath = await findLanguageToolJar(folderPath);
+  return !!jarPath && (await isInstallComplete(path.dirname(jarPath)));
+}
+
+/** Vrai si le chemin existe (fichier ou dossier), sans bloquer le processus principal. */
+async function pathPresent(target: string): Promise<boolean> {
+  try {
+    await fs.promises.access(target);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Traduit les codes d'erreur réseau Node.js bruts (peu clairs pour un
@@ -291,7 +302,7 @@ function extractWithAdmZip(zipPath: string, destDir: string): Promise<void> {
 async function extractArchive(zipPath: string, destDir: string): Promise<void> {
   try {
     await extractWithTar(zipPath, destDir);
-    if (hasCompleteInstall(destDir)) return;
+    if (await hasCompleteInstall(destDir)) return;
     console.warn('[grammar] tar a terminé mais l\'installation est incomplète, essai avec adm-zip.');
   } catch (err) {
     console.warn('[grammar] Extraction par tar impossible, essai avec adm-zip :', err);
@@ -405,11 +416,11 @@ async function startServer(getWindow: () => BrowserWindow | null): Promise<{ por
   const prefs = store.get('grammarPrefs');
   if (!prefs.languageToolPath) throw new Error(mainMessage('ltNoFolder'));
 
-  const jarPath = findLanguageToolJar(prefs.languageToolPath);
+  const jarPath = await findLanguageToolJar(prefs.languageToolPath);
   if (!jarPath) throw new Error(mainMessage('ltJarNotFound'));
 
   const jarDir = path.dirname(jarPath);
-  if (!isInstallComplete(jarDir)) {
+  if (!(await isInstallComplete(jarDir))) {
     throw new Error(
       mainMessage('ltInstallIncompleteLibs')
     );
@@ -590,7 +601,7 @@ export function registerGrammarIpc(getWindow: () => BrowserWindow | null): void 
     if (result.canceled || !result.filePaths[0]) return { canceled: true };
 
     const folderPath = result.filePaths[0];
-    const jarPath = findLanguageToolJar(folderPath);
+    const jarPath = await findLanguageToolJar(folderPath);
     if (!jarPath) return { canceled: false, valid: false };
 
     lastStartFailure = null;
@@ -630,7 +641,7 @@ export function registerGrammarIpc(getWindow: () => BrowserWindow | null): void 
       await fs.promises.mkdir(stagingDir, { recursive: true });
       await extractArchive(zipPath, stagingDir);
 
-      if (!hasCompleteInstall(stagingDir)) {
+      if (!(await hasCompleteInstall(stagingDir))) {
         throw new Error(
           mainMessage('ltArchiveIncomplete')
         );
@@ -645,8 +656,8 @@ export function registerGrammarIpc(getWindow: () => BrowserWindow | null): void 
       }
 
       const finalDir = await replaceDirectory(stagingDir, installDir);
-      const jarPath = findLanguageToolJar(finalDir);
-      if (!jarPath || !isInstallComplete(path.dirname(jarPath))) {
+      const jarPath = await findLanguageToolJar(finalDir);
+      if (!jarPath || !(await isInstallComplete(path.dirname(jarPath)))) {
         throw new Error(mainMessage('ltInstallIncompleteAfterExtract'));
       }
 
