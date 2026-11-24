@@ -866,16 +866,16 @@ export function getScreenplayTextStatistics(
       scene.elements.forEach(
         (element) => {
           const measure =
-     measureScreenplayElement(
-       element
+            measureScreenplayElement(
+              element
             );
 
-   const elementWords =
-     measure.words;
+          const elementWords =
+            measure.words;
 
           words += elementWords;
           characters +=
-     measure.characters;
+            measure.characters;
 
           if (
             element.type === 'action' ||

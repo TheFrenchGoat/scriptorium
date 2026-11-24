@@ -143,9 +143,9 @@ function getScreenplayTotalWords(
 
       scene.elements.forEach(
         (element) => {
-   total += countStatusElementWords(
-     element
-   );
+          total += countStatusElementWords(
+            element
+          );
         }
       );
     }
