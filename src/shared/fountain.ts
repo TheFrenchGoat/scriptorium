@@ -319,10 +319,10 @@ const HEADING_PREFIXES: { pattern: RegExp; value: InteriorExterior }[] = [
 ];
 const HEADING_SEPARATORS = [' \u2014 ', ' \u2013 ', ' - '];
 
-const FRENCH_TIMES = ['JOUR', 'NUIT', 'SOIR', 'MATIN', 'AUBE', 'CRÉPUSCULE', 'AURORE', 'MIDI', 'TARD', 'CONTINU'];
-const ENGLISH_TIMES = ['DAY', 'NIGHT', 'MORNING', 'EVENING', 'AFTERNOON', 'DUSK', 'DAWN', 'NOON', 'LATER', 'CONTINUOUS', 'SUNSET', 'SUNRISE'];
-const FRENCH_WORDS = ['le', 'la', 'les', 'des', 'une', 'est', 'et', 'dans', 'pas', 'vous', 'elle', 'il', 'du', 'sur'];
-const ENGLISH_WORDS = ['the', 'and', 'is', 'of', 'to', 'you', 'he', 'she', 'in', 'it', 'not', 'his', 'her', 'on'];
+const FRENCH_TIMES = new Set(['JOUR', 'NUIT', 'SOIR', 'MATIN', 'AUBE', 'CRÉPUSCULE', 'AURORE', 'MIDI', 'TARD', 'CONTINU']);
+const ENGLISH_TIMES = new Set(['DAY', 'NIGHT', 'MORNING', 'EVENING', 'AFTERNOON', 'DUSK', 'DAWN', 'NOON', 'LATER', 'CONTINUOUS', 'SUNSET', 'SUNRISE']);
+const FRENCH_WORDS = new Set(['le', 'la', 'les', 'des', 'une', 'est', 'et', 'dans', 'pas', 'vous', 'elle', 'il', 'du', 'sur']);
+const ENGLISH_WORDS = new Set(['the', 'and', 'is', 'of', 'to', 'you', 'he', 'she', 'in', 'it', 'not', 'his', 'her', 'on']);
 
 /** Retire notes [[...]] et commentaires ; une ligne devenue vide disparaôt. */
 function removeHidden(text: string): string {
@@ -394,8 +394,8 @@ function guessLanguage(headings: string[], body: string): Language {
 
   for (const heading of headings) {
     for (const token of heading.toUpperCase().split(/[^A-Z0-9\u00C0-\u017F]+/)) {
-      if (FRENCH_TIMES.indexOf(token) >= 0) french++;
-      if (ENGLISH_TIMES.indexOf(token) >= 0) english++;
+      if (FRENCH_TIMES.has(token)) french++;
+      if (ENGLISH_TIMES.has(token)) english++;
     }
   }
   if (french !== english) return french > english ? 'fr' : 'en';
@@ -403,8 +403,8 @@ function guessLanguage(headings: string[], body: string): Language {
   french = 0;
   english = 0;
   for (const word of body.slice(0, 200000).toLowerCase().split(/[^a-z\u00e0-\u017f]+/)) {
-    if (FRENCH_WORDS.indexOf(word) >= 0) french++;
-    if (ENGLISH_WORDS.indexOf(word) >= 0) english++;
+    if (FRENCH_WORDS.has(word)) french++;
+    if (ENGLISH_WORDS.has(word)) english++;
   }
   return english > french ? 'en' : 'fr';
 }

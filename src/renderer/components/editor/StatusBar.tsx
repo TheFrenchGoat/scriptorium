@@ -37,6 +37,10 @@ import type {
   EditorController
 } from './useEditorController';
 
+import type {
+  ScreenplayElement
+} from '../../../shared/types';
+
 import {
   MusicPlayer
 } from './MusicPlayer';
@@ -74,6 +78,44 @@ function countWords(
     .length;
 }
 
+/*
+ * Nombre de mots mémorisé pour chaque paragraphe du scénario : la barre de
+ * statut ne recompte que les paragraphes modifiés, au lieu de tout le scénario
+ * à chaque frappe. Le texte HTML est comparé pour que le total reste juste
+ * même si un paragraphe est modifié sur place.
+ */
+const statusElementWordsCache = new WeakMap<
+  ScreenplayElement,
+  { html: ScreenplayElement['html']; words: number }
+>();
+
+function countStatusElementWords(
+  element: ScreenplayElement
+): number {
+  const cached =
+    statusElementWordsCache.get(element);
+
+  if (
+    cached &&
+    cached.html === element.html
+  ) {
+    return cached.words;
+  }
+
+  const words = countWords(
+    screenplayHtmlToPlainText(
+      element.html
+    )
+  );
+
+  statusElementWordsCache.set(element, {
+    html: element.html,
+    words
+  });
+
+  return words;
+}
+
 function getScreenplayTotalWords(
   controller: EditorController
 ): number {
@@ -101,11 +143,9 @@ function getScreenplayTotalWords(
 
       scene.elements.forEach(
         (element) => {
-          total += countWords(
-            screenplayHtmlToPlainText(
-              element.html
-            )
-          );
+   total += countStatusElementWords(
+     element
+   );
         }
       );
     }

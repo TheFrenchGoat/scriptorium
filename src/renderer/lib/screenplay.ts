@@ -805,6 +805,52 @@ function countWords(
     .filter(Boolean).length;
 }
 
+/*
+ * Mesure mémorisée pour chaque paragraphe : un paragraphe modifié est un
+ * nouvel objet, lui seul est donc réanalysé. Le texte HTML est comparé pour
+ * que la mesure reste juste même si un paragraphe est modifié sur place.
+ */
+const screenplayElementMeasures = new WeakMap<
+  ScreenplayElement,
+  {
+    html: ScreenplayElement['html'];
+    words: number;
+    characters: number;
+  }
+>();
+
+function measureScreenplayElement(
+  element: ScreenplayElement
+): { words: number; characters: number } {
+  const cached =
+    screenplayElementMeasures.get(element);
+
+  if (
+    cached &&
+    cached.html === element.html
+  ) {
+    return cached;
+  }
+
+  const plainText =
+    screenplayHtmlToPlainText(
+      element.html
+    );
+
+  const measure = {
+    html: element.html,
+    words: countWords(plainText),
+    characters: plainText.length
+  };
+
+  screenplayElementMeasures.set(
+    element,
+    measure
+  );
+
+  return measure;
+}
+
 export function getScreenplayTextStatistics(
   screenplay: ScreenplayProjectData
 ): ScreenplayTextStatistics {
@@ -819,17 +865,17 @@ export function getScreenplayTextStatistics(
     (scene) => {
       scene.elements.forEach(
         (element) => {
-          const plainText =
-            screenplayHtmlToPlainText(
-              element.html
+          const measure =
+     measureScreenplayElement(
+       element
             );
 
-          const elementWords =
-            countWords(plainText);
+   const elementWords =
+     measure.words;
 
           words += elementWords;
           characters +=
-            plainText.length;
+     measure.characters;
 
           if (
             element.type === 'action' ||
