@@ -30,6 +30,11 @@ import {
   shortcutDirection,
   type ProjectToastSpec,
 } from '../../lib/project-history-messages';
+import {
+  PROJECT_HISTORY_QUERY_EVENT,
+  PROJECT_HISTORY_RUN_EVENT,
+  type ProjectHistoryQuery,
+} from '../../lib/history-clock';
 import type { EditorController } from './controller/types';
 import './project-history-toast.css';
 
@@ -40,7 +45,7 @@ interface ToastState {
 }
 
 export interface ProjectHistoryToastProps {
-  controller: Pick<EditorController, 'undoProjectAction' | 'redoProjectAction'>;
+  controller: Pick<EditorController, 'undoProjectAction' | 'redoProjectAction' | 'projectHistoryTick'>;
 }
 
 export function ProjectHistoryToast({ controller }: ProjectHistoryToastProps) {
@@ -153,6 +158,27 @@ export function ProjectHistoryToast({ controller }: ProjectHistoryToastProps) {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, [run]);
+
+  // Scénario : l'éditeur demande le moment de la dernière action sur les
+  // scènes, puis peut demander de l'annuler ou de la rétablir (lib/history-clock.ts).
+  useEffect(() => {
+    const onQuery = (event: Event) => {
+      const detail = (event as CustomEvent<ProjectHistoryQuery>).detail;
+      if (!detail) return;
+      detail.tick = controllerRef.current.projectHistoryTick(detail.direction);
+    };
+    const onRun = (event: Event) => {
+      const direction = (event as CustomEvent<unknown>).detail;
+      if (direction === 'undo' || direction === 'redo') void run(direction, true);
+    };
+
+    window.addEventListener(PROJECT_HISTORY_QUERY_EVENT, onQuery);
+    window.addEventListener(PROJECT_HISTORY_RUN_EVENT, onRun);
+    return () => {
+      window.removeEventListener(PROJECT_HISTORY_QUERY_EVENT, onQuery);
+      window.removeEventListener(PROJECT_HISTORY_RUN_EVENT, onRun);
+    };
   }, [run]);
 
   useEffect(() => () => stopTimer(), [stopTimer]);

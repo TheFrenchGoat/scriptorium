@@ -17,8 +17,10 @@
 // Annuler / rétablir (version 2) : historique propre au scénario.
 // - les frappes successives dans un même paragraphe forment une seule étape ;
 // - les retouches automatiques (couleurs, majuscules) ne créent pas d'étape ;
-// - seuls le texte et les en-têtes des scènes sont restaurés : les scènes
-//   créées, supprimées ou renommées depuis la barre latérale ne sont pas touchées.
+// - seuls le texte et les en-têtes des scènes sont dans ces étapes. Les actions
+//   de la barre latérale (créer, supprimer, renommer, déplacer une scène) restent
+//   dans l'historique du projet : Annuler choisit la plus récente des deux (1.5.4,
+//   compteur commun de lib/history-clock.ts).
 
 import { wbLinksEnabled } from '../../lib/wb-links';
 import React, {
@@ -50,6 +52,9 @@ import {
   publishScreenplayHistoryState,
   resetScreenplayHistoryState
 } from '../../lib/screenplay-history-state';
+
+import { nextHistoryTick, queryProjectHistoryTick, runProjectHistoryStep } from '../../lib/history-clock';
+import { PROJECT_HISTORY_EVENT } from '../../lib/project-history';
 
 import type {
   FreeScreenplayHeading,
@@ -120,6 +125,16 @@ interface SceneSnapshot {
 }
 
 type HistorySnapshot = SceneSnapshot[];
+
+/** Moment de chaque étape (compteur commun avec les actions de projet, lib/history-clock.ts). */
+const snapshotTicks = new WeakMap<HistorySnapshot, number>();
+
+/** Moment de la dernière étape d'une pile (-1 si elle est vide). */
+function topTick(stack: readonly HistorySnapshot[]): number {
+  const top = stack.at(-1);
+
+  return top ? (snapshotTicks.get(top) ?? -1) : -1;
+}
 
 /** Photo du contenu des scènes (en-tête et paragraphes). */
 function takeSnapshot(screenplay: ScreenplayProjectData): HistorySnapshot {
@@ -198,6 +213,54 @@ function focusElementById(elementId: string, placeAtEnd = true): void {
     selection.removeAllRanges();
     selection.addRange(range);
   });
+}
+
+/** Remet le curseur à la fin d'un en-tête de scène (après Annuler / Rétablir). */
+function focusHeadingById(headingId: string, text: string | null): void {
+  window.requestAnimationFrame(() => {
+    const selector = '[data-screenplay-heading-id="' + CSS.escape(headingId) + '"]';
+    const editor = document.querySelector<HTMLElement>(selector);
+
+    if (!editor) {
+      return;
+    }
+
+    // Texte de l'étape affichée : un en-tête qui a le curseur ne se met pas à jour seul.
+    if (text !== null && editor.innerText !== text) {
+      editor.innerText = text;
+    }
+
+    editor.focus({ preventScroll: true });
+
+    const selection = window.getSelection();
+
+    if (!selection) {
+      return;
+    }
+
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    range.collapse(false);
+
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+}
+
+/** Deux textes d'en-tête identiques, sans tenir compte des majuscules ni des espaces. */
+function sameHeadingText(a: string, b: string): boolean {
+  return normalizeHeadingText(a) === normalizeHeadingText(b);
+}
+
+function normalizeHeadingText(text: string): string {
+  return text
+    .split('')
+    .map((character) => (character.trim() === '' ? ' ' : character))
+    .join('')
+    .split(' ')
+    .filter((part) => part !== '')
+    .join(' ')
+    .toLocaleUpperCase();
 }
 
 /**
@@ -562,8 +625,13 @@ export function ScreenplayEditor({
     const inHeading =
       !!activeHtml && !!activeHtml.closest('.screenplay-editor') && !!activeHtml.dataset.screenplayHeadingId;
 
+    // Les actions sur les scènes (historique du projet) comptent aussi (1.5.4).
     publishScreenplayHistoryState(
-      computeScreenplayHistoryState(undoStackRef.current.length, redoStackRef.current.length, inHeading)
+      computeScreenplayHistoryState(
+        undoStackRef.current.length + (queryProjectHistoryTick('undo') >= 0 ? 1 : 0),
+        redoStackRef.current.length + (queryProjectHistoryTick('redo') >= 0 ? 1 : 0),
+        inHeading
+      )
     );
   }, []);
 
@@ -658,7 +726,10 @@ export function ScreenplayEditor({
           now - last.time < HISTORY_GROUP_MS;
 
         if (!merge) {
-          undoStackRef.current.push(takeSnapshot(current));
+          const snapshot = takeSnapshot(current);
+
+          snapshotTicks.set(snapshot, nextHistoryTick());
+          undoStackRef.current.push(snapshot);
 
           if (undoStackRef.current.length > HISTORY_LIMIT) {
             undoStackRef.current.shift();
@@ -682,13 +753,16 @@ export function ScreenplayEditor({
     (sceneId: string, heading: ScreenplaySceneHeading): void => {
       const scene = (screenplayRef.current.scenes ?? []).find((entry) => entry.id === sceneId);
 
-      // En-tête quitté sans modification : pas d'étape d'annulation.
-      const unchanged =
-        !!scene && getHeadingText(scene.heading, language) === getHeadingText(heading, language);
+      // En-tête quitté sans modification du texte (majuscules et espaces non
+      // comptés) : rien ne change. Une étape vide effacerait Rétablir.
+      if (scene && sameHeadingText(getHeadingText(scene.heading, language), getHeadingText(heading, language))) {
+        publishHistoryState();
+        return;
+      }
 
-      updateScene(sceneId, (current) => ({ ...current, heading }), unchanged ? null : undefined);
+      updateScene(sceneId, (current) => ({ ...current, heading }));
     },
-    [language, updateScene]
+    [language, publishHistoryState, updateScene]
   );
 
   const changeElementHtml = useCallback(
@@ -788,19 +862,23 @@ export function ScreenplayEditor({
     [changeElementHtml, changeElementType, updateScene]
   );
 
-  /** Annule ou rétablit la dernière étape. */
+  /**
+   * Annule ou rétablit la dernière étape : texte du scénario, ou action sur les
+   * scènes (barre latérale) si elle est plus récente (compteur commun).
+   */
   const performHistory = useCallback(
     (direction: 'undo' | 'redo'): void => {
       const active = document.activeElement;
       const activeHtml = active instanceof HTMLElement ? active : null;
       const insideEditor = !!activeHtml && !!activeHtml.closest('.screenplay-editor');
       const focusId = insideEditor && activeHtml ? activeHtml.dataset.screenplayElementId ?? null : null;
-      const inHeading = insideEditor && !!activeHtml && !!activeHtml.dataset.screenplayHeadingId;
+      const headingId = insideEditor && activeHtml ? activeHtml.dataset.screenplayHeadingId ?? null : null;
 
       const sourceLength = direction === 'undo' ? undoStackRef.current.length : redoStackRef.current.length;
+      const projectTick = queryProjectHistoryTick(direction);
 
       // Rien à faire (un en-tête en cours de modification peut encore créer une étape).
-      if (sourceLength === 0 && !inHeading) {
+      if (sourceLength === 0 && headingId === null && projectTick < 0) {
         return;
       }
 
@@ -820,32 +898,45 @@ export function ScreenplayEditor({
       const from = direction === 'undo' ? undoStackRef.current : redoStackRef.current;
       const to = direction === 'undo' ? redoStackRef.current : undoStackRef.current;
 
-      const current = screenplayRef.current;
-      const currentSnapshot = takeSnapshot(current);
-
-      // On saute les étapes qui ne changeraient rien.
-      let snapshot = from.pop();
-
-      while (snapshot && sameSnapshot(snapshot, currentSnapshot)) {
-        snapshot = from.pop();
-      }
-
-      if (snapshot) {
-        to.push(currentSnapshot);
+      if (projectTick > topTick(from)) {
+        // L'action sur les scènes est la plus récente : elle passe par l'historique
+        // du projet (message temporaire, confirmation éventuelle).
         lastGroupRef.current = null;
+        runProjectHistoryStep(direction);
+      } else {
+        const current = screenplayRef.current;
+        const currentSnapshot = takeSnapshot(current);
 
-        const next = applySnapshot(current, snapshot);
-        screenplayRef.current = next;
-        onChange(next);
+        // On saute les étapes qui ne changeraient rien.
+        let snapshot = from.pop();
+
+        while (snapshot && sameSnapshot(snapshot, currentSnapshot)) {
+          snapshot = from.pop();
+        }
+
+        if (snapshot) {
+          snapshotTicks.set(currentSnapshot, nextHistoryTick());
+          to.push(currentSnapshot);
+          lastGroupRef.current = null;
+
+          const next = applySnapshot(current, snapshot);
+          screenplayRef.current = next;
+          onChange(next);
+        }
       }
 
+      // Le curseur revient là où il était (paragraphe ou en-tête de scène).
       if (focusId) {
         focusElementById(focusId);
+      } else if (headingId) {
+        const scene = (screenplayRef.current.scenes ?? []).find((entry) => entry.heading.id === headingId);
+
+        focusHeadingById(headingId, scene ? getHeadingText(scene.heading, language) : null);
       }
 
       publishHistoryState();
     },
-    [onChange, publishHistoryState]
+    [language, onChange, publishHistoryState]
   );
 
   /** Ctrl+Z, Ctrl+Y et Ctrl+Maj+Z dans le scénario. */
@@ -886,6 +977,27 @@ export function ScreenplayEditor({
       window.removeEventListener(SCREENPLAY_HISTORY_EVENT, listener);
     };
   }, [performHistory]);
+
+  // Action sur les scènes (barre latérale) : la frappe suivante forme une
+  // nouvelle étape, et les boutons Annuler / Rétablir sont mis à jour.
+  useEffect(() => {
+    const listener = (): void => {
+      lastGroupRef.current = null;
+      publishHistoryState();
+    };
+
+    window.addEventListener(PROJECT_HISTORY_EVENT, listener);
+
+    return () => {
+      window.removeEventListener(PROJECT_HISTORY_EVENT, listener);
+    };
+  }, [publishHistoryState]);
+
+  // Scénario modifié (frappe, ou action sur les scènes annulée ou rétablie) :
+  // boutons Annuler / Rétablir à jour.
+  useEffect(() => {
+    publishHistoryState();
+  }, [publishHistoryState, screenplay]);
 
   const selectHeading = useCallback(
     (scene: ScreenplayScene, sceneIndex: number): void => {

@@ -187,6 +187,8 @@ export interface EditorController {
   undoProjectAction(confirmed?: boolean): ProjectHistoryResult;
   /** Rétablit la dernière action de projet annulée. */
   redoProjectAction(confirmed?: boolean): ProjectHistoryResult;
+  /** Numéro de la dernière action de projet de cette pile, -1 si vide (ordre commun avec le scénario). */
+  projectHistoryTick(direction: 'undo' | 'redo'): number;
   setZoom(next: number): void;
   zoomBy(direction: number): void;
 

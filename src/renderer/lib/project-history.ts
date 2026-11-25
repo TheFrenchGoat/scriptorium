@@ -14,6 +14,8 @@
 // reussie, l'appelant resynchronise (index des mentions, onglets, compteurs
 // de mots, sauvegarde).
 
+import { nextHistoryTick } from './history-clock';
+
 export const PROJECT_HISTORY_LIMIT = 50;
 
 // ----- Donnees manipulees -----
@@ -701,6 +703,8 @@ export class ProjectHistory {
   private undoStack: ProjectHistoryEntry[] = [];
   private redoStack: ProjectHistoryEntry[] = [];
   private readonly limit: number;
+  /** Moment de chaque action (compteur commun avec le scénario, voir history-clock.ts). */
+  private readonly ticks = new WeakMap<ProjectHistoryEntry, number>();
 
   constructor(limit: number = PROJECT_HISTORY_LIMIT) {
     this.limit = Math.max(1, Math.floor(limit));
@@ -709,6 +713,7 @@ export class ProjectHistory {
   /** Enregistre une action deja faite ; vide Retablir. */
   record(entry: ProjectHistoryEntry): void {
     this.undoStack.push(entry);
+    this.ticks.set(entry, nextHistoryTick());
     while (this.undoStack.length > this.limit) this.undoStack.shift();
     this.redoStack = [];
     this.emit({ type: 'record', entry });
@@ -729,6 +734,12 @@ export class ProjectHistory {
   peek(direction: ProjectHistoryDirection): ProjectHistoryEntry | null {
     const stack = this.stackFor(direction);
     return stack[stack.length - 1] ?? null;
+  }
+
+  /** Moment de la dernière action de cette pile (-1 si elle est vide). */
+  topTick(direction: ProjectHistoryDirection): number {
+    const entry = this.peek(direction);
+    return entry ? (this.ticks.get(entry) ?? -1) : -1;
   }
 
   clear(): void {
@@ -777,6 +788,7 @@ export class ProjectHistory {
       source.pop();
       const destination = this.stackFor(direction === 'undo' ? 'redo' : 'undo');
       destination.push(applied.entry);
+      this.ticks.set(applied.entry, nextHistoryTick());
       while (destination.length > this.limit) destination.shift();
     } else if (applied.status === 'failed') {
       this.clear();

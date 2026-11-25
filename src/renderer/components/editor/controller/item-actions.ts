@@ -89,6 +89,7 @@ export type ItemActions = Pick<
   | 'reorderSidebar'
   | 'undoProjectAction'
   | 'redoProjectAction'
+  | 'projectHistoryTick'
 >;
 
 /** Scènes créées par l'application et jamais modifiées depuis (même objet). */
@@ -1127,6 +1128,10 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
 
     redoProjectAction(confirmed = false) {
       return runProjectHistory('redo', confirmed);
+    },
+
+    projectHistoryTick(direction) {
+      return projectHistory.topTick(direction);
     },
   };
 }
