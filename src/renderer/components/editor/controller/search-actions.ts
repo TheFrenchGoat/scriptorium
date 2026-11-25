@@ -87,6 +87,7 @@ export function createSearchActions(ctx: SearchActionsContext): SearchActions {
         const screenplay = s.projectData.screenplay;
 
         let totalCount = 0;
+        let scenesAffected = 0;
 
         const nextScenes = screenplay.scenes.map((scene) => {
           if (!wholeProject && scene.id !== s.activeTab) {
@@ -108,6 +109,7 @@ export function createSearchActions(ctx: SearchActionsContext): SearchActions {
               : element;
           });
 
+          if (nextElements.some((element, index) => element !== scene.elements[index])) scenesAffected += 1;
           return { ...scene, elements: nextElements };
         });
 
@@ -129,7 +131,7 @@ export function createSearchActions(ctx: SearchActionsContext): SearchActions {
           wholeProject
             ? t('replaceDoneInProject', {
                 count: totalCount,
-                chapters: nextScenes.length
+                chapters: scenesAffected
               })
             : t('replaceDoneInChapter', { count: totalCount })
         );

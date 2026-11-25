@@ -213,9 +213,27 @@ export interface ReplaceMatchInfo {
 /** Caractere de mot : lettres (accents compris), chiffres, soulignement. L'apostrophe et le trait d'union separent les mots. */
 const FIND_WORD_CHAR = '[\\p{L}\\p{N}\\p{M}_]';
 
+// Apostrophes equivalentes : droite, courbes, lettre apostrophe.
+const FIND_APOSTROPHES = String.fromCharCode(39, 0x2018, 0x2019, 0x02bc);
+// Espaces equivalentes : normale, insecable, fine insecable, fine.
+const FIND_SPACES = String.fromCharCode(32, 0xa0, 0x202f, 0x2009);
+
+// Source d'expression reguliere (drapeau u) d'un texte cherche : chaque
+// apostrophe trouve toutes les apostrophes, chaque espace toutes les espaces.
+// Utilisee par Rechercher / Remplacer et par la recherche globale.
+export function buildSearchSource(term: string): string {
+  let source = '';
+  for (const char of String(term)) {
+    if (FIND_APOSTROPHES.includes(char)) source += '[' + FIND_APOSTROPHES + ']';
+    else if (FIND_SPACES.includes(char)) source += '[' + FIND_SPACES + ']';
+    else source += escapeRegExp(char);
+  }
+  return source;
+}
+
 function buildFindPattern(findStr: string, options?: ReplaceOptions): RegExp {
   const matchCase = options?.matchCase ?? true;
-  const core = findStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const core = buildSearchSource(findStr);
   const source = options?.wholeWord
     ? '(?<!' + FIND_WORD_CHAR + ')' + core + '(?!' + FIND_WORD_CHAR + ')'
     : core;
