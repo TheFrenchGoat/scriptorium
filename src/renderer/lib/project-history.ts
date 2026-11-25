@@ -15,6 +15,8 @@
 // de mots, sauvegarde).
 
 import { nextHistoryTick } from './history-clock';
+import { unwrapCommentInHtml } from './comments';
+import type { ChapterComment } from '../../shared/types';
 
 export const PROJECT_HISTORY_LIMIT = 50;
 
@@ -148,6 +150,16 @@ export interface ChapterTextEntry {
   count: number;
 }
 
+/** Commentaire supprime : son contenu, sa place dans la liste et le chapitre avant / apres. */
+export interface CommentDeleteEntry {
+  kind: 'comment-delete';
+  chapter: string;
+  comment: ChapterComment;
+  index: number;
+  before: string;
+  after: string;
+}
+
 export type ProjectHistoryEntry =
   | ChapterDeleteEntry
   | ChapterCreateEntry
@@ -157,7 +169,8 @@ export type ProjectHistoryEntry =
   | SceneCreateEntry
   | SceneRenameEntry
   | SceneReorderEntry
-  | ChapterTextEntry;
+  | ChapterTextEntry
+  | CommentDeleteEntry;
 
 export type ProjectHistoryDirection = 'undo' | 'redo';
 export type ProjectHistoryStatus = 'ok' | 'empty' | 'needs-confirm' | 'failed';
@@ -627,6 +640,55 @@ function swapChapterTexts(entry: ChapterTextEntry, store: ChapterStore | null, u
   return done(entry);
 }
 
+/** Commentaires d'un chapitre (copie de la liste ; vide si aucun). */
+function commentsOf(store: ChapterStore, chapter: string): unknown[] {
+  const map = store.chapterComments;
+  const list = map && hasOwn(map, chapter) ? map[chapter] : undefined;
+  return Array.isArray(list) ? [...list] : [];
+}
+
+/** Identifiant d'un commentaire enregistre (chaine vide si illisible). */
+function commentIdOf(value: unknown): string {
+  if (!value || typeof value !== 'object') return '';
+  const id = (value as { id?: unknown }).id;
+  return typeof id === 'string' ? id : '';
+}
+
+/** Remplace la liste des commentaires d'un chapitre (la table disparait si elle est vide). */
+function setComments(store: ChapterStore, chapter: string, list: unknown[]): void {
+  const map: Record<string, unknown> = { ...(store.chapterComments ?? {}) };
+  if (list.length > 0) map[chapter] = list;
+  else delete map[chapter];
+  if (Object.keys(map).length > 0) store.chapterComments = map;
+  else delete store.chapterComments;
+}
+
+/** Annuler : le commentaire revient a sa place ; son passage est de nouveau marque si le texte n'a pas change. */
+function restoreComment(entry: CommentDeleteEntry, store: ChapterStore | null): Applied {
+  if (!store) return refused(entry, 'unavailable');
+  if (!hasOwn(store.chapters, entry.chapter)) return refused(entry, 'missing');
+  const list = commentsOf(store, entry.chapter);
+  if (list.some((item) => commentIdOf(item) === entry.comment.id)) return refused(entry, 'changed');
+  const at = Math.max(0, Math.min(entry.index, list.length));
+  list.splice(at, 0, { ...entry.comment });
+  setComments(store, entry.chapter, list);
+  if (store.chapters[entry.chapter] === entry.after) store.chapters[entry.chapter] = entry.before;
+  return done(entry);
+}
+
+/** Retablir : le commentaire et le marquage de son passage sont de nouveau retires. */
+function dropComment(entry: CommentDeleteEntry, store: ChapterStore | null): Applied {
+  if (!store) return refused(entry, 'unavailable');
+  if (!hasOwn(store.chapters, entry.chapter)) return refused(entry, 'missing');
+  const list = commentsOf(store, entry.chapter);
+  const rest = list.filter((item) => commentIdOf(item) !== entry.comment.id);
+  if (rest.length === list.length) return refused(entry, 'changed');
+  setComments(store, entry.chapter, rest);
+  const html = store.chapters[entry.chapter];
+  if (typeof html === 'string') store.chapters[entry.chapter] = unwrapCommentInHtml(html, entry.comment.id);
+  return done(entry);
+}
+
 function applyEntry<S extends SceneLike>(
   entry: ProjectHistoryEntry,
   direction: ProjectHistoryDirection,
@@ -657,6 +719,8 @@ function applyEntry<S extends SceneLike>(
       return reorderScenes(entry, target.scenes, undo ? entry.before : entry.after);
     case 'chapter-text':
       return swapChapterTexts(entry, target.chapters, undo);
+    case 'comment-delete':
+      return undo ? restoreComment(entry, target.chapters) : dropComment(entry, target.chapters);
     default:
       return refused(entry, 'error');
   }
@@ -683,6 +747,8 @@ export function describeEntry(entry: ProjectHistoryEntry): ProjectHistoryInfo {
       return { target: 'scene', action: 'reorder', label: '', previous: null };
     case 'chapter-text':
       return { target: 'chapter', action: 'text', label: '', previous: null };
+    case 'comment-delete':
+      return { target: 'chapter', action: 'text', label: entry.chapter, previous: null };
     default:
       return { target: 'chapter', action: 'reorder', label: '', previous: null };
   }

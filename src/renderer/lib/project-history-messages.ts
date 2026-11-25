@@ -88,6 +88,10 @@ export function doneMessage(entry: ProjectHistoryEntry): ProjectToastSpec | null
     );
   }
 
+  if (entry.kind === 'comment-delete') {
+    return toastSpec('phCommentDeleted', { name: entry.chapter }, 'undo');
+  }
+
   const info = describeEntry(entry);
   if (info.target === 'scene') return sceneMessage(info, false);
 
@@ -113,6 +117,10 @@ export function undoneMessage(entry: ProjectHistoryEntry): ProjectToastSpec | nu
       { count: String(entry.count), chapters: String(entry.changes.length) },
       'redo'
     );
+  }
+
+  if (entry.kind === 'comment-delete') {
+    return toastSpec('phCommentDeleteUndone', { name: entry.chapter }, 'redo');
   }
 
   const info = describeEntry(entry);

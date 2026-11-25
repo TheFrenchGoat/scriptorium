@@ -407,6 +407,22 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
         break;
       }
 
+      case 'comment-delete': {
+        // Le chapitre affiche reprend le texte remis en place (marquage du passage).
+        const shown = activeChapterEditor();
+        const html = s.projectData.chapters[entry.chapter];
+
+        if (typeof html === 'string' && shown && shown.name === entry.chapter && shown.editor.innerHTML !== html) {
+          cancelPendingChapterSave(entry.chapter);
+          dropPendingHistory(entry.chapter);
+          shown.editor.innerHTML = html;
+          highlight();
+          const finalHtml = shown.editor.innerHTML;
+          s.projectData.chapters[entry.chapter] = finalHtml;
+          history.resyncOnly(entry.chapter, finalHtml);
+        }
+        break;
+      }
       case 'scene-delete':
       case 'scene-create': {
         const restored = (entry.kind === 'scene-delete') === undo;

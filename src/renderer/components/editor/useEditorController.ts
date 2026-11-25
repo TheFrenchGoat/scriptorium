@@ -1800,6 +1800,9 @@ export function useEditorController({
         saveAll,
         flushPendingHistoryCommit,
         ctrl: { handleInput: (options) => ctrl.handleInput(options) },
+        history: historyRef.current,
+        projectHistory: projectHistoryRef.current,
+        scheduleChapterSave,
       }),
 
       ...createItemActions({

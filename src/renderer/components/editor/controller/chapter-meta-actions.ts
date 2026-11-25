@@ -12,6 +12,8 @@ import {
   wrapRangeWithComment,
 } from '../../../lib/comments';
 import type { EditorController, MutableState } from './types';
+import type { EditHistory } from '../../../lib/edit-history';
+import type { ProjectHistory } from '../../../lib/project-history';
 
 export interface ChapterMetaActionsContext {
   s: MutableState;
@@ -21,6 +23,11 @@ export interface ChapterMetaActionsContext {
   flushPendingHistoryCommit: () => void;
   /** Relais vers ctrl, qui n’existe pas encore quand ces actions sont créées. */
   ctrl: Pick<EditorController, 'handleInput'>;
+  /** Historique du texte : resynchronise sans creer d'etape quand un marquage est retire. */
+  history: EditHistory;
+  /** Historique des actions de projet : la suppression d'un commentaire peut etre annulee. */
+  projectHistory: ProjectHistory;
+  scheduleChapterSave: (chapterName: string, html: string) => void;
 }
 
 export type ChapterMetaActions = Pick<
@@ -36,7 +43,7 @@ export type ChapterMetaActions = Pick<
 >;
 
 export function createChapterMetaActions(ctx: ChapterMetaActionsContext): ChapterMetaActions {
-  const { s, bump, setSaveStatus, saveAll, flushPendingHistoryCommit, ctrl } = ctx;
+  const { s, bump, setSaveStatus, saveAll, flushPendingHistoryCommit, ctrl, history, projectHistory, scheduleChapterSave } = ctx;
   return {
     /** Réglages du chapitre (copie) ; objet vide si rien n’est défini. */
     getChapterMeta(name: string): ChapterMeta {
@@ -137,11 +144,23 @@ export function createChapterMetaActions(ctx: ChapterMetaActionsContext): Chapte
       void saveAll();
     },
 
-    /** Supprime un commentaire et retire son marquage (le texte du chapitre ne change pas). */
+    /** Supprime un commentaire et retire son marquage (le texte ne change pas) ; annulable depuis l'historique du projet. */
     deleteChapterComment(name: string, id: string): void {
       const data = s.projectData;
       const list = data?.chapterComments?.[name];
       if (!data || !Array.isArray(list)) return;
+      const index = list.findIndex((comment) => comment.id === id);
+      if (index === -1) return;
+      const found = list[index];
+      if (!found) return;
+      const removed: ChapterComment = { ...found };
+      const shown = s.activeType === 'chapter' && s.activeTab === name && s.editorEl ? s.editorEl : null;
+      if (shown) {
+        // La frappe en attente devient d'abord une etape ; le marquage retire n'en cree pas.
+        flushPendingHistoryCommit();
+        data.chapters[name] = shown.innerHTML;
+      }
+      const before = data.chapters[name];
       const map: Record<string, ChapterComment[]> = { ...(data.chapterComments ?? {}) };
       const rest = list.filter((comment) => comment.id !== id);
       if (rest.length > 0) map[name] = rest;
@@ -149,13 +168,20 @@ export function createChapterMetaActions(ctx: ChapterMetaActionsContext): Chapte
       if (Object.keys(map).length > 0) data.chapterComments = map;
       else delete data.chapterComments;
       if (isCommentId(id)) {
-        if (s.activeType === 'chapter' && s.activeTab === name && s.editorEl) {
-          flushPendingHistoryCommit();
-          if (unwrapComment(s.editorEl, id)) ctrl.handleInput();
-        } else {
-          const html = data.chapters[name];
-          if (typeof html === 'string') data.chapters[name] = unwrapCommentInHtml(html, id);
+        if (shown) {
+          if (unwrapComment(shown, id)) {
+            const html = shown.innerHTML;
+            data.chapters[name] = html;
+            history.resyncOnly(name, html);
+            scheduleChapterSave(name, html);
+          }
+        } else if (typeof before === 'string') {
+          data.chapters[name] = unwrapCommentInHtml(before, id);
         }
+      }
+      const after = data.chapters[name];
+      if (typeof before === 'string' && typeof after === 'string') {
+        projectHistory.record({ kind: 'comment-delete', chapter: name, comment: removed, index, before, after });
       }
       setSaveStatus('pending');
       bump();
