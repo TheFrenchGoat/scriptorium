@@ -88,6 +88,14 @@ export function doneMessage(entry: ProjectHistoryEntry): ProjectToastSpec | null
     );
   }
 
+  if (entry.kind === 'screenplay-text') {
+    return toastSpec(
+      'phTypoFixedScenes',
+      { count: String(entry.count), scenes: String(new Set(entry.changes.map((change) => change.sceneId)).size) },
+      'undo'
+    );
+  }
+
   if (entry.kind === 'comment-delete') {
     return toastSpec('phCommentDeleted', { name: entry.chapter }, 'undo');
   }
@@ -115,6 +123,14 @@ export function undoneMessage(entry: ProjectHistoryEntry): ProjectToastSpec | nu
     return toastSpec(
       'phTypoUndone',
       { count: String(entry.count), chapters: String(entry.changes.length) },
+      'redo'
+    );
+  }
+
+  if (entry.kind === 'screenplay-text') {
+    return toastSpec(
+      'phTypoUndoneScenes',
+      { count: String(entry.count), scenes: String(new Set(entry.changes.map((change) => change.sceneId)).size) },
       'redo'
     );
   }

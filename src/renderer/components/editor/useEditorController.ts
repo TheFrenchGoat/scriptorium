@@ -1889,6 +1889,7 @@ export function useEditorController({
         setSaveStatus,
         updateStats,
         updateUndoRedo,
+        ctrl: { updateScreenplay: (screenplay) => ctrl.updateScreenplay(screenplay) },
       }),
       ...createTypographyReveal({ s }),
       ...createSeparatorActions({
@@ -1904,6 +1905,7 @@ export function useEditorController({
         setSaveStatus,
         updateStats,
         updateUndoRedo,
+        ctrl: { updateScreenplay: (screenplay) => ctrl.updateScreenplay(screenplay) },
       }),
       ...createGrammarActions({
         s,

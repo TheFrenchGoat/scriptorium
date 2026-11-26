@@ -150,6 +150,22 @@ export interface ChapterTextEntry {
   count: number;
 }
 
+// Texte d'un element de scenario avant et apres une correction.
+export interface ScreenplayTextChange {
+  sceneId: string;
+  elementId: string;
+  before: string;
+  after: string;
+}
+
+// Correction typographique du scenario (annulable d'un coup).
+export interface ScreenplayTextEntry {
+  kind: 'screenplay-text';
+  reason: 'typography';
+  changes: ScreenplayTextChange[];
+  count: number;
+}
+
 /** Commentaire supprime : son contenu, sa place dans la liste et le chapitre avant / apres. */
 export interface CommentDeleteEntry {
   kind: 'comment-delete';
@@ -170,6 +186,7 @@ export type ProjectHistoryEntry =
   | SceneRenameEntry
   | SceneReorderEntry
   | ChapterTextEntry
+  | ScreenplayTextEntry
   | CommentDeleteEntry;
 
 export type ProjectHistoryDirection = 'undo' | 'redo';
@@ -640,6 +657,40 @@ function swapChapterTexts(entry: ChapterTextEntry, store: ChapterStore | null, u
   return done(entry);
 }
 
+// Element de scenario vu par l'historique (id et texte).
+interface ElementLike {
+  id: string;
+  html: string;
+}
+
+function elementsOf(scene: SceneLike): ElementLike[] | null {
+  const list = (scene as SceneLike & { elements?: unknown }).elements;
+  return Array.isArray(list) ? (list as ElementLike[]) : null;
+}
+
+// Remet les textes d'avant (annuler) ou d'apres (retablir) ; tout est verifie avant d'ecrire.
+function swapScreenplayTexts<S extends SceneLike>(
+  entry: ScreenplayTextEntry,
+  access: SceneAccess<S> | null,
+  undo: boolean,
+): Applied {
+  if (!access) return refused(entry, 'unavailable');
+  const next: S[] = access.get().slice();
+  for (const change of entry.changes) {
+    const index = next.findIndex((scene) => Boolean(scene) && scene.id === change.sceneId);
+    if (index < 0) return refused(entry, 'missing');
+    const elements = elementsOf(next[index]);
+    const at = elements ? elements.findIndex((element) => Boolean(element) && element.id === change.elementId) : -1;
+    if (!elements || at < 0) return refused(entry, 'missing');
+    if (elements[at].html !== (undo ? change.after : change.before)) return refused(entry, 'changed');
+    const copy = elements.slice();
+    copy[at] = { ...elements[at], html: undo ? change.before : change.after };
+    next[index] = { ...next[index], elements: copy } as S;
+  }
+  access.set(next);
+  return done(entry);
+}
+
 /** Commentaires d'un chapitre (copie de la liste ; vide si aucun). */
 function commentsOf(store: ChapterStore, chapter: string): unknown[] {
   const map = store.chapterComments;
@@ -719,6 +770,8 @@ function applyEntry<S extends SceneLike>(
       return reorderScenes(entry, target.scenes, undo ? entry.before : entry.after);
     case 'chapter-text':
       return swapChapterTexts(entry, target.chapters, undo);
+    case 'screenplay-text':
+      return swapScreenplayTexts(entry, target.scenes, undo);
     case 'comment-delete':
       return undo ? restoreComment(entry, target.chapters) : dropComment(entry, target.chapters);
     default:
@@ -747,6 +800,8 @@ export function describeEntry(entry: ProjectHistoryEntry): ProjectHistoryInfo {
       return { target: 'scene', action: 'reorder', label: '', previous: null };
     case 'chapter-text':
       return { target: 'chapter', action: 'text', label: '', previous: null };
+    case 'screenplay-text':
+      return { target: 'scene', action: 'text', label: '', previous: null };
     case 'comment-delete':
       return { target: 'chapter', action: 'text', label: entry.chapter, previous: null };
     default:

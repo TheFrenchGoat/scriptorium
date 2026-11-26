@@ -74,9 +74,14 @@ export interface PendingHistoryCommit {
   html: string;
 }
 
-/** Un cas typographique trouve dans un chapitre. */
+// Un cas typographique trouve dans un chapitre ou dans une scene.
 export interface TypoReportItem extends TypoHtmlIssue {
+  // Nom du chapitre ; en scenario, id de la scene.
   chapter: string;
+  // Scenario : id de l'element qui contient le cas.
+  element?: string;
+  // Scenario : titre de la scene, affiche dans la liste.
+  label?: string;
 }
 
 /** Resultat d'une analyse typographique. */

@@ -27,6 +27,12 @@ import {
   type TypoProjectSettings,
 } from '../../../../shared/typography-project';
 import { isScreenplayData } from './utils';
+import {
+  analyzeScreenplayTypography,
+  fixOneScreenplayTypo,
+  fixScreenplayTypography,
+  type ScreenplayTypoFix,
+} from './screenplay-typography';
 import type {
   EditorController,
   MutableState,
@@ -51,6 +57,7 @@ export interface TypographyActionsContext {
   setSaveStatus: (state: 'saved' | 'pending' | 'error') => void;
   updateStats: () => void;
   updateUndoRedo: () => void;
+  ctrl: Pick<EditorController, 'updateScreenplay'>;
 }
 
 export type TypographyActions = Pick<
@@ -79,6 +86,7 @@ export function createTypographyActions(ctx: TypographyActionsContext): Typograp
     setSaveStatus,
     updateStats,
     updateUndoRedo,
+    ctrl,
   } = ctx;
 
   /** Reglages du livre, toujours complets. */
@@ -103,7 +111,7 @@ export function createTypographyActions(ctx: TypographyActionsContext): Typograp
     void saveAll();
   }
 
-  /** Les scenarios n'ont pas de chapitres : rien a analyser pour l'instant. */
+  /** Romans seulement : les scenarios passent par la partie Scenario plus bas. */
   function available(): boolean {
     return Boolean(s.projectData) && !isScreenplayData(s.projectData);
   }
@@ -170,6 +178,77 @@ export function createTypographyActions(ctx: TypographyActionsContext): Typograp
     void saveAll();
   }
 
+  // ----- Scenario (lot E1) : chaque scene joue le role d'un chapitre -----
+
+  // Scenes concernees : la scene affichee, ou toutes ; null sans scene affichee.
+  function targetScenes(wholeProject: boolean): string[] | null {
+    if (!isScreenplayData(s.projectData)) return null;
+    const scenes = s.projectData.screenplay.scenes || [];
+    if (wholeProject) return scenes.map((scene) => scene.id);
+    const id = s.activeTab;
+    if (s.activeType !== 'scene' || !id) return null;
+    return scenes.some((scene) => scene.id === id) ? [id] : null;
+  }
+
+  // Langue des titres de scene par defaut (fr ou en).
+  function conventionLanguage(): 'fr' | 'en' {
+    if (!isScreenplayData(s.projectData)) return 'fr';
+    return s.projectData.screenplay.settings.conventionLanguage === 'en' ? 'en' : 'fr';
+  }
+
+  // Ecrit les scenes corrigees, puis garde la correction dans l'historique de projet.
+  function writeScenes(fix: ScreenplayTypoFix): void {
+    if (!isScreenplayData(s.projectData) || fix.changes.length === 0) return;
+    ctrl.updateScreenplay({ ...s.projectData.screenplay, scenes: fix.scenes });
+    projectHistory.record({ kind: 'screenplay-text', reason: 'typography', changes: fix.changes, count: fix.count });
+    void saveAll();
+  }
+
+  function analyzeScreenplay(
+    wholeProject: boolean,
+    categories: readonly TypoCategory[] | undefined,
+    report: TypoReport,
+  ): TypoReport {
+    const ids = targetScenes(wholeProject);
+    if (!ids || !isScreenplayData(s.projectData)) {
+      report.noChapter = true;
+      return report;
+    }
+    const current = settings();
+    const options = typoOptionsFor(current, language(), categories);
+    const scenes = s.projectData.screenplay.scenes || [];
+    analyzeScreenplayTypography(report, scenes, ids, current, options, conventionLanguage(), TYPO_REPORT_LIMIT);
+    return report;
+  }
+
+  function fixScreenplayCase(item: TypoReportItem): boolean {
+    if (!isScreenplayData(s.projectData) || !item || !item.issue) return false;
+    if (typeof item.issue.replacement !== 'string') return false;
+    const fix = fixOneScreenplayTypo(s.projectData.screenplay.scenes || [], item);
+    if (!fix) return false;
+    writeScenes(fix);
+    return true;
+  }
+
+  function fixAllScreenplay(
+    wholeProject: boolean,
+    categories: readonly TypoCategory[] | undefined,
+    result: TypoFixResult,
+  ): TypoFixResult {
+    const ids = targetScenes(wholeProject);
+    if (!ids || !isScreenplayData(s.projectData)) {
+      result.noChapter = true;
+      return result;
+    }
+    const current = settings();
+    const options = typoOptionsFor(current, language(), categories);
+    const fix = fixScreenplayTypography(s.projectData.screenplay.scenes || [], ids, current, options);
+    result.count = fix.count;
+    result.chapters = fix.touched;
+    writeScenes(fix);
+    return result;
+  }
+
   return {
     getTypography(): TypoProjectSettings {
       return settings();
@@ -195,6 +274,7 @@ export function createTypographyActions(ctx: TypographyActionsContext): Typograp
         noChapter: false,
         unavailable: false,
       };
+      if (isScreenplayData(s.projectData)) return analyzeScreenplay(wholeProject, categories, report);
       if (!available()) {
  report.unavailable = true;
  return report;
@@ -225,6 +305,7 @@ export function createTypographyActions(ctx: TypographyActionsContext): Typograp
     },
 
     fixTypographyCase(item: TypoReportItem): boolean {
+      if (isScreenplayData(s.projectData)) return fixScreenplayCase(item);
       if (!available() || !item || !item.issue || !hasChapter(item.chapter)) return false;
       if (typeof item.issue.replacement !== 'string') return false;
       flushPendingHistoryCommit();
@@ -243,6 +324,7 @@ export function createTypographyActions(ctx: TypographyActionsContext): Typograp
 
     fixAllTypography(wholeProject: boolean, categories?: readonly TypoCategory[]): TypoFixResult {
       const result: TypoFixResult = { count: 0, chapters: 0, noChapter: false, unavailable: false };
+      if (isScreenplayData(s.projectData)) return fixAllScreenplay(wholeProject, categories, result);
       if (!available()) {
         result.unavailable = true;
  return result;
