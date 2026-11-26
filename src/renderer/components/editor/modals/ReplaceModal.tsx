@@ -291,9 +291,9 @@ export function ReplaceModal({ open, controller, onClose }: ReplaceModalProps): 
     try {
       const result = controller.fixAllTypography(typoWhole, typoCategories);
       if (result.unavailable) setTypoMessage(t('typoUnavailable'));
-      else if (result.noChapter) setTypoMessage(t('typoNoChapter'));
+      else if (result.noChapter) setTypoMessage(t(controller.isScreenplayProject() ? 'typoNoScene' : 'typoNoChapter'));
       else if (result.count === 0) setTypoMessage(t('typoNothingFixed'));
-      else setTypoMessage(t('typoFixedAll', { count: result.count, chapters: result.chapters }));
+      else setTypoMessage(controller.isScreenplayProject() ? t('typoFixedAllScenes', { count: result.count, scenes: result.chapters }) : t('typoFixedAll', { count: result.count, chapters: result.chapters }));
     } catch {
       setTypoMessage(t('typoError'));
     }
@@ -328,7 +328,7 @@ export function ReplaceModal({ open, controller, onClose }: ReplaceModalProps): 
   // garde) puis selectionne le passage des que l'editeur est pret.
   const goToTypoCase = (item: TypoReportItem) => {
     setRestoreArmed(false);
-    controller.openItem(item.chapter, 'chapter');
+    controller.openItem(item.chapter, controller.isScreenplayProject() ? 'scene' : 'chapter');
     onClose();
     let tries = 0;
     const attempt = () => {
@@ -443,7 +443,7 @@ export function ReplaceModal({ open, controller, onClose }: ReplaceModalProps): 
       loadTypography();
       setTypoMessage('');
       setRestoreArmed(false);
-      if (!typoReport && controller.activeType() !== 'chapter') setTypoWhole(true);
+      if (!typoReport && controller.activeType() !== (controller.isScreenplayProject() ? 'scene' : 'chapter')) setTypoWhole(true);
     }
     setTab(next);
   };
@@ -541,10 +541,10 @@ export function ReplaceModal({ open, controller, onClose }: ReplaceModalProps): 
   let typoSummary: string = t('typoHint');
   if (typoReport) {
     if (typoReport.unavailable) typoSummary = t('typoUnavailable');
-    else if (typoReport.noChapter) typoSummary = t('typoNoChapter');
+    else if (typoReport.noChapter) typoSummary = t(isScreenplay ? 'typoNoScene' : 'typoNoChapter');
     else if (typoReport.total === 0) typoSummary = t('typoNone');
-    else if (typoWhole) typoSummary = t('typoSummaryProject', { count: typoReport.total, chapters: typoReport.chapters });
-    else typoSummary = t('typoSummaryChapter', { count: typoReport.total });
+    else if (typoWhole) typoSummary = isScreenplay ? t('typoSummaryScreenplay', { count: typoReport.total, scenes: typoReport.chapters }) : t('typoSummaryProject', { count: typoReport.total, chapters: typoReport.chapters });
+    else typoSummary = t(isScreenplay ? 'typoSummaryScene' : 'typoSummaryChapter', { count: typoReport.total });
     if (typoReport.truncated) typoSummary += ' ' + t('typoTruncated', { count: typoReport.items.length });
   }
 
@@ -599,7 +599,6 @@ export function ReplaceModal({ open, controller, onClose }: ReplaceModalProps): 
     ) : tab === 'typo' ? (
       <>
         <button className="replace-close-btn" onClick={close}>{t('close')}</button>
-        {isScreenplay ? null : (
    <>
      <button
        className="typo-restore-btn"
@@ -618,7 +617,6 @@ className="btn-primary replace-run-btn"
        {t('typoFixAll')}
             </button>
           </>
-        )}
       </>
     ) : (
       <button onClick={close}>{t('close')}</button>
@@ -740,9 +738,6 @@ value={repStr}
         </>
       ) : tab === 'typo' ? (
         <div className="typo-panel">
-          {isScreenplay ? (
-     <p className="typo-note">{t('typoUnavailable')}</p>
-   ) : (
      <>
        <div className="typo-settings">
   <div className="typo-setting">
@@ -826,7 +821,7 @@ onClick={() => updateTypography({ spacing: choice.value })}
       aria-pressed={!typoWhole}
       onClick={() => chooseTypoScope(false)}
     >
-      {t('replaceScopeChapter')}
+      {isScreenplay ? t('replaceScopeScene') : t('replaceScopeChapter')}
     </button>
     <button
       type="button"
@@ -834,7 +829,7 @@ onClick={() => updateTypography({ spacing: choice.value })}
       aria-pressed={typoWhole}
       onClick={() => chooseTypoScope(true)}
            >
-      {t('replaceScopeProject')}
+      {isScreenplay ? t('replaceScopeScreenplay') : t('replaceScopeProject')}
            </button>
          </div>
   <button
@@ -885,7 +880,7 @@ onClick={() => updateTypography({ spacing: choice.value })}
      <div key={group.category + '-' + index} className="typo-item">
 {typoWhole || item.issue.replacement === null ? (
          <div className="typo-item-head">
-    {typoWhole ? <span className="typo-item-chapter">{item.chapter}</span> : <span />}
+    {typoWhole ? <span className="typo-item-chapter">{item.label ?? item.chapter}</span> : <span />}
     {item.issue.replacement === null ? (
       <span className="typo-badge" title={t('typoReportOnlyHint')}>{t('typoToCheck')}</span>
            ) : null}
@@ -893,7 +888,7 @@ onClick={() => updateTypography({ spacing: choice.value })}
        ) : null}
        {renderTypoExcerpt(item)}
        <div className="typo-item-actions">
-  <button type="button" title={t('typoGoToHint')} onClick={() => goToTypoCase(item)}>
+  <button type="button" title={t(isScreenplay ? 'typoGoToSceneHint' : 'typoGoToHint')} onClick={() => goToTypoCase(item)}>
     {t('typoGoTo')}
          </button>
          {item.issue.replacement !== null ? (
@@ -901,7 +896,7 @@ onClick={() => updateTypography({ spacing: choice.value })}
       {t('typoFix')}
     </button>
          ) : null}
-         <button type="button" title={t('typoIgnoreHint')} onClick={() => ignoreTypoCase(item)}>
+         <button type="button" title={t('typoIgnoreHint')} onClick={() => ignoreTypoCase(item)} style={isScreenplay ? { display: 'none' } : undefined}>
     {t('typoIgnore')}
   </button>
        </div>
@@ -918,6 +913,7 @@ onClick={() => updateTypography({ spacing: choice.value })}
   </div>
        ) : null}
 
+       {isScreenplay ? null : (
        <section className="typo-separators" style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
          <span className="typo-label">{t('sceneSepLabel')}</span>
          <p className="typo-note">{t('sceneSepHint')}</p>
@@ -974,8 +970,8 @@ onClick={() => updateTypography({ spacing: choice.value })}
            </div>
          ) : null}
        </section>
+       )}
      </>
-          )}
         </div>
       ) : (
         <div className="autorep-panel">
