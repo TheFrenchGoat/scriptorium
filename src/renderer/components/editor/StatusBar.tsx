@@ -17,11 +17,6 @@ import {
 } from '../../i18n';
 
 import {
-  getSceneHeadingText,
-  screenplayHtmlToPlainText
-} from '../../lib/screenplay';
-
-import {
   useEditorStatus
 } from './editor-status';
 
@@ -36,10 +31,6 @@ import type {
 import type {
   EditorController
 } from './useEditorController';
-
-import type {
-  ScreenplayElement
-} from '../../../shared/types';
 
 import {
   MusicPlayer
@@ -58,101 +49,6 @@ export interface StatusBarProps {
 
 const MemoMusicPlayer =
   memo(MusicPlayer);
-
-function countWords(
-  value: string
-): number {
-  const normalized =
-    value
-      .replace(/\u00a0/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-  if (!normalized) {
-    return 0;
-  }
-
-  return normalized
-    .split(/\s+/)
-    .filter(Boolean)
-    .length;
-}
-
-/*
- * Nombre de mots mémorisé pour chaque paragraphe du scénario : la barre de
- * statut ne recompte que les paragraphes modifiés, au lieu de tout le scénario
- * à chaque frappe. Le texte HTML est comparé pour que le total reste juste
- * même si un paragraphe est modifié sur place.
- */
-const statusElementWordsCache = new WeakMap<
-  ScreenplayElement,
-  { html: ScreenplayElement['html']; words: number }
->();
-
-function countStatusElementWords(
-  element: ScreenplayElement
-): number {
-  const cached =
-    statusElementWordsCache.get(element);
-
-  if (
-    cached &&
-    cached.html === element.html
-  ) {
-    return cached.words;
-  }
-
-  const words = countWords(
-    screenplayHtmlToPlainText(
-      element.html
-    )
-  );
-
-  statusElementWordsCache.set(element, {
-    html: element.html,
-    words
-  });
-
-  return words;
-}
-
-function getScreenplayTotalWords(
-  controller: EditorController
-): number {
-  const data =
-    controller.data();
-
-  const screenplay =
-    data.screenplay;
-
-  if (!screenplay) {
-    return 0;
-  }
-
-  let total = 0;
-
-  screenplay.scenes.forEach(
-    (scene) => {
-      total += countWords(
-        getSceneHeadingText(
-          scene,
-          screenplay.settings
-            .conventionLanguage
-        )
-      );
-
-      scene.elements.forEach(
-        (element) => {
-          total += countStatusElementWords(
-            element
-          );
-        }
-      );
-    }
-  );
-
-  return total;
-}
 
 function getScreenplayElementLabel(
   type:
@@ -383,16 +279,9 @@ export function StatusBar({
     }
   }, [activeType, isScreenplay]);
 
-  /*
-   * Le calcul du total inclut les en-têtes de scène. Cela évite par exemple
-   * d’afficher "8 mots dans la scène / 4 mots dans le projet".
-   */
-  const totalWords =
-    isScreenplay
-      ? getScreenplayTotalWords(
-          controller
-        )
-      : status.totalWords;
+  // Total calcule par le controleur, sans les en-tetes de scene, comme le
+  // compteur de la scene (lot E3).
+  const totalWords = status.totalWords;
 
   const statisticsText =
     useMemo((): string => {

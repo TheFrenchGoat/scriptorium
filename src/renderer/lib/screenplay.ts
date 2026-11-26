@@ -936,3 +936,35 @@ export function countScreenplayProjectWords(
     projectData.screenplay
   ).words;
 }
+
+// Mots et caracteres d'une scene, sans son en-tete : meme mesure que le
+// total du scenario (getScreenplayTextStatistics). Lot E3.
+export function getSceneTextMeasure(
+  screenplay: ScreenplayProjectData,
+  sceneId: string
+): { words: number; chars: number } {
+  const scene = screenplay.scenes.find(
+    (candidate) => candidate.id === sceneId
+  );
+
+  if (!scene) {
+    return { words: 0, chars: 0 };
+  }
+
+  let words = 0;
+  let chars = 0;
+
+  scene.elements.forEach(
+    (element) => {
+      const measure =
+        measureScreenplayElement(
+          element
+        );
+
+      words += measure.words;
+      chars += measure.characters;
+    }
+  );
+
+  return { words, chars };
+}

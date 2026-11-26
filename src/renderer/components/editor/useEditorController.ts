@@ -55,9 +55,6 @@ import {
 import { getDateKey, getStatsBucket } from '../../lib/stats';
 import { describeError } from '../../lib/errors';
 import {
-  getScenePlainText
-} from '../../lib/screenplay-print';
-import {
   createScreenplayProject,
   createScreenplayScene,
   getSceneDisplayTitle,
@@ -65,6 +62,7 @@ import {
 } from '../../lib/screenplay';
 import { createStatusStore } from './editor-status';
 import { createTrailingThrottle } from './typing-helpers';
+import { getSceneTextMeasure } from '../../lib/screenplay';
 import { openWbPanel } from './WbSidePanel';
 import { WB_OPEN_TAB_EVENT, type WbOpenTabEventDetail } from '../../lib/wb-events';
 import { cloneWbData, pushWbHistory, type WbHistoryEntry } from '../../lib/wb-history';
@@ -299,11 +297,11 @@ export function useEditorController({
         }
       }
 
-      if (!selectionActive && s.activeTab) {
-        text = getScenePlainText(screenplay, s.activeTab);
-      }
-
-      const current = countText(text);
+      // Scene sans son en-tete, comme le total du scenario (lot E3).
+      const current =
+        !selectionActive && s.activeTab
+          ? getSceneTextMeasure(screenplay, s.activeTab)
+          : countText(text);
 
       status.set({
         sheetMode: false,
@@ -1819,6 +1817,7 @@ export function useEditorController({
         setSaveStatus,
         updateUndoRedo,
         updateStats,
+        scheduleTypingStats: () => typingStats.schedule(),
         cancelPendingChapterSave,
         saveAll,
         scheduleScreenplaySave,

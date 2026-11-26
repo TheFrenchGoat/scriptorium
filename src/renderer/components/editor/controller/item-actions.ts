@@ -56,6 +56,8 @@ export interface ItemActionsContext {
   setSaveStatus: (state: 'saved' | 'pending' | 'error') => void;
   updateUndoRedo: () => void;
   updateStats: () => void;
+  // Compteur de mots regroupe pendant la frappe (lot E3).
+  scheduleTypingStats: () => void;
   cancelPendingChapterSave: (chapterName: string) => void;
   saveAll: () => Promise<void>;
   scheduleScreenplaySave: () => void;
@@ -110,6 +112,7 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
     setSaveStatus,
     updateUndoRedo,
     updateStats,
+    scheduleTypingStats,
     cancelPendingChapterSave,
     saveAll,
     scheduleScreenplaySave,
@@ -538,7 +541,8 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
 
       setSaveStatus('pending');
 
-      updateStats();
+      // Compteur de mots regroupe pendant la frappe (lot E3).
+      scheduleTypingStats();
       scheduleScreenplaySave();
 
       bump();
