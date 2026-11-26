@@ -23,6 +23,8 @@
 
 import { wbLinksEnabled } from '../../lib/wb-links';
 import { applyAutoReplaceBeforeCaret, isAutoReplaceTrigger } from '../../lib/auto-replace';
+import { applyTypingFix } from '../../lib/typo-typing';
+import { getLanguage } from '../../i18n';
 import React, {
   useCallback,
   useEffect,
@@ -970,6 +972,57 @@ export function ScreenplayElementEditor({
                 editor.innerHTML,
                 { newStep: true }
               );
+            }
+          }
+
+          // Typographie pendant la frappe (lot E2, reglage du livre) : la touche est
+          // ecrite sous sa forme typographique. Le texte tel qu'il a ete tape est
+          // d'abord transmis, puis la correction devient une etape d'annulation a part :
+          // Ctrl+Z juste apres remet ce qui a ete tape (comme dans un chapitre).
+          if (
+            AUTO_REPLACE_TYPES.has(element.type) &&
+            !composingRef.current
+          ) {
+            const editor = editorRef.current;
+            const data: unknown = projectDataRef.current;
+            const typography: unknown =
+              data && typeof data === 'object' ? Reflect.get(data, 'typography') : undefined;
+            // Langue : reglage du livre, sinon langue de l'interface (comme le controleur).
+            const typingLanguage = (): 'fr' | 'en' => {
+              const own: unknown =
+                typography && typeof typography === 'object' ? Reflect.get(typography, 'language') : undefined;
+              if (own === 'fr' || own === 'en') return own;
+              return String(getLanguage()) === 'en' ? 'en' : 'fr';
+            };
+            let typed: ReturnType<typeof applyTypingFix> = null;
+            if (editor) {
+              try {
+                typed = applyTypingFix(editor, event.nativeEvent, typography, typingLanguage);
+              } catch (error) {
+  console.error('[typo-typing]', error);
+  typed = null;
+              }
+            }
+            if (editor && typed) {
+              event.preventDefault();
+              const fixedHtml = editor.innerHTML;
+let typedHtml = '';
+const target: unknown = typed.node;
+              const end = typed.start + typed.replacement.length;
+              if (target instanceof Text && target.data.slice(typed.start, end) === typed.replacement) {
+  target.replaceData(typed.start, typed.replacement.length, typed.original);
+                typedHtml = editor.innerHTML;
+  target.replaceData(typed.start, typed.original.length, typed.replacement);
+  window.getSelection()?.collapse(target, end);
+}
+              if (typedHtml !== '' && typedHtml !== lastReportedHtmlRef.current) {
+                lastReportedHtmlRef.current = typedHtml;
+  onChangeHtml(element.id, typedHtml);
+              }
+              lastReportedHtmlRef.current = fixedHtml;
+              onChangeHtml(element.id, fixedHtml, { newStep: true });
+scheduleHighlight();
+              return;
             }
           }
 
