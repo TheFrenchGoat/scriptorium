@@ -180,3 +180,196 @@ export function htmlToReadableText(html: string): string {
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
+
+// ---------------------------------------------------------------------------
+// Comparaison mot a mot (lot F1)
+// ---------------------------------------------------------------------------
+
+// Morceau du texte compare : identique, ajoute depuis, ou supprime depuis.
+export type TextDiffKind = 'same' | 'added' | 'removed';
+
+export interface TextDiffPart {
+  kind: TextDiffKind;
+  text: string;
+}
+
+export interface TextDiffResult {
+  parts: TextDiffPart[];
+  addedWords: number;
+  removedWords: number;
+  // Vrai si le texte etait trop long : paragraphes compares un par un.
+  approximate: boolean;
+}
+
+// Au-dela de ce nombre de cases (morceaux x morceaux), on compare d'abord
+// les paragraphes, pour ne jamais bloquer la fenetre.
+const DIFF_MAX_CELLS = 4000000;
+
+function isSpaceCode(code: number): boolean {
+  return code === 32 || code === 9 || code === 10 || code === 13 || code === 160 || code === 0x202f || code === 0x2009;
+}
+
+// Decoupe un texte en mots et en espaces ; un saut de ligne est un morceau a part.
+function tokenizeText(text: string): string[] {
+  const tokens: string[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const code = text.charCodeAt(i);
+    let j = i + 1;
+    if (code === 10) {
+      tokens.push(text.slice(i, j));
+      i = j;
+      continue;
+    }
+    const space = isSpaceCode(code);
+    while (j < text.length) {
+      const next = text.charCodeAt(j);
+      if (next === 10 || isSpaceCode(next) !== space) break;
+      j += 1;
+    }
+    tokens.push(text.slice(i, j));
+    i = j;
+  }
+  return tokens;
+}
+
+function isWordToken(token: string): boolean {
+  return token.length > 0 && !isSpaceCode(token.charCodeAt(0));
+}
+
+// Plus longue suite commune entre deux listes ; chaque morceau est passe a
+// push dans l'ordre. Renvoie false (sans rien passer) si c'est trop long.
+function diffTokens(
+  a: string[],
+  b: string[],
+  push: (kind: TextDiffKind, token: string) => void
+): boolean {
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) {
+    start += 1;
+  }
+  let endA = a.length;
+  let endB = b.length;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
+    endA -= 1;
+    endB -= 1;
+  }
+  const n = endA - start;
+  const m = endB - start;
+  if (n * m > DIFF_MAX_CELLS) return false;
+
+  for (let k = 0; k < start; k += 1) push('same', a[k]);
+
+  // table[r * width + c] : longueur commune entre la fin de a et la fin de b.
+  const width = m + 1;
+  const table = new Uint32Array((n + 1) * width);
+  for (let r = n - 1; r >= 0; r -= 1) {
+    for (let c = m - 1; c >= 0; c -= 1) {
+      table[r * width + c] =
+        a[start + r] === b[start + c]
+          ? table[(r + 1) * width + c + 1] + 1
+          : Math.max(table[(r + 1) * width + c], table[r * width + c + 1]);
+    }
+  }
+
+  let x = 0;
+  let y = 0;
+  while (x < n && y < m) {
+    if (a[start + x] === b[start + y]) {
+      push('same', a[start + x]);
+      x += 1;
+      y += 1;
+    } else if (table[(x + 1) * width + y] >= table[x * width + y + 1]) {
+      push('removed', a[start + x]);
+      x += 1;
+    } else {
+      push('added', b[start + y]);
+      y += 1;
+    }
+  }
+  while (x < n) {
+    push('removed', a[start + x]);
+    x += 1;
+  }
+  while (y < m) {
+    push('added', b[start + y]);
+    y += 1;
+  }
+
+  for (let k = endA; k < a.length; k += 1) push('same', a[k]);
+  return true;
+}
+
+// Compare deux textes lisibles (voir htmlToReadableText) mot a mot.
+export function diffReadableTexts(before: string, after: string): TextDiffResult {
+  const parts: TextDiffPart[] = [];
+  let addedWords = 0;
+  let removedWords = 0;
+
+  const push = (kind: TextDiffKind, token: string): void => {
+    if (!token) return;
+    if (kind === 'added' && isWordToken(token)) addedWords += 1;
+    if (kind === 'removed' && isWordToken(token)) removedWords += 1;
+    const last = parts.length > 0 ? parts[parts.length - 1] : null;
+    if (last && last.kind === kind) {
+      last.text += token;
+    } else {
+      parts.push({ kind, text: token });
+    }
+  };
+
+  if (diffTokens(tokenizeText(before), tokenizeText(after), push)) {
+    return { parts, addedWords, removedWords, approximate: false };
+  }
+
+  // Texte trop long : paragraphes compares un par un, puis mot a mot dans
+  // chaque groupe de paragraphes modifies.
+  const newline = String.fromCharCode(10);
+  const linesBefore = before.split(newline);
+  const linesAfter = after.split(newline);
+  const lineOps: { kind: TextDiffKind; line: string }[] = [];
+  const pushLine = (kind: TextDiffKind, line: string): void => {
+    lineOps.push({ kind, line });
+  };
+  if (!diffTokens(linesBefore, linesAfter, pushLine)) {
+    // Meme les paragraphes sont trop nombreux : tout l'ancien, puis tout le nouveau.
+    linesBefore.forEach((line) => pushLine('removed', line));
+    linesAfter.forEach((line) => pushLine('added', line));
+  }
+
+  let pendingRemoved: string[] = [];
+  let pendingAdded: string[] = [];
+  const flush = (): void => {
+    if (pendingRemoved.length === 0 && pendingAdded.length === 0) return;
+    const removedTokens = tokenizeText(pendingRemoved.join(''));
+    const addedTokens = tokenizeText(pendingAdded.join(''));
+    if (!diffTokens(removedTokens, addedTokens, push)) {
+      removedTokens.forEach((token) => push('removed', token));
+      addedTokens.forEach((token) => push('added', token));
+    }
+    pendingRemoved = [];
+    pendingAdded = [];
+  };
+
+  for (const op of lineOps) {
+    const text = op.line + newline;
+    if (op.kind === 'same') {
+      flush();
+      push('same', text);
+    } else if (op.kind === 'removed') {
+      pendingRemoved.push(text);
+    } else {
+      pendingAdded.push(text);
+    }
+  }
+  flush();
+
+  // Le dernier saut de ligne ajoute ci-dessus n'existe pas dans les textes.
+  const lastPart = parts.length > 0 ? parts[parts.length - 1] : null;
+  if (lastPart && lastPart.text.endsWith(newline)) {
+    lastPart.text = lastPart.text.slice(0, -1);
+    if (!lastPart.text) parts.pop();
+  }
+
+  return { parts, addedWords, removedWords, approximate: true };
+}

@@ -629,6 +629,8 @@ input[type="text"]:focus { border-color: var(--accent); }
 .backup-diff.is-removed { color: #e5484d; }
 .backup-preview-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow: auto; padding: 12px 15px; border: 1px solid var(--border); border-radius: var(--radius); line-height: 1.6; margin-bottom: 16px; user-select: text; }
 .backup-preview-actions { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+.backup-compare-text ins.backup-compare-added { color: #10b981; text-decoration: underline; background: rgba(16, 185, 129, 0.12); }
+.backup-compare-text del.backup-compare-removed { color: #e5484d; text-decoration: line-through; background: rgba(229, 72, 77, 0.1); }
 
 .search-result { padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.15s; }
 .search-result:last-child { border-bottom: none; }

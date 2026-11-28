@@ -1016,6 +1016,11 @@ export const fr = {
   backupPreviewRestoreAll: 'Restaurer tout le projet',
   backupPreviewEmptyChapter: '(chapitre vide)',
   backupCopySuffixDate: 'version du {date}',
+  backupCompareBtn: 'Comparer',
+  backupCompareHint:
+    'Texte de la sauvegarde comparé à celui d’aujourd’hui : les mots supprimés depuis sont barrés en rouge, les mots ajoutés sont soulignés en vert.',
+  backupCompareSummary: '{added} mot(s) ajouté(s), {removed} mot(s) supprimé(s).',
+  backupCompareApprox: '(Chapitre très long : les paragraphes sont comparés un par un.)',
 
   // -------------------------------------------------------------------------
   // CORRECTEUR DE GRAMMAIRE
@@ -2271,6 +2276,11 @@ export const en: Record<TranslationKey, string> = {
   backupPreviewRestoreAll: 'Restore the whole project',
   backupPreviewEmptyChapter: '(empty chapter)',
   backupCopySuffixDate: 'version of {date}',
+  backupCompareBtn: 'Compare',
+  backupCompareHint:
+    'Backup text compared with today’s text: words deleted since are struck through in red, words added are underlined in green.',
+  backupCompareSummary: '{added} word(s) added, {removed} word(s) deleted.',
+  backupCompareApprox: '(Very long chapter: paragraphs are compared one by one.)',
 
   // -------------------------------------------------------------------------
   // GRAMMAR CHECKER

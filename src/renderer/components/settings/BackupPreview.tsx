@@ -12,6 +12,7 @@ import { countScreenplayProjectWords } from '../../lib/screenplay';
 import {
   compareChapters,
   htmlToReadableText,
+  diffReadableTexts,
   type BackupChapterRow
 } from '../../../shared/backup-preview';
 import type { BackupEntry, ProjectData } from '../../../shared/types';
@@ -46,6 +47,7 @@ export function BackupPreview({
   const [data, setData] = useState<ProjectData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<string | null>(null);
+  const [comparing, setComparing] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const locale = lang === 'en' ? 'en-US' : 'fr-FR';
 
@@ -54,6 +56,7 @@ export function BackupPreview({
     setData(null);
     setError(null);
     setReading(null);
+    setComparing(null);
 
     void (async () => {
       try {
@@ -125,14 +128,55 @@ export function BackupPreview({
     'backup-diff' +
     (row.state === 'removed' ? ' is-removed' : row.diff > 0 ? ' is-more' : row.diff < 0 ? ' is-less' : '');
 
+  // Detail ouvert : lecture ou comparaison d'un chapitre (lot F1).
+  const detail = reading !== null ? reading : comparing;
+  const closeDetail = (): void => {
+    setReading(null);
+    setComparing(null);
+  };
+
   const header = (
     <div className="backup-preview-header">
-      <button type="button" onClick={reading === null ? onBack : () => setReading(null)}>
-        {reading === null ? t('backupPreviewBack') : t('backupPreviewReadBack')}
+      <button type="button" onClick={detail === null ? onBack : closeDetail}>
+        {detail === null ? t('backupPreviewBack') : t('backupPreviewReadBack')}
       </button>
-      <h4 className="settings-section-title">{reading === null ? title : reading}</h4>
+      <h4 className="settings-section-title">{detail === null ? title : detail}</h4>
     </div>
   );
+
+  // Comparaison mot a mot (lot F1) : texte de la sauvegarde face a celui
+  // d'aujourd'hui, mots supprimes barres et mots ajoutes soulignes.
+  if (data && comparing !== null) {
+    const rawBackup = Object.prototype.hasOwnProperty.call(data.chapters, comparing) ? data.chapters[comparing] : undefined;
+    const rawCurrent = Object.prototype.hasOwnProperty.call(current.chapters, comparing) ? current.chapters[comparing] : undefined;
+    const result = diffReadableTexts(
+      htmlToReadableText(typeof rawBackup === 'string' ? rawBackup : ''),
+      htmlToReadableText(typeof rawCurrent === 'string' ? rawCurrent : '')
+    );
+    return (
+      <div className="settings-section backup-preview">
+        {header}
+        <p className="backup-section-hint">{t('backupCompareHint')}</p>
+        <p className="backup-section-hint">
+          {t('backupCompareSummary', { added: fmt(result.addedWords), removed: fmt(result.removedWords) })}
+          {result.approximate ? ' ' + t('backupCompareApprox') : ''}
+        </p>
+        <div className="backup-preview-text backup-compare-text">
+          {result.parts.length === 0
+            ? t('backupPreviewEmptyChapter')
+            : result.parts.map((part, index) =>
+                part.kind === 'same' ? (
+    <span key={index}>{part.text}</span>
+                ) : part.kind === 'added' ? (
+                  <ins key={index} className="backup-compare-added">{part.text}</ins>
+  ) : (
+                  <del key={index} className="backup-compare-removed">{part.text}</del>
+                )
+              )}
+        </div>
+      </div>
+    );
+  }
 
   // Lecture d'un chapitre : texte seul, sans mise en forme, non modifiable.
   if (data && reading !== null) {
@@ -211,6 +255,11 @@ export function BackupPreview({
                           </span>
                         </span>
                         <span className="backup-item-actions">
+                          {row.state === 'modified' && (
+                            <button type="button" onClick={() => setComparing(row.name)}>
+                              {t('backupCompareBtn')}
+                            </button>
+                          )}
                           <button type="button" onClick={() => setReading(row.name)}>
                             {t('backupPreviewReadBtn')}
                           </button>
