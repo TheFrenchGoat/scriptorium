@@ -40,6 +40,7 @@ function runToHtml(run: ExportRun): string {
   if (run.color && /^[0-9a-f]{6}$/i.test(run.color)) css.push(`color:#${run.color}`);
 
   if (css.length > 0) html = `<span style="${css.join(';')}">${html}</span>`;
+  if (run.superscript) html = '<sup>' + html + '</sup>';
   if (run.underline) html = `<u>${html}</u>`;
   if (run.italic) html = `<em>${html}</em>`;
   if (run.bold) html = `<strong>${html}</strong>`;

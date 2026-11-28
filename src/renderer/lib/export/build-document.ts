@@ -157,6 +157,11 @@ function readStyle(el: HTMLElement, parent: RunStyle, keepFormatting: boolean): 
     style.underline = true;
   }
 
+  // Exposant (lot F2) : balise sup.
+  if (tag === 'sup') {
+    style.superscript = true;
+  }
+
   if (!keepFormatting) {
     return style;
   }
@@ -223,6 +228,7 @@ function createRun(text: string, style: RunStyle): ExportRun {
   if (style.bold) run.bold = true;
   if (style.italic) run.italic = true;
   if (style.underline) run.underline = true;
+  if (style.superscript) run.superscript = true;
   if (style.font) run.font = style.font;
   if (style.sizePt) run.sizePt = style.sizePt;
   if (style.color) run.color = style.color;
@@ -234,6 +240,7 @@ function sameStyle(a: ExportRun, b: ExportRun): boolean {
     !!a.bold === !!b.bold &&
     !!a.italic === !!b.italic &&
     !!a.underline === !!b.underline &&
+    !!a.superscript === !!b.superscript &&
     a.font === b.font &&
     a.sizePt === b.sizePt &&
     a.color === b.color

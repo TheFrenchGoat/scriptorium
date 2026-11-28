@@ -77,11 +77,12 @@ function runsToMarkdown(runs: ExportRun[]): string {
       previous && run.text !== '\n' && previous.text !== '\n' &&
       !!previous.bold === !!run.bold &&
       !!previous.italic === !!run.italic &&
-      !!previous.underline === !!run.underline
+      !!previous.underline === !!run.underline &&
+      !!previous.superscript === !!run.superscript
     ) {
       previous.text += run.text;
     } else {
-      merged.push({ text: run.text, bold: run.bold, italic: run.italic, underline: run.underline });
+      merged.push({ text: run.text, bold: run.bold, italic: run.italic, underline: run.underline, superscript: run.superscript });
     }
   }
 
@@ -89,6 +90,7 @@ function runsToMarkdown(runs: ExportRun[]): string {
     .map((run) => {
       if (run.text === '\n') return '  \n';
       let text = escapeMarkdown(run.text);
+      if (run.superscript) text = wrap(text, '<sup>', '</sup>');
       if (run.italic) text = wrap(text, '*');
       if (run.bold) text = wrap(text, '**');
       if (run.underline) text = wrap(text, '<u>', '</u>');

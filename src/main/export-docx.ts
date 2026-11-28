@@ -51,6 +51,7 @@ function makeRun(run: ExportRun, base: BaseStyle): TextRun {
     bold: run.bold === true,
     italics: run.italic === true,
     underline: run.underline ? {} : undefined,
+    superScript: run.superscript === true ? true : undefined,
     font: run.font ?? base.font,
     size: run.sizePt !== undefined ? Math.round(run.sizePt * 2) : base.size,
     color: run.color ?? '000000'

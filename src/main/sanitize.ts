@@ -124,7 +124,8 @@ const convertLegacyFontTag: sanitizeHtml.Transformer = (_tagName, attribs) => {
 
 export const CHAPTER_HTML_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   // 'font' n'est plus accepté : transformTags (plus bas) le change en <span>.
-  allowedTags: ['div', 'p', 'span', 'b', 'strong', 'i', 'em', 'u', 'br', 'mark'],
+  // 'sup' : exposants (XIXe siecle, 1er), lot F2. Le scenario ne les accepte pas.
+  allowedTags: ['div', 'p', 'span', 'b', 'strong', 'i', 'em', 'u', 'br', 'mark', 'sup'],
 
   allowedAttributes: {
     div: ['class', 'style', 'data-screenplay-element', 'data-screenplay-type'],

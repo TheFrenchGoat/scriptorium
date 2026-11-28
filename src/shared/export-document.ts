@@ -16,6 +16,8 @@ export interface ExportRun {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
+  // Exposant (balise sup de l editeur), lot F2.
+  superscript?: boolean;
   /** Présents seulement si « garder la mise en forme de l'éditeur » est coché. */
   font?: string;
   sizePt?: number;

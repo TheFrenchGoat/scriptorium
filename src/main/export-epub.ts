@@ -153,6 +153,7 @@ function runToXhtml(run: ExportRun): string {
   let html = escapeXml(run.text);
   if (html === '') return '';
 
+  if (run.superscript) html = '<sup>' + html + '</sup>';
   if (run.underline) html = `<u>${html}</u>`;
   if (run.italic) html = `<em>${html}</em>`;
   if (run.bold) html = `<strong>${html}</strong>`;

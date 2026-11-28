@@ -201,6 +201,7 @@ function runTextProperties(run: ExportRun): string {
       'style:text-underline-style="solid" style:text-underline-width="auto" style:text-underline-color="font-color"'
     );
   }
+  if (run.superscript === true) properties.push('style:text-position="super 58%"');
   if (typeof run.font === 'string' && cleanFontName(run.font) !== '') {
     properties.push(`fo:font-family="${fontFamilyAttribute(run.font)}"`);
   }
