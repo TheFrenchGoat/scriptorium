@@ -38,6 +38,7 @@ import {
   stripAutomaticTextColors
 } from '../../lib/text-color';
 import { Dropdown, DropdownItem } from '../common/Dropdown';
+import { Icon } from '../common/Icon';
 import { TextColorControl } from './TextColorControl';
 import { SCREENPLAY_HISTORY_EVENT } from './ScreenplayEditor';
 import {
@@ -1275,7 +1276,7 @@ export function Toolbar({
           controller.undo();
         }}
       >
-        ↶
+        <Icon name="undo" />
       </button>
 
       <button
@@ -1302,7 +1303,7 @@ export function Toolbar({
           controller.redo();
         }}
       >
-        ↷
+        <Icon name="redo" />
       </button>
 
       <span className="toolbar-separator" aria-hidden="true" />

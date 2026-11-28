@@ -1,0 +1,78 @@
+// src/renderer/components/common/Icon.tsx
+// Icones de l interface (lot G2) : petits dessins SVG traces dans le code,
+// sans bibliotheque. Le trait prend la couleur du texte (currentColor) : les
+// icones suivent donc le theme. Elles sont decoratives (aria-hidden) : le
+// bouton qui les contient garde son title ou son aria-label.
+
+import React from 'react';
+
+export type IconName =
+  | 'undo'
+  | 'redo'
+  | 'minus'
+  | 'plus'
+  | 'close'
+  | 'check'
+  | 'chevronDown'
+  | 'chevronRight'
+  | 'chevronLeft'
+  | 'arrowLeft'
+  | 'arrowRight'
+  | 'pencil'
+  | 'trash'
+  | 'folder'
+  | 'more'
+  | 'warning'
+  | 'play'
+  | 'pause'
+  | 'previous'
+  | 'next';
+
+// Traces sur une grille de 24 x 24.
+const ICON_PATHS: Record<IconName, string> = {
+  undo: 'M9 14L4 9L9 4M4 9H14.5A5.5 5.5 0 0 1 14.5 20H11',
+  redo: 'M15 14L20 9L15 4M20 9H9.5A5.5 5.5 0 0 0 9.5 20H13',
+  minus: 'M5 12H19',
+  plus: 'M12 5V19M5 12H19',
+  close: 'M6 6L18 18M18 6L6 18',
+  check: 'M5 12.5L10 17.5L19 7',
+  chevronDown: 'M6 9L12 15L18 9',
+  chevronRight: 'M9 6L15 12L9 18',
+  chevronLeft: 'M15 6L9 12L15 18',
+  arrowLeft: 'M19 12H5M11 6L5 12L11 18',
+  arrowRight: 'M5 12H19M13 6L19 12L13 18',
+  pencil: 'M4 20H8L19 9L15 5L4 16ZM13 7L17 11',
+  trash: 'M4 7H20M9 7V4H15V7M6 7L7 20H17L18 7M10 11V16M14 11V16',
+  folder: 'M3 6.5A1.5 1.5 0 0 1 4.5 5H9.5L11.5 7.5H19.5A1.5 1.5 0 0 1 21 9V17.5A1.5 1.5 0 0 1 19.5 19H4.5A1.5 1.5 0 0 1 3 17.5Z',
+  more: 'M12 5H12.01M12 12H12.01M12 19H12.01',
+  warning: 'M12 3L22 20H2ZM12 9V13.5M12 17H12.01',
+  play: 'M7 4.5V19.5L19 12Z',
+  pause: 'M8 5V19M16 5V19',
+  previous: 'M6 5V19M19 5.5L9 12L19 18.5Z',
+  next: 'M18 5V19M5 5.5L15 12L5 18.5Z'
+};
+
+export interface IconProps {
+  name: IconName;
+  size?: number;
+}
+
+export function Icon({ name, size = 17 }: IconProps): React.ReactElement {
+  return (
+    <svg
+      className="ui-icon"
+      aria-hidden="true"
+      focusable="false"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={ICON_PATHS[name]} />
+    </svg>
+  );
+}
