@@ -16,6 +16,7 @@
 // ce qui permet à l’onglet de suivre les renommages.
 
 import { WbIconContent } from '../common/WbItemIcon';
+import { Icon } from '../common/Icon';
 import React, { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { getSceneDisplayTitle } from '../../lib/screenplay';
@@ -284,7 +285,7 @@ export function TabsBar({ controller }: TabsBarProps): React.ReactElement {
                 void controller.closeTab(index);
               }}
             >
-              ×
+              <Icon name="close" size={12} />
             </button>
           </div>
         );

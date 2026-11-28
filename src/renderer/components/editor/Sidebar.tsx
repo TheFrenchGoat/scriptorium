@@ -31,6 +31,7 @@ import React, {
 } from 'react';
 
 import { useI18n } from '../../i18n';
+import { Icon } from '../common/Icon';
 import {
   getCachedChapterStats,
   getCachedChapterWordCounts
@@ -1026,8 +1027,8 @@ export function Sidebar({
                 aria-hidden="true"
               >
                 {primarySectionCollapsed
-                  ? '▸'
-                  : '▾'}
+                  ? <Icon name="chevronRight" size={12} />
+                  : <Icon name="chevronDown" size={12} />}
               </span>
 
               <span className="sidebar-section-title">
@@ -1271,8 +1272,8 @@ export function Sidebar({
                 aria-hidden="true"
               >
                 {worldCollapsed
-                  ? '▸'
-                  : '▾'}
+                  ? <Icon name="chevronRight" size={12} />
+                  : <Icon name="chevronDown" size={12} />}
               </span>
 
               <span className="sidebar-section-title">
@@ -1437,7 +1438,7 @@ export function Sidebar({
                               );
                             }}
                           >
-                            ✏️
+                            <Icon name="pencil" size={14} />
                           </button>
 
                           <button
@@ -1459,7 +1460,7 @@ export function Sidebar({
                               );
                             }}
                           >
-                            🗑
+                            <Icon name="trash" size={14} />
                           </button>
                         </div>
                       </div>
@@ -1482,7 +1483,7 @@ export function Sidebar({
                     );
                   }}
                 >
-                  ➕{' '}
+                  <Icon name="plus" size={14} />{' '}
 
                   <span>
                     {t(
@@ -2364,7 +2365,7 @@ function SidebarItem({
             onRename();
           }}
         >
-          ✏️
+          <Icon name="pencil" size={14} />
         </button>
 
         <button
@@ -2377,7 +2378,7 @@ function SidebarItem({
             onDelete();
           }}
         >
-          🗑
+          <Icon name="trash" size={14} />
         </button>
       </div>
       {typeof progress === 'number' ? (
