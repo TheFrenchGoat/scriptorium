@@ -162,6 +162,12 @@ function parseRunProperties(xml: string): InlineStyle {
     }
   }
 
+  // Exposant (lot F2) : w:vertAlign avec w:val="superscript".
+  const vertAlign = findElement(xml, 'w:vertAlign');
+  if (vertAlign !== undefined) {
+    style.superscript = (getXmlAttribute(vertAlign, 'w:val') ?? '').trim().toLowerCase() === 'superscript';
+  }
+
   return style;
 }
 
@@ -173,7 +179,8 @@ function mergeInline(base: InlineStyle, extra: InlineStyle): InlineStyle {
     underline: extra.underline ?? base.underline,
     color: extra.color ?? base.color,
     fontFamily: extra.fontFamily ?? base.fontFamily,
-    fontSize: extra.fontSize ?? base.fontSize
+    fontSize: extra.fontSize ?? base.fontSize,
+    superscript: extra.superscript ?? base.superscript
   };
 }
 
@@ -506,10 +513,13 @@ function renderPieces(pieces: DocxPiece[], base: InlineStyle): RenderedInline {
     }
 
     text += piece.text;
-    html += piece.html;
+    // Exposant (lot F2) : vraie balise sup autour du passage.
+    html += piece.style.superscript ? '<sup>' + piece.html + '</sup>' : piece.html;
   });
 
   closeSpan();
+  // Exposant (lot F2) : deux passages en exposant qui se suivent ne font qu un.
+  html = html.split('</sup><sup>').join('');
 
   const baseCss = inlineStyleToCss(base);
 

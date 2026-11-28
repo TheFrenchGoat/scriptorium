@@ -58,6 +58,7 @@ interface OdtStyle {
   fontFamily?: string;
   fontSize?: string;
   textAlign?: string;
+  superscript?: boolean;
 }
 
 /** Bloc commun aux imports : texte, HTML, niveau de titre et mise en forme. */
@@ -332,6 +333,12 @@ function renderInlineXml(
 
       const css = inlineStyleToCss(mergedStyle);
 
+      // Exposant (lot F2) : vraie balise sup autour du passage.
+      const spanIsSuperscript = spanStyleName ? styles.get(spanStyleName)?.superscript === true : false;
+      if (spanIsSuperscript) {
+        html += '<sup>';
+      }
+
       plainText += renderedSpan.text;
 
       if (css) {
@@ -340,6 +347,9 @@ function renderInlineXml(
         )}">${renderedSpan.html}</span>`;
       } else {
         html += renderedSpan.html;
+      }
+      if (spanIsSuperscript) {
+        html += '</sup>';
       }
     } else if (/^<text:a\b/i.test(fullToken)) {
       const linkContent = match[3] ?? '';
@@ -719,6 +729,48 @@ function parseBlocks(
   return blocks;
 }
 
+// Exposant (lot F2) : style:text-position commence par super ou par un
+// pourcentage positif (par exemple 33% 58%).
+function isSuperscriptPosition(value: string | undefined): boolean {
+  if (!value) {
+    return false;
+  }
+  const first = (value.trim().split(' ')[0] ?? '').toLowerCase();
+  if (first === 'super') {
+    return true;
+  }
+  const amount = Number.parseFloat(first);
+  return Number.isFinite(amount) && amount > 0;
+}
+
+// Marque les styles en exposant (lus a part : parseStyles reste inchange).
+function markOdtSuperscripts(styles: Map<string, OdtStyle>, ...xmlDocuments: string[]): void {
+  const spaces = String.fromCharCode(32, 9, 10, 13);
+  const stylePattern = new RegExp('<style:style(?=[' + spaces + '/>])([^>]*?)(?:/>|>([^]*?)</style:style>)', 'gi');
+
+  xmlDocuments.forEach((xml) => {
+    let match: RegExpExecArray | null;
+
+    while ((match = stylePattern.exec(xml)) !== null) {
+      const name = getXmlAttribute(match[1] ?? '', 'style:name');
+      const style = name ? styles.get(name) : undefined;
+      const body = match[2] ?? '';
+      const start = body.indexOf('<style:text-properties');
+
+      if (!style || start < 0) {
+        continue;
+      }
+
+      const end = body.indexOf('>', start);
+      const properties = body.slice(start, end < 0 ? body.length : end);
+
+      if (isSuperscriptPosition(getXmlAttribute(properties, 'style:text-position'))) {
+        style.superscript = true;
+      }
+    }
+  });
+}
+
 /**
  * Importe un fichier ODT et le transforme en projet Scriptorium.
  */
@@ -783,6 +835,8 @@ export async function importOdtProject(
     stylesXml,
     contentXml
   );
+
+  markOdtSuperscripts(styles, stylesXml, contentXml);
 
   const blocks = parseBlocks(
     removeIgnoredOdtContent(contentXml),

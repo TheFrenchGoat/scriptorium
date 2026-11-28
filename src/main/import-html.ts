@@ -27,6 +27,7 @@ export interface InlineStyle {
   color?: string;
   fontFamily?: string;
   fontSize?: string;
+  superscript?: boolean;
 }
 
 /** Mise en forme utile pour détecter les titres visuels. */
