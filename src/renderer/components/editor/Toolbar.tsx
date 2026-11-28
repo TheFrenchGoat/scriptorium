@@ -83,6 +83,7 @@ interface SelectionFormatting {
   bold: boolean;
   italic: boolean;
   underline: boolean;
+  superscript: boolean;
   align: TextAlignment;
 }
 
@@ -490,6 +491,39 @@ function isSelectionUnderlined(range: Range, root: HTMLElement): boolean {
   return parts.every((part) => hasExplicitUnderline(part.textNode, root));
 }
 
+// Exposant (lot F2) : vraie balise sup entre le texte et la racine.
+function hasSuperscript(node: Node | null, root: HTMLElement): boolean {
+  let element = getElementFromNode(node);
+
+  while (element) {
+    if (element.tagName === 'SUP') {
+      return true;
+    }
+
+    if (element === root) {
+      break;
+    }
+
+    element = element.parentElement;
+  }
+
+  return false;
+}
+
+function isSelectionSuperscript(range: Range, root: HTMLElement): boolean {
+  if (range.collapsed) {
+    return hasSuperscript(range.startContainer, root);
+  }
+
+  const parts = getSelectedTextParts(range, root);
+
+  if (parts.length === 0) {
+    return hasSuperscript(range.startContainer, root);
+  }
+
+  return parts.every((part) => hasSuperscript(part.textNode, root));
+}
+
 function readAlignment(value: string): TextAlignment {
   if (value === 'center' || value === '-webkit-center') {
     return 'center';
@@ -575,6 +609,7 @@ function getSelectionFormatting(root: HTMLElement): SelectionFormatting | null {
       (!Number.isNaN(numericWeight) && numericWeight >= 600),
     italic: style.fontStyle === 'italic',
     underline: isSelectionUnderlined(range, root),
+    superscript: isSelectionSuperscript(range, root),
     align: readAlignment(style.textAlign)
   };
 }
@@ -658,6 +693,7 @@ export function Toolbar({
     bold: false,
     italic: false,
     underline: false,
+    superscript: false,
     align: 'left'
   });
 
@@ -1351,6 +1387,18 @@ export function Toolbar({
       >
         <u>U</u>
       </button>
+
+      {!isScreenplayMode && (
+        <button
+          type="button"
+          className={formatting.superscript ? 'active' : undefined}
+          title={t('superscriptTitle')}
+          onMouseDown={preventFocusLoss}
+          onClick={() => runCommand('superscript')}
+        >
+          X<sup>2</sup>
+        </button>
+      )}
 
       <span className="toolbar-separator" aria-hidden="true" />
 
