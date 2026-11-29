@@ -215,6 +215,48 @@ function focusElementById(elementId: string, placeAtEnd = true): void {
   });
 }
 
+// Remet tout de suite le curseur a la fin d'un paragraphe apres Annuler / Retablir,
+// avec le texte de l'etape affichee (le paragraphe qui a le curseur ne se met pas
+// a jour seul). Sans attendre l'image suivante : une touche tapee juste apres
+// (Ctrl+Y) arrive bien dans le scenario. Faux si le paragraphe est introuvable.
+function focusElementNow(elementId: string, screenplay: ScreenplayProjectData): boolean {
+  const selector = '[data-screenplay-element-id="' + CSS.escape(elementId) + '"]';
+  const editor = document.querySelector<HTMLElement>(selector);
+  let html: string | null = null;
+
+  for (const scene of screenplay.scenes ?? []) {
+    const found = scene.elements.find((element) => element.id === elementId);
+
+    if (found) {
+      html = found.html;
+      break;
+    }
+  }
+
+  if (!editor || html === null) {
+    return false;
+  }
+
+  if (editor.innerHTML !== html) {
+    editor.innerHTML = html;
+  }
+
+  editor.focus({ preventScroll: true });
+
+  const selection = window.getSelection();
+
+  if (selection) {
+    const range = document.createRange();
+
+    range.selectNodeContents(editor);
+    range.collapse(false);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  return true;
+}
+
 /** Remet le curseur à la fin d'un en-tête de scène (après Annuler / Rétablir). */
 function focusHeadingById(headingId: string, text: string | null): void {
   window.requestAnimationFrame(() => {
@@ -897,11 +939,13 @@ export function ScreenplayEditor({
 
       const from = direction === 'undo' ? undoStackRef.current : redoStackRef.current;
       const to = direction === 'undo' ? redoStackRef.current : undoStackRef.current;
+      let projectStep = false;
 
       if (projectTick > topTick(from)) {
         // L'action sur les scènes est la plus récente : elle passe par l'historique
         // du projet (message temporaire, confirmation éventuelle).
         lastGroupRef.current = null;
+        projectStep = true;
         runProjectHistoryStep(direction);
       } else {
         const current = screenplayRef.current;
@@ -927,7 +971,9 @@ export function ScreenplayEditor({
 
       // Le curseur revient là où il était (paragraphe ou en-tête de scène).
       if (focusId) {
-        focusElementById(focusId);
+        if (projectStep || !focusElementNow(focusId, screenplayRef.current)) {
+          focusElementById(focusId);
+        }
       } else if (headingId) {
         const scene = (screenplayRef.current.scenes ?? []).find((entry) => entry.heading.id === headingId);
 
