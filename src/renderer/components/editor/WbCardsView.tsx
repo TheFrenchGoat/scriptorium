@@ -17,6 +17,7 @@
 // peut être ouvert à la fois dans toute l'application.
 
 import { WbIconContent } from '../common/WbItemIcon';
+import { Icon } from '../common/Icon';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import { useI18n } from '../../i18n';
 import type { BuiltinWbType, WbCategoryDef, WbField, WbItem } from '../../../shared/types';
@@ -256,7 +257,7 @@ function CardsSelect({ value, options, onChange, ariaLabel }: CardsSelectProps) 
           <span className="wb-cards-dd-icon">{selected.icon}</span>
         )}
         <span className="wb-cards-dd-label">{selected?.label ?? ''}</span>
-        <span className="wb-cards-dd-chevron" aria-hidden="true">▾</span>
+        <span className="wb-cards-dd-chevron" aria-hidden="true"><Icon name="chevronDown" size={12} /></span>
       </button>
 
       {open && (
@@ -283,7 +284,7 @@ function CardsSelect({ value, options, onChange, ariaLabel }: CardsSelectProps) 
                 onClick={() => choose(index)}
               >
                 <span className="wb-cards-dd-check" aria-hidden="true">
-                  {isSelected ? '✓' : ''}
+                  {isSelected ? <Icon name="check" size={12} /> : null}
                 </span>
                 {option.icon && (
                   <span className="wb-cards-dd-icon">{option.icon}</span>
@@ -740,7 +741,7 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
             aria-pressed={reversed}
             onClick={() => setReversed((previous) => !previous)}
           >
-            ⇅
+            <Icon name="swapVertical" size={14} />
           </button>
         </div>
 

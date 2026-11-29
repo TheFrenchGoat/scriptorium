@@ -27,6 +27,7 @@ import { pickText, relationLabelFrom, resolveCategoryLabel, resolveRelationTypes
 import { closeWbWorkspace, useExclusiveDropdown } from '../../lib/wb-workspace';
 import { cloneWbData, pushWbHistory, useWbHistoryVersion } from '../../lib/wb-history';
 import { Modal } from '../common/Modal';
+import { Icon } from '../common/Icon';
 import type { EditorController } from './useEditorController';
 import { openWbPanel } from './WbSidePanel';
 import './wb-relations.css';
@@ -862,7 +863,7 @@ function RelSelect({ value, options, onChange, ariaLabel, placeholder }: RelSele
         <span className={'wb-cards-dd-label' + (selected ? '' : ' wb-rel-dd-placeholder')}>
           {selected ? selected.label : placeholder ?? ''}
         </span>
-        <span className="wb-cards-dd-chevron" aria-hidden="true">▾</span>
+        <span className="wb-cards-dd-chevron" aria-hidden="true"><Icon name="chevronDown" size={12} /></span>
       </button>
 
       {open && (
@@ -896,7 +897,7 @@ function RelSelect({ value, options, onChange, ariaLabel, placeholder }: RelSele
                   onClick={() => choose(index)}
                 >
                   <span className="wb-cards-dd-check" aria-hidden="true">
-                    {isSelected ? '✓' : ''}
+                    {isSelected ? <Icon name="check" size={12} /> : null}
                   </span>
                   {option.icon && (
                     <span className="wb-cards-dd-icon">{option.icon}</span>
@@ -1916,7 +1917,7 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
             disabled={Boolean(message)}
             onClick={fitView}
           >
-            ⤢ {t('wbRelFit')}
+            <Icon name="fitView" size={14} /> {t('wbRelFit')}
           </button>
         </div>
       </div>

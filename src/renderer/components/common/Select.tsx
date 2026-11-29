@@ -23,6 +23,7 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useExclusiveDropdown } from '../../lib/wb-workspace';
+import { Icon } from './Icon';
 
 export interface SelectOption {
   value: string;
@@ -240,7 +241,7 @@ export function Select({
       >
         {selected?.icon && <span className="ui-select-icon">{selected.icon}</span>}
         <span className="ui-select-label">{selected ? selected.label : '\u00a0'}</span>
-        <span className="ui-select-chevron" aria-hidden="true">▾</span>
+        <span className="ui-select-chevron" aria-hidden="true"><Icon name="chevronDown" size={12} /></span>
       </button>
 
       {open &&
@@ -271,7 +272,7 @@ export function Select({
                   onClick={() => choose(index)}
                 >
                   <span className="ui-select-check" aria-hidden="true">
-                    {isSelected ? '✓' : ''}
+                    {isSelected ? <Icon name="check" size={12} /> : null}
                   </span>
                   {option.icon && <span className="ui-select-icon">{option.icon}</span>}
                   <span className="ui-select-label">{option.label}</span>

@@ -26,6 +26,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { EmojiPicker } from '../common/EmojiPicker';
+import { Icon } from '../common/Icon';
 import { openWbPanel } from './WbSidePanel';
 import type { EditorController } from './useEditorController';
 
@@ -304,12 +305,12 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
                 }
               }}
             >
-              ↗
+              <Icon name="externalLink" size={14} />
             </button>
           </div>
           {isMissing && (
             <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>
-              ⚠ {t('wbReferenceMissing')}
+              <Icon name="warning" size={12} /> {t('wbReferenceMissing')}
             </div>
           )}
         </div>

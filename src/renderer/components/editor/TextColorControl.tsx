@@ -11,6 +11,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Dropdown, DropdownItem } from '../common/Dropdown';
+import { Icon } from '../common/Icon';
 import './TextColorControl.css';
 
 export interface TextColorControlProps {
@@ -175,7 +176,7 @@ export function TextColorControl({
       </button>
 
       <Dropdown
-        label={<span aria-hidden="true">▾</span>}
+        label={<span aria-hidden="true"><Icon name="chevronDown" size={12} /></span>}
         buttonClassName="dropdown-btn text-color-arrow"
         buttonTitle={labels.menu}
         containerStyle={{ display: 'flex' }}

@@ -26,7 +26,10 @@ export type IconName =
   | 'play'
   | 'pause'
   | 'previous'
-  | 'next';
+  | 'next'
+  | 'swapVertical'
+  | 'fitView'
+  | 'externalLink';
 
 // Traces sur une grille de 24 x 24.
 const ICON_PATHS: Record<IconName, string> = {
@@ -49,7 +52,10 @@ const ICON_PATHS: Record<IconName, string> = {
   play: 'M7 4.5V19.5L19 12Z',
   pause: 'M8 5V19M16 5V19',
   previous: 'M6 5V19M19 5.5L9 12L19 18.5Z',
-  next: 'M18 5V19M5 5.5L15 12L5 18.5Z'
+  next: 'M18 5V19M5 5.5L15 12L5 18.5Z',
+  swapVertical: 'M7 20V4M3 8L7 4L11 8M17 4V20M13 16L17 20L21 16',
+  fitView: 'M14 4H20V10M20 4L13 11M10 20H4V14M4 20L11 13',
+  externalLink: 'M14 4H20V10M20 4L11 13M18 14V19A1 1 0 0 1 17 20H5A1 1 0 0 1 4 19V7A1 1 0 0 1 5 6H10'
 };
 
 export interface IconProps {
