@@ -735,7 +735,7 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
                       <div className="wb-tl-chips">{items.map((item) => renderChip(item))}</div>
                     )}
                     {chapters.length > 0 && (
-                      <div className="wb-tl-chapters">{'📖 ' + chapters.join(', ')}</div>
+                      <div className="wb-tl-chapters">{chapters.join(', ')}</div>
                     )}
                     <div className="wb-tl-actions">
                       <button

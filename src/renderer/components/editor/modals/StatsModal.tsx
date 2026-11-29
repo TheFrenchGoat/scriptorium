@@ -574,7 +574,7 @@ function DocumentsList({
             title={documentName}
             className="stats-doc-chip"
           >
-            📄 {documentName}
+            {documentName}
           </span>
         )
       )}
@@ -609,7 +609,7 @@ function DocumentStatsList({
             title={entry.documentName}
             className="stats-doc-name"
           >
-            📄 {entry.documentName}
+            {entry.documentName}
           </span>
 
           <strong

@@ -315,7 +315,6 @@ export function WbWorkspace({ views, activeDocKey }: WbWorkspaceProps) {
     <div className="wb-ws" role="region" aria-label={t('wbWsTitle')}>
       <div className="wb-ws-header">
         <span className="wb-ws-title">
-          <span className="wb-ws-title-icon" aria-hidden="true">🧭</span>
           {t('wbWsTitle')}
         </span>
 

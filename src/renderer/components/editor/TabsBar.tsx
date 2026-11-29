@@ -72,7 +72,7 @@ function getTabPresentation(
 
     if (!screenplay) {
       return {
-        icon: '🎬',
+        icon: '',
         label: interfaceLanguage === 'en' ? 'Scene' : 'Scène'
       };
     }
@@ -84,7 +84,7 @@ function getTabPresentation(
 
     if (!scene) {
       return {
-        icon: '🎬',
+        icon: '',
         label: interfaceLanguage === 'en' ? 'Missing scene' : 'Scène introuvable'
       };
     }
@@ -103,7 +103,7 @@ function getTabPresentation(
     const label = title === sceneNumberLabel ? sceneNumberLabel : `${sceneNumberLabel} — ${title}`;
 
     return {
-      icon: '🎬',
+      icon: '',
       label
     };
   }

@@ -1137,7 +1137,7 @@ export function ProjectsPage({
       <div className="menu-container">
         <header className="menu-header">
           <div className="menu-header-title">
-            <h1>📖 Scriptorium</h1>
+            <h1>Scriptorium</h1>
 
             <span className="menu-header-subtitle">
               {projectNames.length ===
@@ -1167,8 +1167,8 @@ export function ProjectsPage({
               }}
             >
               {lang === 'fr'
-                ? '⚙️ Paramètres'
-                : '⚙️ Settings'}
+                ? 'Paramètres'
+                : 'Settings'}
             </button>
 
             <button
@@ -1206,10 +1206,6 @@ export function ProjectsPage({
           {projectNames.length ===
           0 ? (
             <div className="projects-empty-state">
-              <span className="projects-empty-icon">
-                📚
-              </span>
-
               <h3>
                 {t('noProjects')}
               </h3>
