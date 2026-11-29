@@ -29,7 +29,9 @@ export type IconName =
   | 'next'
   | 'swapVertical'
   | 'fitView'
-  | 'externalLink';
+  | 'externalLink'
+  | 'search'
+  | 'replace';
 
 // Traces sur une grille de 24 x 24.
 const ICON_PATHS: Record<IconName, string> = {
@@ -55,7 +57,9 @@ const ICON_PATHS: Record<IconName, string> = {
   next: 'M18 5V19M5 5.5L15 12L5 18.5Z',
   swapVertical: 'M7 20V4M3 8L7 4L11 8M17 4V20M13 16L17 20L21 16',
   fitView: 'M14 4H20V10M20 4L13 11M10 20H4V14M4 20L11 13',
-  externalLink: 'M14 4H20V10M20 4L11 13M18 14V19A1 1 0 0 1 17 20H5A1 1 0 0 1 4 19V7A1 1 0 0 1 5 6H10'
+  externalLink: 'M14 4H20V10M20 4L11 13M18 14V19A1 1 0 0 1 17 20H5A1 1 0 0 1 4 19V7A1 1 0 0 1 5 6H10',
+  search: 'M10.5 4A6.5 6.5 0 1 0 10.5 17A6.5 6.5 0 1 0 10.5 4ZM15.5 15.5L20 20',
+  replace: 'M4 8H18M14 4L18 8L14 12M20 16H6M10 12L6 16L10 20'
 };
 
 export interface IconProps {

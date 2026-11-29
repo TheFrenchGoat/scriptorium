@@ -95,7 +95,7 @@ export async function editorSelection(page: Page): Promise<EditorSelection | nul
 
 /** Ouvre Rechercher / Remplacer sur l'onglet Typographie. */
 export async function openTypography(page: Page): Promise<void> {
-  await page.locator('button').filter({ hasText: 'Remplacer' }).filter({ hasNotText: 'Tout' }).first().click();
+  await page.locator('.toolbar-replace-btn').first().click();
   const tab = page.locator('.autorep-tab').filter({ hasText: 'Typographie' });
   await expect(tab).toBeVisible();
   await tab.click();

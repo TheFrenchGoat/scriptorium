@@ -25,7 +25,7 @@ const NEW_CH1_P1 = 'La femme arrive. Quoi' + NNBSP + '?';
 const IN_CHAPTER = ' occurrence(s) dans ce chapitre.';
 
 async function openReplace(page: Page): Promise<void> {
-  await page.locator('button').filter({ hasText: 'Remplacer' }).filter({ hasNotText: 'Tout' }).first().click();
+  await page.locator('.toolbar-replace-btn').first().click();
   await expect(page.locator('#replace-find-input')).toBeVisible();
 }
 
@@ -53,7 +53,7 @@ async function expectCount(page: Page, label: string): Promise<void> {
 }
 
 async function openGlobalSearch(page: Page): Promise<Locator> {
-  const button = page.locator('button').filter({ hasText: 'Recherche globale' }).first();
+  const button = page.locator('.toolbar-global-search-btn').first();
   if (await button.isVisible()) await button.click();
   else await page.keyboard.press('Control+Shift+F');
   const modal = page.locator('.modal-content').filter({ has: page.locator('ul.item-list') });

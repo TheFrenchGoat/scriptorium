@@ -1647,14 +1647,22 @@ export function Toolbar({
 
       <button
         type="button"
+        className="toolbar-global-search-btn"
         title={t('globalSearchBtnTitle')}
+        aria-label={t('globalSearchBtnTitle')}
         onClick={onOpenGlobalSearch}
       >
-        {t('globalSearchBtn')}
+        <Icon name="search" />
       </button>
 
-      <button type="button" title={t('replaceBtnTitle')} onClick={onOpenReplace}>
-        {t('replaceBtn')}
+      <button
+        type="button"
+        className="toolbar-replace-btn"
+        title={t('replaceBtnTitle')}
+        aria-label={t('replaceBtnTitle')}
+        onClick={onOpenReplace}
+      >
+        <Icon name="replace" />
       </button>
 
       {onToggleNotes && (
