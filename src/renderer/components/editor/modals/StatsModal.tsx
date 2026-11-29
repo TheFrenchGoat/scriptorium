@@ -19,6 +19,7 @@ import React, {
 } from 'react';
 import { useI18n } from '../../../i18n';
 import { Modal } from '../../common/Modal';
+import { Icon } from '../../common/Icon';
 import {
   calculateWritingStreak,
   filterSessionsByRange,
@@ -1779,7 +1780,7 @@ export function StatsModal({
               previousCalendarMonth
             }
           >
-            ←
+            <Icon name="chevronLeft" size={16} />
           </button>
 
           <button
@@ -1802,7 +1803,7 @@ export function StatsModal({
               nextCalendarMonth
             }
           >
-            →
+            <Icon name="chevronRight" size={16} />
           </button>
         </div>
       </div>

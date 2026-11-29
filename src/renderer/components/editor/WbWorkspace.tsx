@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { useI18n } from '../../i18n';
+import { Icon } from '../common/Icon';
 import type { TranslationKey } from '../../i18n/dict';
 import {
   WB_WORKSPACE_TABS,
@@ -356,7 +357,7 @@ export function WbWorkspace({ views, activeDocKey }: WbWorkspaceProps) {
           title={t('wbWsClose')}
           aria-label={t('wbWsClose')}
         >
-          ✕
+          <Icon name="close" size={14} />
         </button>
       </div>
 

@@ -26,6 +26,7 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '../../i18n';
+import { Icon } from '../common/Icon';
 import { getAllProjectGoalProgress } from '../../lib/stats';
 import { getScreenplayTextStatistics } from '../../lib/screenplay';
 import type { ProjectData } from '../../../shared/types';
@@ -779,7 +780,7 @@ export function ProjectCard({
                 toggleOptionsMenu();
               }}
             >
-              ⋮
+              <Icon name="more" size={16} />
             </button>
           </div>
         </div>

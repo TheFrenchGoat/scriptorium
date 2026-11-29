@@ -19,6 +19,7 @@
 
 import { WbIconContent } from '../common/WbItemIcon';
 import { Select } from '../common/Select';
+import { Icon } from '../common/Icon';
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { useI18n } from '../../i18n';
 import type { BuiltinWbType, WbCategoryDef, WbItem, WbType } from '../../../shared/types';
@@ -490,7 +491,7 @@ export function WbSidePanel({
                           onRenameItem(id);
                         }}
                       >
-                        ✏️
+                        <Icon name="pencil" size={14} />
                       </button>
                     )}
                     <button
@@ -503,7 +504,7 @@ export function WbSidePanel({
                         handleDelete(id);
                       }}
                     >
-                      🗑
+                      <Icon name="trash" size={14} />
                     </button>
                   </span>
                 </li>

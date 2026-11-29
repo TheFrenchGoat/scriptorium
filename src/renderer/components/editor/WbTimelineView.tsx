@@ -25,6 +25,7 @@
 
 import { WbIconContent } from '../common/WbItemIcon';
 import { Select } from '../common/Select';
+import { Icon } from '../common/Icon';
 import {
   useEffect,
   useRef,
@@ -582,7 +583,7 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
           <span className="wb-tl-chip-icon"><WbIconContent icon={itemIcon(item)} image={item.iconImage} /></span>
           <span className="wb-tl-chip-name">{itemName(item)}</span>
           <button type="button" className="wb-tl-chip-remove" onClick={onRemove} aria-label="×">
-            ×
+            <Icon name="close" size={12} />
           </button>
         </span>
       );
@@ -745,7 +746,7 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
                         disabled={isFirst}
                         onClick={() => moveEvent(event, -1)}
                       >
-                        ◀
+                        <Icon name="chevronLeft" size={14} />
                       </button>
                       <button
                         type="button"
@@ -755,7 +756,7 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
                         disabled={isLast}
                         onClick={() => moveEvent(event, 1)}
                       >
-                        ▶
+                        <Icon name="chevronRight" size={14} />
                       </button>
                       <span className="wb-tl-actions-spacer" />
                       <button
@@ -765,7 +766,7 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
                         aria-label={t('wbTlEdit')}
                         onClick={() => openEdit(event)}
                       >
-                        ✎
+                        <Icon name="pencil" size={14} />
                       </button>
                       <button
                         type="button"
@@ -774,7 +775,7 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
                         aria-label={t('wbTlDelete')}
                         onClick={() => setPendingDelete(event)}
                       >
-                        🗑
+                        <Icon name="trash" size={14} />
                       </button>
                     </div>
                   </div>

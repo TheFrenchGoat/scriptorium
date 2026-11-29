@@ -9,6 +9,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
+import { Icon } from '../common/Icon';
 
 export function MusicPlayer(): React.ReactElement {
   const { t } = useI18n();
@@ -121,16 +122,16 @@ export function MusicPlayer(): React.ReactElement {
         title={t('loadMusicTitle')}
         onClick={() => fileInputRef.current?.click()}
       >
-        📁
+        <Icon name="folder" size={14} />
       </button>
       <button className="music-btn" id="btnPrevTrack" title={t('prevTrackTitle')} onClick={goToPrev}>
-        ⏮
+        <Icon name="previous" size={14} />
       </button>
       <button className="music-btn" id="btnPlayPause" title={t('playPauseTitle')} onClick={togglePlayPause}>
-        {isPlaying ? '⏸' : '▶'}
+        {isPlaying ? <Icon name="pause" size={14} /> : <Icon name="play" size={14} />}
       </button>
       <button className="music-btn" id="btnNextTrack" title={t('nextTrackTitle')} onClick={goToNext}>
-        ⏭
+        <Icon name="next" size={14} />
       </button>
       <span id="trackName" className="music-info">
         {currentTrackName || t('noTrack')}

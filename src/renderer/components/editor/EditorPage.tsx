@@ -45,6 +45,7 @@ import {
   DropdownItem
 } from '../common/Dropdown';
 import { Modal } from '../common/Modal';
+import { Icon } from '../common/Icon';
 import { ExportModal } from './modals/ExportModal';
 
 import { Sidebar } from './Sidebar';
@@ -1385,7 +1386,7 @@ export function EditorPage({
             )}
             onClick={handleBack}
           >
-            ←
+            <Icon name="arrowLeft" />
           </button>
 
           <h2
@@ -1642,7 +1643,7 @@ export function EditorPage({
                     className="screenplay-empty-state-icon"
                     aria-hidden="true"
                   >
-                    ⚠️
+                    <Icon name="warning" size={32} />
                   </span>
 
                   <h3>

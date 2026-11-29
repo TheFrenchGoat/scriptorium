@@ -4,6 +4,7 @@ import { useI18n } from '../../../i18n';
 import { useDialogs } from '../../common/Dialogs';
 import { Modal } from '../../common/Modal';
 import { Select } from '../../common/Select';
+import { Icon } from '../../common/Icon';
 import { EmojiPicker } from '../../common/EmojiPicker';
 import { buildCustomTypeFields } from '../useEditorController';
 import type { EditorController } from '../useEditorController';
@@ -308,7 +309,7 @@ export function CustomWbTypeModal({
                   title={t('customTypeRemoveFieldTitle')}
                   onClick={() => removeField(field.id)}
                 >
-                  ✕
+                  <Icon name="close" size={14} />
                 </button>
               </div>
 
