@@ -46,6 +46,7 @@ import { ScreenplayElementEditor } from './ScreenplayElementEditor';
 import { WB_OPEN_TAB_EVENT, type WbOpenTabEventDetail } from '../../lib/wb-events';
 
 import { openWbPanel } from './WbSidePanel';
+import { Icon } from '../common/Icon';
 
 import {
   computeScreenplayHistoryState,
@@ -1087,7 +1088,7 @@ export function ScreenplayEditor({
     return (
       <div className="screenplay-empty-state">
         <span className="screenplay-empty-state-icon" aria-hidden="true">
-          🎬
+          <Icon name="clapperboard" size={46} />
         </span>
 
         <h3>{language === 'en' ? 'No scenes' : 'Aucune scène'}</h3>

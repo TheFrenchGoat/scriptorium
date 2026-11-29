@@ -740,9 +740,10 @@ export function ProjectCard({
             </h3>
 
             <span className="project-type-badge">
+              <Icon name={isScreenplay ? 'clapperboard' : 'book'} size={12} />
               {isScreenplay
-                ? '🎬 ' + t('projectTypeScreenplay')
-                : '📖 ' + t('projectTypeNovel')}
+                ? t('projectTypeScreenplay')
+                : t('projectTypeNovel')}
             </span>
 
             <p>
@@ -818,7 +819,7 @@ export function ProjectCard({
                     .title
                 }
               >
-                🎯{' '}
+                <Icon name="target" size={14} />{' '}
                 {
                   displayedGoal.goal
                     .title

@@ -28,6 +28,7 @@ import { useI18n } from '../../i18n';
 import { useDialogs } from '../common/Dialogs';
 import { Modal } from '../common/Modal';
 import { ProjectCard } from './ProjectCard';
+import { Icon } from '../common/Icon';
 import { HomeSettingsModal } from './HomeSettingsModal';
 import { ImportPreviewModal } from './ImportPreviewModal';
 import { ScreenplayImportPreviewModal } from './ScreenplayImportPreviewModal';
@@ -1411,7 +1412,7 @@ export function ProjectsPage({
                   fontSize: 44
                 }}
               >
-                📖
+                <Icon name="book" size={44} />
               </span>
 
               <strong
@@ -1468,7 +1469,7 @@ export function ProjectsPage({
                   fontSize: 44
                 }}
               >
-                🎬
+                <Icon name="clapperboard" size={44} />
               </span>
 
               <strong

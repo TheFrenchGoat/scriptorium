@@ -31,7 +31,12 @@ export type IconName =
   | 'fitView'
   | 'externalLink'
   | 'search'
-  | 'replace';
+  | 'replace'
+  | 'clapperboard'
+  | 'book'
+  | 'lock'
+  | 'eye'
+  | 'target';
 
 // Traces sur une grille de 24 x 24.
 const ICON_PATHS: Record<IconName, string> = {
@@ -59,7 +64,12 @@ const ICON_PATHS: Record<IconName, string> = {
   fitView: 'M14 4H20V10M20 4L13 11M10 20H4V14M4 20L11 13',
   externalLink: 'M14 4H20V10M20 4L11 13M18 14V19A1 1 0 0 1 17 20H5A1 1 0 0 1 4 19V7A1 1 0 0 1 5 6H10',
   search: 'M10.5 4A6.5 6.5 0 1 0 10.5 17A6.5 6.5 0 1 0 10.5 4ZM15.5 15.5L20 20',
-  replace: 'M4 8H18M14 4L18 8L14 12M20 16H6M10 12L6 16L10 20'
+  replace: 'M4 8H18M14 4L18 8L14 12M20 16H6M10 12L6 16L10 20',
+  clapperboard: 'M4 11H20V19A1 1 0 0 1 19 20H5A1 1 0 0 1 4 19ZM4 11L3.3 7.5L18.8 4.5L19.5 8ZM8 6.6L9.5 9.9M13 5.6L14.5 9',
+  book: 'M12 7V20M12 7C10 5.5 7 5 3 5V18C7 18 10 18.5 12 20C14 18.5 17 18 21 18V5C17 5 14 5.5 12 7Z',
+  lock: 'M6 11H18V20H6ZM8 11V8A4 4 0 0 1 16 8V11',
+  eye: 'M2 12C4.5 7 8 5 12 5C16 5 19.5 7 22 12C19.5 17 16 19 12 19C8 19 4.5 17 2 12ZM9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12Z',
+  target: 'M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12ZM7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12ZM11 12A1 1 0 1 0 13 12A1 1 0 1 0 11 12Z'
 };
 
 export interface IconProps {

@@ -375,7 +375,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
           title={t('wbReadModeTitle')}
           onClick={() => controller.toggleReadMode(itemId)}
         >
-          {readMode ? '🔒' : '👁'} <span>{t('wbReadModeLabel')}</span>
+          <Icon name={readMode ? 'lock' : 'eye'} size={14} /> <span>{t('wbReadModeLabel')}</span>
         </button>
       </div>
 
@@ -434,7 +434,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
                   className="wb-mentioned-chapter-btn"
                   onClick={() => controller.openItem(chapName, 'chapter')}
                 >
-                  📖 {chapName}
+                  <Icon name="book" size={14} /> {chapName}
                 </button>
               ))}
               {scenesWithMention.map((scene) => (
@@ -444,7 +444,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
                   className="wb-mentioned-chapter-btn"
                   onClick={() => controller.openItem(scene.id, 'scene')}
                 >
-                  🎬 {scene.title}
+                  <Icon name="clapperboard" size={14} /> {scene.title}
                 </button>
               ))}
             </div>
