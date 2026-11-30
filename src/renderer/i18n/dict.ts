@@ -29,7 +29,7 @@ export const fr = {
   // PAGE PROJETS
   // -------------------------------------------------------------------------
 
-  importProject: '📥 Importer',
+  importProject: 'Importer',
   importProjectTitle: 'Importer un fichier .scriptorium',
   newProject: '+ Nouveau Projet',
   noProjects: 'Aucun projet pour le moment. Créez-en un !',
@@ -41,12 +41,12 @@ export const fr = {
   renameProjectHint: 'Double-cliquer pour renommer le projet',
   renameProjectModalTitle: 'Renommer le projet',
   newNamePlaceholder: 'Nouveau nom',
-  optionRename: '✏️ Renommer',
-  optionExport: '📤 Exporter (.scriptorium)',
-  optionDelete: '🗑 Supprimer le projet',
+  optionRename: 'Renommer',
+  optionExport: 'Exporter (.scriptorium)',
+  optionDelete: 'Supprimer le projet',
   projectOptionsTitle: 'Personnaliser',
   projectStats: '{chapters} chapitres • {words} mots',
-  projectGoalSummary: '🎯 {progress}% • {remaining}',
+  projectGoalSummary: '{progress}% • {remaining}',
   projectGoalNoDeadline: 'sans échéance',
   projectGoalDueToday: 'échéance aujourd’hui',
   projectGoalDaysRemaining: '{days} j restant(s)',
@@ -67,14 +67,14 @@ export const fr = {
   // EN-TÊTE ÉDITEUR
   // -------------------------------------------------------------------------
 
-  exportMenuBtn: '📤 Exporter ▾',
-  exportTxtItem: '📄 Texte (.txt)',
-  exportMdItem: '📑 Markdown (.md)',
-  exportPdfItem: '📕 PDF (.pdf)',
-  exportDocxItem: '📝 Word (.docx)',
+  exportMenuBtn: 'Exporter ▾',
+  exportTxtItem: 'Texte (.txt)',
+  exportMdItem: 'Markdown (.md)',
+  exportPdfItem: 'PDF (.pdf)',
+  exportDocxItem: 'Word (.docx)',
   exportOdtItem: '\uD83D\uDCC4 OpenDocument (.odt)',
-  exportProjectItem: '💾 Projet complet (.scriptorium)',
-  displayPrefsBtn: '⚙️ Affichage',
+  exportProjectItem: 'Projet complet (.scriptorium)',
+  displayPrefsBtn: 'Affichage',
   displayPrefsBtnTitle:
     "Personnaliser l'affichage de la page d'écriture",
   rulerMarginLeftTitle:
@@ -89,20 +89,20 @@ export const fr = {
   // MINUTEUR ET SESSIONS
   // -------------------------------------------------------------------------
 
-  timerBtn: '⏱ Timer',
+  timerBtn: 'Timer',
   timerPauseTitle: 'Mettre en pause',
   timerStopTitle: 'Arrêter le timer',
   timerFinished: 'Fini !',
-  timerFinishedTitle: '⏱ Minuteur terminé',
+  timerFinishedTitle: 'Minuteur terminé',
 
-  sessionManualButton: '✍ Session',
+  sessionManualButton: 'Session',
   sessionManualStartTitle:
     'Démarrer une session sans minuteur',
   sessionResumeTitle: 'Reprendre la session',
   sessionStopTitle:
     'Terminer et enregistrer la session',
   sessionFinishedTitle: 'Session terminée',
-  sessionBtn: '⏱ Session',
+  sessionBtn: 'Session',
   sessionBtnTitle: 'Session d’écriture et statistiques',
   sessionBtnRunning: '⏱ {time} · {words}',
   sessionBtnPaused: '⏸ {time} · {words}',
@@ -114,10 +114,10 @@ export const fr = {
   sessionTimerLabel: 'Minuteur (facultatif)',
   sessionTimerNone: 'Aucun',
   sessionRemainingLabel: 'Restant',
-  sessionStartBtn: '▶ Démarrer',
-  sessionPauseBtn: '⏸ Pause',
-  sessionResumeBtn: '▶ Reprendre',
-  sessionFinishBtn: '⏹ Terminer',
+  sessionStartBtn: 'Démarrer',
+  sessionPauseBtn: 'Pause',
+  sessionResumeBtn: 'Reprendre',
+  sessionFinishBtn: 'Terminer',
   sessionContinueBtn: 'Continuer',
   sessionTimeUpMessage: 'Le temps prévu est écoulé. La session continue de compter vos mots tant que vous ne la terminez pas.',
   sessionSkipFeedback: 'Ignorer le ressenti',
@@ -145,28 +145,28 @@ export const fr = {
   // -------------------------------------------------------------------------
 
   themeToggle: 'Thème ▾',
-  themeDark: '🌙 Sombre',
-  themeLight: '☀️ Clair',
-  themeSepia: '📜 Sépia',
-  themeMidnight: '🌌 Nuit bleutée',
-  themeForest: '🌲 Forêt',
-  themeContrast: '⬛ Contraste élevé',
-  themeRose: '🌸 Rosé',
-  themeLavender: '💜 Lavande',
-  themeOcean: '🌊 Océan',
+  themeDark: 'Sombre',
+  themeLight: 'Clair',
+  themeSepia: 'Sépia',
+  themeMidnight: 'Nuit bleutée',
+  themeForest: 'Forêt',
+  themeContrast: 'Contraste élevé',
+  themeRose: 'Rosé',
+  themeLavender: 'Lavande',
+  themeOcean: 'Océan',
 
   timerSoundChime: 'Carillon',
   timerSoundBell: 'Cloche',
   timerSoundSoft: 'Douce',
   timerSoundAlarm: 'Alarme',
 
-  langToggle: '🌐 Langue ▾',
+  langToggle: 'Langue ▾',
   langFr: 'Français',
   langEn: 'English',
 
-  settingsToggle: '⚙️ Paramètres',
-  themeSubmenuLabel: '🎨 Thème',
-  langSubmenuLabel: '🌐 Langue',
+  settingsToggle: 'Paramètres',
+  themeSubmenuLabel: 'Thème',
+  langSubmenuLabel: 'Langue',
   settingsModalTitle: 'Paramètres',
   settingsSectionAppearance: 'Apparence',
   settingsSectionWriting: 'Écriture',
@@ -189,10 +189,10 @@ export const fr = {
   settingsSectionSessions: 'Sessions d’écriture',
 
   timerSoundEnabledLabel:
-    '🔔 Son de fin de minuteur',
+    'Son de fin de minuteur',
   timerSoundChoiceLabel: 'Sonnerie',
   timerVolumeLabel: 'Volume',
-  timerVolumeTestBtn: '🔊 Tester',
+  timerVolumeTestBtn: 'Tester',
 
   sessionScaleDescription:
     'Choisissez l’échelle utilisée pour noter votre concentration et votre énergie à la fin d’une session.',
@@ -260,10 +260,8 @@ export const fr = {
   alignRightTitle: 'Aligner à droite',
   alignJustifyTitle: 'Justifier',
   sizeNormalPx: '16 px (Normal)',
-  globalSearchBtn: '🔎 Recherche globale',
   globalSearchBtnTitle:
     'Rechercher dans tout le projet',
-  replaceBtn: '🔍 Remplacer',
   replaceBtnTitle:
     'Rechercher / Remplacer dans le chapitre actuel',
   editorPlaceholder: 'Écrivez votre histoire...',
@@ -354,7 +352,7 @@ export const fr = {
   wbIconPhotoRemove: 'Retirer la photo',
   wbColorLabel:
     'Couleur de surlignage dans le texte',
-  wbMentionedInLabel: '📖 Mentionné dans',
+  wbMentionedInLabel: 'Mentionné dans',
   wbMentionedInNone:
     'Pas encore mentionné dans un chapitre.',
   wbMentionedInNoneScenes:
@@ -480,8 +478,8 @@ export const fr = {
     'Une fiche ne peut pas être reliée à elle-même.',
   wbRelDuplicate:
     'Cette relation existe déjà entre ces deux fiches.',
-  wbRelEdit: '✏️ Modifier',
-  wbRelDelete: '🗑 Supprimer',
+  wbRelEdit: 'Modifier',
+  wbRelDelete: 'Supprimer',
   wbRelConfirmDelete:
     'Supprimer la relation entre "{source}" et "{target}" ?',
   wbRelEmpty:
@@ -518,15 +516,15 @@ export const fr = {
   // ESPACE ATELIER
   // -------------------------------------------------------------------------
 
-  wbWsBtn: '🧭 Atelier',
+  wbWsBtn: 'Atelier',
   wbWsBtnTitle:
     'Ouvrir l’atelier World Building (cartes, relations, frise)',
   wbWsTitle: 'Atelier',
   wbWsClose: 'Fermer l’atelier (Échap)',
   wbWsTabsLabel: 'Vues de l’atelier',
-  wbWsTabCards: '▦ Cartes',
-  wbWsTabRelations: '🕸 Relations',
-  wbWsTabTimeline: '⏳ Frise',
+  wbWsTabCards: 'Cartes',
+  wbWsTabRelations: 'Relations',
+  wbWsTabTimeline: 'Frise',
   wbTlAdd: 'Nouvel événement',
   wbTlEmpty: 'Aucun événement pour l’instant. Créez le premier pour commencer la frise.',
   wbTlFilterLabel: 'Filtrer par fiche',
@@ -796,7 +794,7 @@ export const fr = {
   // STATISTIQUES
   // -------------------------------------------------------------------------
 
-  statsMenuBtn: '📊 Statistiques',
+  statsMenuBtn: 'Statistiques',
   statsModalTitle:
     "Statistiques et journal d'écriture",
 
@@ -805,7 +803,7 @@ export const fr = {
   statsTabGoals: 'Objectifs',
 
   statsGoalLabel:
-    '🎯 Objectif quotidien (mots)',
+    'Objectif quotidien (mots)',
   statsGoalPlaceholder: 'ex : 500',
   statsGoalSaveBtn: 'Enregistrer',
   statsGoalProgress:
@@ -938,7 +936,7 @@ export const fr = {
   // -------------------------------------------------------------------------
 
   checkUpdatesMenuBtn:
-    '🔄 Rechercher les mises à jour…',
+    'Rechercher les mises à jour…',
   updateAvailableTitle:
     'Mise à jour disponible',
   updateAvailableMessage:
@@ -1027,9 +1025,9 @@ export const fr = {
   // CORRECTEUR DE GRAMMAIRE
   // -------------------------------------------------------------------------
 
-  grammarSubmenuLabel: '✔️ Grammaire',
+  grammarSubmenuLabel: 'Grammaire',
   nativeSpellcheckLabel:
-    '🔤 Correcteur orthographique natif',
+    'Correcteur orthographique natif',
   grammarToggleLabel:
     'Correction grammaticale',
   grammarConfigureBtn: 'Configurer…',
@@ -1055,12 +1053,12 @@ export const fr = {
     'Dossier LanguageTool :',
   grammarFolderNotSet: 'non configuré',
   grammarSelectFolderBtn:
-    '📂 Choisir le dossier LanguageTool…',
+    'Choisir le dossier LanguageTool…',
   grammarAutoInstallBtn:
-    '📥 Installer LanguageTool automatiquement (~200 Mo)',
+    'Installer LanguageTool automatiquement (~200 Mo)',
   grammarOrManualLabel: 'ou manuellement',
   grammarOpenJavaBtn:
-    '☕ Ouvrir java.com pour installer Java',
+    'Ouvrir java.com pour installer Java',
   grammarInstallDownloading:
     'Téléchargement de LanguageTool… {percent}%',
   grammarInstallExtracting:
@@ -1073,7 +1071,7 @@ export const fr = {
     'Téléchargez LanguageTool Desktop/Server (languagetool-server.jar) depuis languagetool.org/download, dézippez-le où vous voulez, puis sélectionnez ce dossier ici.',
   grammarInvalidFolder:
     'Ce dossier ne contient pas de fichier languagetool-server.jar valide.',
-  grammarRecheckBtn: '🔄 Revérifier',
+  grammarRecheckBtn: 'Revérifier',
   grammarStatusChecking:
     'Vérification en cours…',
   grammarStatusStarting:
@@ -1424,7 +1422,7 @@ export const en: Record<TranslationKey, string> = {
   // PROJECTS PAGE
   // -------------------------------------------------------------------------
 
-  importProject: '📥 Import',
+  importProject: 'Import',
   importProjectTitle:
     'Import a .scriptorium file',
   newProject: '+ New Project',
@@ -1437,14 +1435,14 @@ export const en: Record<TranslationKey, string> = {
   renameProjectHint: 'Double-click to rename the project',
   renameProjectModalTitle: 'Rename project',
   newNamePlaceholder: 'New name',
-  optionRename: '✏️ Rename',
-  optionExport: '📤 Export (.scriptorium)',
-  optionDelete: '🗑 Delete project',
+  optionRename: 'Rename',
+  optionExport: 'Export (.scriptorium)',
+  optionDelete: 'Delete project',
   projectOptionsTitle: 'Customize',
   projectStats:
     '{chapters} chapters • {words} words',
   projectGoalSummary:
-    '🎯 {progress}% • {remaining}',
+    '{progress}% • {remaining}',
   projectGoalNoDeadline: 'no deadline',
   projectGoalDueToday: 'due today',
   projectGoalDaysRemaining:
@@ -1469,15 +1467,15 @@ export const en: Record<TranslationKey, string> = {
   // EDITOR HEADER
   // -------------------------------------------------------------------------
 
-  exportMenuBtn: '📤 Export ▾',
-  exportTxtItem: '📄 Text (.txt)',
-  exportMdItem: '📑 Markdown (.md)',
-  exportPdfItem: '📕 PDF (.pdf)',
-  exportDocxItem: '📝 Word (.docx)',
+  exportMenuBtn: 'Export ▾',
+  exportTxtItem: 'Text (.txt)',
+  exportMdItem: 'Markdown (.md)',
+  exportPdfItem: 'PDF (.pdf)',
+  exportDocxItem: 'Word (.docx)',
   exportOdtItem: '\uD83D\uDCC4 OpenDocument (.odt)',
   exportProjectItem:
-    '💾 Full project (.scriptorium)',
-  displayPrefsBtn: '⚙️ Display',
+    'Full project (.scriptorium)',
+  displayPrefsBtn: 'Display',
   displayPrefsBtnTitle:
     'Customize the writing page display',
   rulerMarginLeftTitle:
@@ -1492,20 +1490,20 @@ export const en: Record<TranslationKey, string> = {
   // TIMER AND WRITING SESSIONS
   // -------------------------------------------------------------------------
 
-  timerBtn: '⏱ Timer',
+  timerBtn: 'Timer',
   timerPauseTitle: 'Pause',
   timerStopTitle: 'Stop timer',
   timerFinished: 'Time is up!',
-  timerFinishedTitle: '⏱ Timer finished',
+  timerFinishedTitle: 'Timer finished',
 
-  sessionManualButton: '✍ Session',
+  sessionManualButton: 'Session',
   sessionManualStartTitle:
     'Start a writing session without a timer',
   sessionResumeTitle: 'Resume the session',
   sessionStopTitle:
     'Finish and save the session',
   sessionFinishedTitle: 'Session finished',
-  sessionBtn: '⏱ Session',
+  sessionBtn: 'Session',
   sessionBtnTitle: 'Writing session and statistics',
   sessionBtnRunning: '⏱ {time} · {words}',
   sessionBtnPaused: '⏸ {time} · {words}',
@@ -1517,10 +1515,10 @@ export const en: Record<TranslationKey, string> = {
   sessionTimerLabel: 'Timer (optional)',
   sessionTimerNone: 'None',
   sessionRemainingLabel: 'Remaining',
-  sessionStartBtn: '▶ Start',
-  sessionPauseBtn: '⏸ Pause',
-  sessionResumeBtn: '▶ Resume',
-  sessionFinishBtn: '⏹ Finish',
+  sessionStartBtn: 'Start',
+  sessionPauseBtn: 'Pause',
+  sessionResumeBtn: 'Resume',
+  sessionFinishBtn: 'Finish',
   sessionContinueBtn: 'Keep going',
   sessionTimeUpMessage: 'The planned time is up. The session keeps counting your words until you finish it.',
   sessionSkipFeedback: 'Skip feedback',
@@ -1549,28 +1547,28 @@ export const en: Record<TranslationKey, string> = {
   // -------------------------------------------------------------------------
 
   themeToggle: 'Theme ▾',
-  themeDark: '🌙 Dark',
-  themeLight: '☀️ Light',
-  themeSepia: '📜 Sepia',
-  themeMidnight: '🌌 Midnight',
-  themeForest: '🌲 Forest',
-  themeContrast: '⬛ High contrast',
-  themeRose: '🌸 Rose',
-  themeLavender: '💜 Lavender',
-  themeOcean: '🌊 Ocean',
+  themeDark: 'Dark',
+  themeLight: 'Light',
+  themeSepia: 'Sepia',
+  themeMidnight: 'Midnight',
+  themeForest: 'Forest',
+  themeContrast: 'High contrast',
+  themeRose: 'Rose',
+  themeLavender: 'Lavender',
+  themeOcean: 'Ocean',
 
   timerSoundChime: 'Chime',
   timerSoundBell: 'Bell',
   timerSoundSoft: 'Soft',
   timerSoundAlarm: 'Alarm',
 
-  langToggle: '🌐 Language ▾',
+  langToggle: 'Language ▾',
   langFr: 'Français',
   langEn: 'English',
 
-  settingsToggle: '⚙️ Settings',
-  themeSubmenuLabel: '🎨 Theme',
-  langSubmenuLabel: '🌐 Language',
+  settingsToggle: 'Settings',
+  themeSubmenuLabel: 'Theme',
+  langSubmenuLabel: 'Language',
   settingsModalTitle: 'Settings',
   settingsSectionAppearance: 'Appearance',
   settingsSectionWriting: 'Writing',
@@ -1594,10 +1592,10 @@ export const en: Record<TranslationKey, string> = {
     'Writing sessions',
 
   timerSoundEnabledLabel:
-    '🔔 Timer end sound',
+    'Timer end sound',
   timerSoundChoiceLabel: 'Ringtone',
   timerVolumeLabel: 'Volume',
-  timerVolumeTestBtn: '🔊 Test',
+  timerVolumeTestBtn: 'Test',
 
   sessionScaleDescription:
     'Choose the scale used to rate your concentration and energy at the end of a session.',
@@ -1664,10 +1662,8 @@ export const en: Record<TranslationKey, string> = {
   alignRightTitle: 'Align right',
   alignJustifyTitle: 'Justify',
   sizeNormalPx: '16 px (Normal)',
-  globalSearchBtn: '🔎 Global Search',
   globalSearchBtnTitle:
     'Search across the whole project',
-  replaceBtn: '🔍 Replace',
   replaceBtnTitle:
     'Find / Replace in the current chapter',
   editorPlaceholder: 'Write your story...',
@@ -1755,7 +1751,7 @@ export const en: Record<TranslationKey, string> = {
   wbIconPhotoRemove: 'Remove photo',
   wbColorLabel:
     'Highlight color in the text',
-  wbMentionedInLabel: '📖 Mentioned in',
+  wbMentionedInLabel: 'Mentioned in',
   wbMentionedInNone:
     'Not mentioned in any chapter yet.',
   wbMentionedInNoneScenes:
@@ -1881,8 +1877,8 @@ export const en: Record<TranslationKey, string> = {
     'A sheet cannot be linked to itself.',
   wbRelDuplicate:
     'This relationship already exists between these two sheets.',
-  wbRelEdit: '✏️ Edit',
-  wbRelDelete: '🗑 Delete',
+  wbRelEdit: 'Edit',
+  wbRelDelete: 'Delete',
   wbRelConfirmDelete:
     'Delete the relationship between "{source}" and "{target}"?',
   wbRelEmpty:
@@ -1919,15 +1915,15 @@ export const en: Record<TranslationKey, string> = {
   // WORKSPACE
   // -------------------------------------------------------------------------
 
-  wbWsBtn: '🧭 Workshop',
+  wbWsBtn: 'Workshop',
   wbWsBtnTitle:
     'Open the World Building workshop (cards, relationships, timeline)',
   wbWsTitle: 'Workshop',
   wbWsClose: 'Close the workshop (Esc)',
   wbWsTabsLabel: 'Workshop views',
-  wbWsTabCards: '▦ Cards',
-  wbWsTabRelations: '🕸 Relationships',
-  wbWsTabTimeline: '⏳ Timeline',
+  wbWsTabCards: 'Cards',
+  wbWsTabRelations: 'Relationships',
+  wbWsTabTimeline: 'Timeline',
   wbTlAdd: 'New event',
   wbTlEmpty: 'No events yet. Create the first one to start the timeline.',
   wbTlFilterLabel: 'Filter by entry',
@@ -2068,7 +2064,7 @@ export const en: Record<TranslationKey, string> = {
   // STATISTICS
   // -------------------------------------------------------------------------
 
-  statsMenuBtn: '📊 Statistics',
+  statsMenuBtn: 'Statistics',
   statsModalTitle:
     'Writing statistics and journal',
 
@@ -2077,7 +2073,7 @@ export const en: Record<TranslationKey, string> = {
   statsTabGoals: 'Goals',
 
   statsGoalLabel:
-    '🎯 Daily goal (words)',
+    'Daily goal (words)',
   statsGoalPlaceholder: 'e.g. 500',
   statsGoalSaveBtn: 'Save',
   statsGoalProgress:
@@ -2202,7 +2198,7 @@ export const en: Record<TranslationKey, string> = {
   // -------------------------------------------------------------------------
 
   checkUpdatesMenuBtn:
-    '🔄 Check for updates…',
+    'Check for updates…',
   updateAvailableTitle: 'Update available',
   updateAvailableMessage:
     'Version {version} of Scriptorium is available. Do you want to download and install it?',
@@ -2288,9 +2284,9 @@ export const en: Record<TranslationKey, string> = {
   // GRAMMAR CHECKER
   // -------------------------------------------------------------------------
 
-  grammarSubmenuLabel: '✔️ Grammar',
+  grammarSubmenuLabel: 'Grammar',
   nativeSpellcheckLabel:
-    '🔤 Native spellchecker',
+    'Native spellchecker',
   grammarToggleLabel: 'Grammar checking',
   grammarConfigureBtn: 'Configure…',
   grammarPickyLabel: 'Picky mode (style, typography, repetitions)',
@@ -2314,12 +2310,12 @@ export const en: Record<TranslationKey, string> = {
   grammarFolderLabel: 'LanguageTool folder:',
   grammarFolderNotSet: 'not configured',
   grammarSelectFolderBtn:
-    '📂 Choose the LanguageTool folder…',
+    'Choose the LanguageTool folder…',
   grammarAutoInstallBtn:
-    '📥 Install LanguageTool automatically (~200 MB)',
+    'Install LanguageTool automatically (~200 MB)',
   grammarOrManualLabel: 'or manually',
   grammarOpenJavaBtn:
-    '☕ Open java.com to install Java',
+    'Open java.com to install Java',
   grammarInstallDownloading:
     'Downloading LanguageTool… {percent}%',
   grammarInstallExtracting:
@@ -2332,7 +2328,7 @@ export const en: Record<TranslationKey, string> = {
     'Download LanguageTool Desktop/Server (languagetool-server.jar) from languagetool.org/download, unzip it anywhere, then select that folder here.',
   grammarInvalidFolder:
     'This folder does not contain a valid languagetool-server.jar file.',
-  grammarRecheckBtn: '🔄 Recheck',
+  grammarRecheckBtn: 'Recheck',
   grammarStatusChecking: 'Checking…',
   grammarStatusStarting:
     'Starting the local LanguageTool server…',
