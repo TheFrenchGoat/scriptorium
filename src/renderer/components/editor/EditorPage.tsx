@@ -1404,6 +1404,7 @@ export function EditorPage({
           <Dropdown
             label={
               <>
+                <Icon name="exportFile" size={15} />{' '}
                 {t(
                   'exportMenuBtn'
                 )}
@@ -1472,6 +1473,7 @@ export function EditorPage({
               );
             }}
           >
+            <Icon name="settings" size={15} />{' '}
             {t('settingsToggle')}
           </button>
         </div>

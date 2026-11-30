@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 import { Icon } from '../common/Icon';
+import type { IconName } from '../common/Icon';
 import type { TranslationKey } from '../../i18n/dict';
 import {
   WB_WORKSPACE_TABS,
@@ -40,6 +41,12 @@ const TAB_LABELS: Record<WbWorkspaceTab, TranslationKey> = {
   cards: 'wbWsTabCards',
   relations: 'wbWsTabRelations',
   timeline: 'wbWsTabTimeline'
+};
+
+const TAB_ICONS: Record<WbWorkspaceTab, IconName> = {
+  cards: 'cards',
+  relations: 'relations',
+  timeline: 'timeline'
 };
 
 /** Fenêtres ouvertes : Échap leur est laissé. */
@@ -341,6 +348,7 @@ export function WbWorkspace({ views, activeDocKey }: WbWorkspaceProps) {
                 className={'wb-ws-tab' + (active ? ' is-active' : '')}
                 onClick={() => selectTab(key)}
               >
+                <Icon name={TAB_ICONS[key]} size={14} />{' '}
                 {t(TAB_LABELS[key])}
               </button>
             );

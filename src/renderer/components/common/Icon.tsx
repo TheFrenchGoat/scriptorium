@@ -36,7 +36,15 @@ export type IconName =
   | 'book'
   | 'lock'
   | 'eye'
-  | 'target';
+  | 'target'
+  | 'importFile'
+  | 'exportFile'
+  | 'settings'
+  | 'workshop'
+  | 'cards'
+  | 'relations'
+  | 'timeline'
+  | 'notes';
 
 // Traces sur une grille de 24 x 24.
 const ICON_PATHS: Record<IconName, string> = {
@@ -69,7 +77,15 @@ const ICON_PATHS: Record<IconName, string> = {
   book: 'M12 7V20M12 7C10 5.5 7 5 3 5V18C7 18 10 18.5 12 20C14 18.5 17 18 21 18V5C17 5 14 5.5 12 7Z',
   lock: 'M6 11H18V20H6ZM8 11V8A4 4 0 0 1 16 8V11',
   eye: 'M2 12C4.5 7 8 5 12 5C16 5 19.5 7 22 12C19.5 17 16 19 12 19C8 19 4.5 17 2 12ZM9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12Z',
-  target: 'M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12ZM7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12ZM11 12A1 1 0 1 0 13 12A1 1 0 1 0 11 12Z'
+  target: 'M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12ZM7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12ZM11 12A1 1 0 1 0 13 12A1 1 0 1 0 11 12Z',
+  importFile: 'M12 3V15M7 10L12 15L17 10M4 15V19A1 1 0 0 0 5 20H19A1 1 0 0 0 20 19V15',
+  exportFile: 'M12 15V3M7 8L12 3L17 8M4 15V19A1 1 0 0 0 5 20H19A1 1 0 0 0 20 19V15',
+  settings: 'M12 7A5 5 0 1 0 12 17A5 5 0 1 0 12 7ZM12 10A2 2 0 1 0 12 14A2 2 0 1 0 12 10ZM12 3.5V7M12 17V20.5M3.5 12H7M17 12H20.5M6 6L8.5 8.5M15.5 15.5L18 18M6 18L8.5 15.5M15.5 8.5L18 6',
+  workshop: 'M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z',
+  cards: 'M7 8H19A1 1 0 0 1 20 9V19A1 1 0 0 1 19 20H7A1 1 0 0 1 6 19V9A1 1 0 0 1 7 8ZM4 16V5A1 1 0 0 1 5 4H16',
+  relations: 'M4 6A2 2 0 1 0 8 6A2 2 0 1 0 4 6ZM16 6A2 2 0 1 0 20 6A2 2 0 1 0 16 6ZM10 18A2 2 0 1 0 14 18A2 2 0 1 0 10 18ZM8 6H16M6.9 7.8L11.1 16.2M17.1 7.8L12.9 16.2',
+  timeline: 'M3 12H21M7 8V16M12 10V14M17 8V16',
+  notes: 'M6 3H14L19 8V20A1 1 0 0 1 18 21H6A1 1 0 0 1 5 20V4A1 1 0 0 1 6 3ZM14 3V8H19M8.5 12.5H15.5M8.5 16.5H15.5'
 };
 
 export interface IconProps {

@@ -1674,7 +1674,7 @@ export function Toolbar({
           onMouseDown={(event) => { event.preventDefault(); }}
           onClick={() => { onToggleNotes(); }}
         >
-          {'\u{1F5D2}\u{FE0F} '}{t('notesBtn')}
+          <Icon name="notes" size={15} />{' '}{t('notesBtn')}
           {notesHasContent && <span className="toolbar-notes-dot" aria-hidden="true" />}
         </button>
       )}

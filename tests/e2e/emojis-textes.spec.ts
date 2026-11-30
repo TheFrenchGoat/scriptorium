@@ -16,7 +16,7 @@ test('Accueil : bouton Importer sans emoji', async () => {
     await expect(card).toBeVisible({ timeout: 30000 });
     const importButton = page.locator('button').filter({ hasText: 'Importer' });
     await expect(importButton).toHaveCount(1);
-    await expect(importButton).toHaveText('Importer');
+    expect(((await importButton.textContent()) || '').trim()).toBe('Importer');
   } finally {
     await launched.close();
   }

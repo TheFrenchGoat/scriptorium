@@ -1184,6 +1184,7 @@ export function ProjectsPage({
                 void importProject();
               }}
             >
+              <Icon name="importFile" size={15} />{' '}
               {t('importProject')}
             </button>
 

@@ -629,6 +629,7 @@ export function ProjectCard({
                 );
               }}
             >
+              <Icon name="pencil" size={14} />{' '}
               {t('optionRename')}
             </div>
 
@@ -648,6 +649,7 @@ export function ProjectCard({
                 );
               }}
             >
+              <Icon name="exportFile" size={14} />{' '}
               {t('optionExport')}
             </div>
 
@@ -670,6 +672,7 @@ export function ProjectCard({
                 );
               }}
             >
+              <Icon name="trash" size={14} />{' '}
               {t('optionDelete')}
             </div>
           </div>,

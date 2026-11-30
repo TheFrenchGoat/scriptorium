@@ -1298,6 +1298,7 @@ export function Sidebar({
               }}
               style={workspaceBtnStyle}
             >
+              <Icon name="workshop" size={14} />{' '}
               {t('wbWsBtn')}
             </button>
 
