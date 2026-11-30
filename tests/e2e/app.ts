@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 export const ROOT = path.resolve(__dirname, '..', '..');
+const CHRISTMAS_ANNOUNCE_KEY = 'scriptorium.christmasAnnounceSeen';
 
 export interface LaunchedApp {
   app: ElectronApplication;
@@ -27,6 +28,8 @@ export interface LaunchedApp {
 export interface LaunchOptions {
   /** Dossier de donnees existant (createDataDir) : reutilise et garde a la fermeture. */
   dataDir?: string;
+  /** Laisse l'annonce du theme Noel s'afficher (sinon elle est marquee comme vue). */
+  showChristmasAnnounce?: boolean;
 }
 
 /** Cree un dossier de donnees temporaire neuf (chemin reel). */
@@ -129,6 +132,10 @@ export async function launchApp(config?: Record<string, unknown>, options?: Laun
     }
     const page = await app.firstWindow();
     await page.waitForLoadState('domcontentloaded');
+    // Annonce du theme Noel (lot G1) : marquee comme vue, sauf si le test la demande.
+    if (!options?.showChristmasAnnounce) {
+      await page.evaluate((key) => window.localStorage.setItem(key, '1'), CHRISTMAS_ANNOUNCE_KEY);
+    }
     const launched = app;
     return {
       app: launched,

@@ -13,6 +13,7 @@ import { registerUpdatesPanel } from '../../lib/update-panel';
 import { THEMES, UI_FONTS, UI_SIZES } from '../../lib/settings-options';
 import type { BackupEntry, LanguageCode, ProjectData, ThemeName } from '../../../shared/types';
 import { BackupPreview } from './BackupPreview';
+import { useChristmasSnow } from '../common/Christmas';
 
 const LANGUAGES: LanguageCode[] = ['fr', 'en'];
 
@@ -29,32 +30,54 @@ export function ThemeLanguageFields({
   onChangeTheme
 }: ThemeLanguageFieldsProps): ReactElement {
   const { t, lang, changeLanguage } = useI18n();
+  const [snow, setSnow] = useChristmasSnow();
 
   return (
     <>
       <div className="wb-form-group">
         <label className="wb-label">{t('themeSubmenuLabel')}</label>
         <div className="settings-choice-grid">
-          {THEMES.map((choice) => (
-            <button
-              key={choice.value}
-              type="button"
-              className={
-                'settings-choice-btn settings-theme-btn' +
-                (theme === choice.value ? ' active' : '')
-              }
-              onClick={() => onChangeTheme(choice.value)}
-            >
-              <span
-                className={'theme-swatch theme-swatch-' + choice.value}
-                aria-hidden="true"
+          {THEMES.map((choice) => {
+            const button = (
+              <button
+                key={choice.value}
+                type="button"
+                className={
+    'settings-choice-btn settings-theme-btn' +
+                  (theme === choice.value ? ' active' : '')
+  }
+  onClick={() => onChangeTheme(choice.value)}
               >
-                Aa
-                <span className="theme-swatch-accent" />
-              </span>
-              <span className="settings-theme-name">{t(choice.key)}</span>
-            </button>
-          ))}
+  <span
+                  className={'theme-swatch theme-swatch-' + choice.value}
+    aria-hidden="true"
+                >
+                  Aa
+    <span className="theme-swatch-accent" />
+                </span>
+  <span className="settings-theme-name">{t(choice.key)}</span>
+              </button>
+            );
+            if (choice.value !== 'christmas') return button;
+            // Noel : toute une ligne, avec la case Neige a cote du bouton.
+            return (
+              <div key={choice.value} className="settings-theme-wide">
+  {button}
+                <label className="settings-snow-toggle" title={t('christmasSnowTitle')}>
+    <input
+      type="checkbox"
+      checked={snow}
+      onChange={(event) => {
+        const checked = event.target.checked;
+        setSnow(checked);
+        if (checked && theme !== 'christmas') onChangeTheme('christmas');
+      }}
+    />
+                  {t('christmasSnowLabel')}
+                </label>
+              </div>
+            );
+          })}
         </div>
       </div>
 

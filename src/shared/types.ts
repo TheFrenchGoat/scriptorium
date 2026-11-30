@@ -999,7 +999,8 @@ export type ThemeName =
   | 'contrast'
   | 'rose'
   | 'lavender'
-  | 'ocean';
+  | 'ocean'
+  | 'christmas';
 
 export type LanguageCode =
   | 'fr'

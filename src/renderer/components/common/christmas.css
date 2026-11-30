@@ -1,0 +1,87 @@
+/* src/renderer/components/common/christmas.css */
+/* Theme Noel (lot G1) : couleurs, grand bouton des Parametres, neige. */
+
+/* Vert sapin, rouge et dore, page creme. */
+body.christmas,
+.theme-swatch-christmas {
+  --bg-app: #dfe6d5;
+  --bg-panel: #f4f0e1;
+  --bg-page: #fffaf0;
+  --bg-input: #f7f2e4;
+  --bg-hover: #e8e1c8;
+  --text-main: #1d3a2a;
+  --text-muted: #6e5c31;
+  --accent: #b3261e;
+  --accent-hover: #8f1d17;
+  --border: #cdb877;
+  --shadow: 0 4px 6px -1px rgba(29, 58, 42, 0.15);
+}
+
+/* Parametres : le choix Noel occupe toute une ligne de la grille des themes. */
+.settings-theme-wide {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.settings-theme-wide .settings-theme-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.settings-snow-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text-main);
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.settings-snow-toggle input {
+  margin: 0;
+  cursor: pointer;
+  accent-color: #b3261e;
+}
+
+/* Neige : calque fixe, transparent aux clics. */
+.christmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+.christmas-flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: #e4edf3;
+  box-shadow: 0 0 3px rgba(60, 90, 110, 0.5);
+  animation-name: christmas-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+@keyframes christmas-snow-fall {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--flake-drift, 0px), calc(100vh + 24px), 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snow { display: none; }
+}
+
+/* Annonce du theme */
+.christmas-announce {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.christmas-announce p {
+  margin: 0;
+  line-height: 1.5;
+}

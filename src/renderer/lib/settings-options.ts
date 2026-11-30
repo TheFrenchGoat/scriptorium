@@ -30,7 +30,8 @@ export const THEMES: LabelledChoice<ThemeName>[] = [
   { value: 'contrast', key: 'themeContrast' },
   { value: 'rose', key: 'themeRose' },
   { value: 'lavender', key: 'themeLavender' },
-  { value: 'ocean', key: 'themeOcean' }
+  { value: 'ocean', key: 'themeOcean' },
+  { value: 'christmas', key: 'themeChristmas' }
 ];
 
 export const TIMER_SOUND_LABEL_KEYS: Record<TimerSoundId, TranslationKey> = {
