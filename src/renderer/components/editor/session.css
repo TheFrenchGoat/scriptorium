@@ -37,7 +37,7 @@
 .toolbar-session-slot {
   display: inline-flex;
   align-items: center;
-  margin-left: auto;
+  margin-left: 6px;
 }
 
 .toolbar-session-slot:empty { display: none; }

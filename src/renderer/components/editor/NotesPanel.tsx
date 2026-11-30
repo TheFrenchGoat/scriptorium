@@ -17,6 +17,7 @@ import {
   type CommentCapture
 } from '../../lib/comments';
 import type { EditorController } from './useEditorController';
+import { Icon } from '../common/Icon';
 
 const OPEN_KEY = 'scriptorium.notesPanelOpen';
 const HIDE_RESOLVED_KEY = 'scriptorium.notesHideResolved';
@@ -472,7 +473,7 @@ export function NotesPanel({
                         aria-label={t('commentDelete')}
                         onClick={() => { removeComment(comment.id); }}
                       >
-                        {confirmId === comment.id ? t('commentDeleteConfirm') : '\u{1F5D1}\u{FE0F}'}
+                        {confirmId === comment.id ? t('commentDeleteConfirm') : <Icon name="trash" size={14} />}
                       </button>
                     </div>
                   )}

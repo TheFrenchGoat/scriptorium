@@ -1898,7 +1898,7 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
             disabled={Boolean(message)}
             onClick={() => zoomBy(1 / 1.25)}
           >
-            −
+            <Icon name="minus" size={14} />
           </button>
           <button
             type="button"
@@ -1908,7 +1908,7 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
             disabled={Boolean(message)}
             onClick={() => zoomBy(1.25)}
           >
-            +
+            <Icon name="plus" size={14} />
           </button>
           <button
             type="button"

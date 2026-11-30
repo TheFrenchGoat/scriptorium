@@ -1491,7 +1491,7 @@ export function Toolbar({
               onClick={() => changeFontSize(-1)}
               style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
             >
-              −
+              <Icon name="minus" size={14} />
             </button>
 
             <input
@@ -1546,7 +1546,7 @@ export function Toolbar({
               onClick={() => changeFontSize(1)}
               style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }}
             >
-              +
+              <Icon name="plus" size={14} />
             </button>
           </div>
         </>
@@ -1665,6 +1665,8 @@ export function Toolbar({
         <Icon name="replace" />
       </button>
 
+      <span className="toolbar-separator" aria-hidden="true" />
+
       {onToggleNotes && (
         <button
           type="button"
@@ -1679,7 +1681,7 @@ export function Toolbar({
         </button>
       )}
 
-      {/* Bouton Session (placé ici par Timer, via un portail), tout à droite. */}
+      {/* Bouton Session (place ici par Timer, via un portail), juste apres Notes. */}
       <div className="toolbar-session-slot" ref={sessionSlotRef} />
       <button
         type="button"

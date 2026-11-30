@@ -1167,6 +1167,7 @@ export function ProjectsPage({
                 setSettingsOpen(true);
               }}
             >
+              <Icon name="settings" size={15} />{' '}
               {lang === 'fr'
                 ? 'Paramètres'
                 : 'Settings'}

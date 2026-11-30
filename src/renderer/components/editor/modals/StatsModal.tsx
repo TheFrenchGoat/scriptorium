@@ -2231,7 +2231,7 @@ export function StatsModal({
                           openGoalEdition(goal)
                         }
                       >
-                        {'\u270F\uFE0F'}
+                        <Icon name="pencil" size={14} />
                       </button>
 
                       <button
@@ -2243,7 +2243,7 @@ export function StatsModal({
                           setGoalToDelete(goal)
                         }
                       >
-                        {'\uD83D\uDDD1'}
+                        <Icon name="trash" size={14} />
                       </button>
                     </div>
                   </div>

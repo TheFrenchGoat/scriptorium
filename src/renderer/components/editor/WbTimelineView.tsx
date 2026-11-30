@@ -582,7 +582,7 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
         <span key={item.id} className="wb-tl-chip" style={style}>
           <span className="wb-tl-chip-icon"><WbIconContent icon={itemIcon(item)} image={item.iconImage} /></span>
           <span className="wb-tl-chip-name">{itemName(item)}</span>
-          <button type="button" className="wb-tl-chip-remove" onClick={onRemove} aria-label="×">
+          <button type="button" className="wb-tl-chip-remove" onClick={onRemove} aria-label={t('wbTlChipRemove')} title={t('wbTlChipRemove')}>
             <Icon name="close" size={12} />
           </button>
         </span>
