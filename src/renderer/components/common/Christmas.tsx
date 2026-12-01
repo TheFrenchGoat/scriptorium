@@ -14,7 +14,7 @@ import './christmas.css';
 const SNOW_KEY = 'scriptorium.christmasSnow';
 const SNOW_EVENT = 'scriptorium:christmas-snow';
 const ANNOUNCE_KEY = 'scriptorium.christmasAnnounceSeen';
-const FLAKE_COUNT = 40;
+const FLAKE_COUNT = 70;
 
 function readSnow(): boolean {
   try {
@@ -70,11 +70,11 @@ function makeFlakes(): Flake[] {
     const c = ((i * 71 + 29) % 100) / 100;
     flakes.push({
       left: Math.round(a * 1000) / 10,
-      size: 3 + Math.round(b * 4),
+      size: 5 + Math.round(b * 5),
       duration: 10 + Math.round(c * 100) / 10,
       delay: -Math.round(b * 180) / 10,
       drift: Math.round((c - 0.5) * 80),
-      opacity: Math.round((0.55 + a * 0.4) * 100) / 100
+      opacity: Math.round((0.75 + a * 0.25) * 100) / 100
     });
   }
   return flakes;
