@@ -1,6 +1,6 @@
 {
   "name": "scriptorium",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "description": "Éditeur d'écriture moderne",
   "main": "dist/main/main.js",
   "author": "",

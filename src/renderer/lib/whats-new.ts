@@ -9,6 +9,31 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: '1.5.4',
+    fr: [
+      'Projets enregistrés chacun dans son propre fichier : enregistrement plus rapide et plus sûr. Le transfert se fait tout seul au premier lancement.',
+      'Recherche plus tolérante : le texte est trouvé malgré les différences d’apostrophes et d’espaces.',
+      'Scénarios : typographie vérifiée dans Rechercher / Remplacer et pendant la frappe, statistiques plus claires, Annuler et Rétablir pour les scènes.',
+      'Sauvegardes : comparaison mot à mot d’un chapitre avec son texte actuel.',
+      'Exposants : nouveau bouton Exposant, et exposants conservés à l’import et à l’export.',
+      'Nouvelles icônes à la place des émojis, et barre d’outils réorganisée.',
+      'Nouveau thème Noël, avec de la neige en option.',
+      'La suppression d’un commentaire peut être annulée.',
+      'Plus fluide et plus sûr : les imports Word, la grammaire et la compression ne figent plus l’application, mises à jour de sécurité, et Ctrl+Y corrigé dans les scénarios.'
+    ],
+    en: [
+      'Each project is saved in its own file: faster, safer saving. The transfer happens automatically on first launch.',
+      'More tolerant search: text is found despite differences in apostrophes and spaces.',
+      'Screenplays: typography checked in Find / Replace and while typing, clearer statistics, Undo and Redo for scenes.',
+      'Backups: word-by-word comparison of a chapter with its current text.',
+      'Superscript: new Superscript button, and superscripts kept on import and export.',
+      'New icons instead of emojis, and a reorganized toolbar.',
+      'New Christmas theme, with optional snow.',
+      'Deleting a comment can now be undone.',
+      'Smoother and safer: Word imports, grammar checking and compression no longer freeze the app, security updates, and Ctrl+Y fixed in screenplays.'
+    ]
+  },
+  {
     version: '1.5.3',
     fr: [
       'Plus fluide : les sauvegardes, leur restauration et les imports (texte, Fountain, ODT, projets Scriptorium) ne figent plus l’application.',
