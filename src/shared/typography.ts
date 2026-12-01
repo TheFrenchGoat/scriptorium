@@ -752,16 +752,3 @@ export function applyTypoIssues(text: string, issues: readonly TypoIssue[]): str
   }
   return out + source.slice(pos);
 }
-
-/** Corrige tout ce qui peut l'etre (quelques passes, jusqu'a stabilite). */
-export function fixTypography(text: string, options: TypoOptions): { text: string; count: number } {
-  let current = typeof text === 'string' ? text : '';
-  let count = 0;
-  for (let pass = 0; pass < 5; pass++) {
-    const fixes = findTypoIssues(current, options).filter((issue) => issue.replacement !== null);
-    if (fixes.length === 0) break;
-    current = applyTypoIssues(current, fixes);
-    count += fixes.length;
-  }
-  return { text: current, count };
-}

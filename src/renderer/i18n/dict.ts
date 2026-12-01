@@ -30,13 +30,11 @@ export const fr = {
   // -------------------------------------------------------------------------
 
   importProject: 'Importer',
-  importProjectTitle: 'Importer un fichier .scriptorium',
   newProject: '+ Nouveau Projet',
   noProjects: 'Aucun projet pour le moment. Créez-en un !',
   noProjectsHint:
     'Commencez à écrire votre prochaine histoire dès maintenant.',
   projectCountSubtitle: '{count} projet(s)',
-  newProjectModalTitle: 'Nouveau Projet',
   projectNamePlaceholder: 'Nom du projet',
   renameProjectHint: 'Double-cliquer pour renommer le projet',
   renameProjectModalTitle: 'Renommer le projet',
@@ -46,7 +44,6 @@ export const fr = {
   optionDelete: 'Supprimer le projet',
   projectOptionsTitle: 'Personnaliser',
   projectStats: '{chapters} chapitres • {words} mots',
-  projectGoalSummary: '{progress}% • {remaining}',
   projectGoalNoDeadline: 'sans échéance',
   projectGoalDueToday: 'échéance aujourd’hui',
   projectGoalDaysRemaining: '{days} j restant(s)',
@@ -56,8 +53,6 @@ export const fr = {
   exportSuccess: 'Projet exporté avec succès !',
   exportError: "Erreur lors de l'export : ",
   importSuccess: 'Projet "{name}" importé avec succès !',
-  importError:
-    "Erreur lors de l'import : ce fichier n'est peut-être pas un export Scriptorium valide.\n\n",
   defaultProjectName: 'Projet',
   projectTypeNovel: 'Roman',
   projectTypeScreenplay: 'Scénario',
@@ -74,34 +69,13 @@ export const fr = {
   exportDocxItem: 'Word (.docx)',
   exportOdtItem: '\uD83D\uDCC4 OpenDocument (.odt)',
   exportProjectItem: 'Projet complet (.scriptorium)',
-  displayPrefsBtn: 'Affichage',
-  displayPrefsBtnTitle:
-    "Personnaliser l'affichage de la page d'écriture",
-  rulerMarginLeftTitle:
-    'Marge gauche (glisser pour ajuster)',
-  rulerMarginRightTitle:
-    'Marge droite (glisser pour ajuster)',
-  rulerIndentTitle:
-    'Retrait de première ligne (glisser pour ajuster)',
   backToProjects: 'Retour aux projets',
 
   // -------------------------------------------------------------------------
   // MINUTEUR ET SESSIONS
   // -------------------------------------------------------------------------
 
-  timerBtn: 'Timer',
-  timerPauseTitle: 'Mettre en pause',
-  timerStopTitle: 'Arrêter le timer',
-  timerFinished: 'Fini !',
-  timerFinishedTitle: 'Minuteur terminé',
 
-  sessionManualButton: 'Session',
-  sessionManualStartTitle:
-    'Démarrer une session sans minuteur',
-  sessionResumeTitle: 'Reprendre la session',
-  sessionStopTitle:
-    'Terminer et enregistrer la session',
-  sessionFinishedTitle: 'Session terminée',
   sessionBtn: 'Session',
   sessionBtnTitle: 'Session d’écriture et statistiques',
   sessionBtnRunning: '⏱ {time} · {words}',
@@ -119,16 +93,10 @@ export const fr = {
   sessionResumeBtn: 'Reprendre',
   sessionFinishBtn: 'Terminer',
   sessionContinueBtn: 'Continuer',
-  sessionTimeUpMessage: 'Le temps prévu est écoulé. La session continue de compter vos mots tant que vous ne la terminez pas.',
-  sessionSkipFeedback: 'Ignorer le ressenti',
   sessionSaveFeedback: 'Enregistrer la session',
-  sessionFeedbackIntro:
-    'Votre session a été enregistrée. Vous pouvez maintenant ajouter votre ressenti.',
   sessionDurationLabel: 'Durée',
   sessionWordsLabel: 'Mots écrits',
-  sessionDocumentLabel: 'Documents travaillés',
   sessionNoDocument: 'Aucun chapitre ouvert',
-  sessionMoodLabel: 'Humeur',
   sessionConcentrationLabel: 'Concentration',
   sessionEnergyLabel: 'Énergie',
   sessionNoteLabel: 'Note personnelle',
@@ -144,7 +112,6 @@ export const fr = {
   // THÈMES ET PARAMÈTRES
   // -------------------------------------------------------------------------
 
-  themeToggle: 'Thème ▾',
   themeDark: 'Sombre',
   themeLight: 'Clair',
   themeSepia: 'Sépia',
@@ -166,7 +133,6 @@ export const fr = {
   timerSoundSoft: 'Douce',
   timerSoundAlarm: 'Alarme',
 
-  langToggle: 'Langue ▾',
   langFr: 'Français',
   langEn: 'English',
 
@@ -248,16 +214,7 @@ export const fr = {
   italicTitle: 'Italique',
   underlineTitle: 'Souligné',
   superscriptTitle: 'Exposant',
-  fontDropdown: 'Police ▾',
   sizeDropdown: 'Taille ▾',
-  sizeXS: 'Très Petit (1)',
-  sizeS: 'Petit (2)',
-  sizeNormal: 'Normal (3)',
-  sizeM: 'Moyen (4)',
-  sizeL: 'Grand (5)',
-  sizeXL: 'Très Grand (6)',
-  sizeTitle: 'Titre (7)',
-  colorPickerTitle: 'Couleur de texte',
   specialCharsBtn: 'Caractères ▾',
   specialCharsBtnTitle:
     'Insérer un caractère spécial (accents majuscules, guillemets français...)',
@@ -265,7 +222,6 @@ export const fr = {
   alignCenterTitle: 'Centrer',
   alignRightTitle: 'Aligner à droite',
   alignJustifyTitle: 'Justifier',
-  sizeNormalPx: '16 px (Normal)',
   globalSearchBtnTitle:
     'Rechercher dans tout le projet',
   replaceBtnTitle:
@@ -287,14 +243,6 @@ export const fr = {
   ariaSheet: 'Fiche',
   ariaTab: 'Onglet {name}',
 
-  sidebarCollapseChapters:
-    'Fermer le panneau des chapitres',
-  sidebarExpandChapters:
-    'Ouvrir le panneau des chapitres',
-  sidebarCollapseWorld:
-    'Fermer le panneau World Building',
-  sidebarExpandWorld:
-    'Ouvrir le panneau World Building',
 
   wbLabel_character: 'Personnage',
   wbLabel_place: 'Lieu',
@@ -745,7 +693,6 @@ export const fr = {
   wbNamePlaceholder: "Nom de l'élément",
   renameModalTitle: 'Renommer',
 
-  timerModalTitle: 'Configurer le minuteur',
   timer5: '5 minutes',
   timer15: '15 minutes',
   timer25: '25 minutes (Pomodoro)',
@@ -757,8 +704,6 @@ export const fr = {
   replaceModalTitle: 'Rechercher / Remplacer',
   findPlaceholder: 'Rechercher...',
   replacePlaceholder: 'Remplacer par...',
-  replaceScopeAllLabel:
-    'Remplacer dans tout le projet (tous les chapitres)',
   replaceAllBtn: 'Tout remplacer',
 
   globalSearchModalTitle:
@@ -770,8 +715,6 @@ export const fr = {
   globalSearchNoResults: 'Aucun résultat.',
   occurrences: '{count} occurrence(s)',
 
-  displayPrefsTitle:
-    "Affichage de la page d'écriture",
   prefWidthLabel: 'Largeur de page',
   prefWidthNarrow:
     'Étroite (confort de lecture)',
@@ -800,7 +743,6 @@ export const fr = {
   // STATISTIQUES
   // -------------------------------------------------------------------------
 
-  statsMenuBtn: 'Statistiques',
   statsModalTitle:
     "Statistiques et journal d'écriture",
 
@@ -808,18 +750,7 @@ export const fr = {
   statsTabSessions: 'Historique',
   statsTabGoals: 'Objectifs',
 
-  statsGoalLabel:
-    'Objectif quotidien (mots)',
-  statsGoalPlaceholder: 'ex : 500',
-  statsGoalSaveBtn: 'Enregistrer',
-  statsGoalProgress:
-    '{words} / {goal} mots aujourd’hui',
 
-  statsPeriodDay: 'Par jour',
-  statsPeriodWeek: 'Par semaine',
-  statsPeriodMonth: 'Par mois',
-  statsPeriodYear: 'Par année',
-  statsWeekPrefix: 'Semaine',
   statsWordsUnit: 'mots',
 
   statsRangeLabel: 'Période',
@@ -830,7 +761,6 @@ export const fr = {
   statsRangeCustom: 'Période personnalisée',
   statsCustomStart: 'Date de début',
   statsCustomEnd: 'Date de fin',
-  statsApplyRange: 'Appliquer',
 
   statsSessionsCount: 'Sessions',
   statsWritingTime: 'Temps d’écriture',
@@ -889,17 +819,7 @@ export const fr = {
   statsNoSessions:
     'Aucune session d’écriture pour cette période.',
 
-  statsSessionChapterBreakdown:
-    'Mots écrits par chapitre',
-  statsSessionChapterWordsBefore:
-    'Mots au début',
-  statsSessionChapterWordsAfter:
-    'Mots à la fin',
-  statsSessionChapterWordsWritten:
-    'Variation',
 
-  loadingStats:
-    'Chargement des statistiques…',
   statsNoData:
     "Pas encore de données d'écriture.",
 
@@ -1031,7 +951,6 @@ export const fr = {
   // CORRECTEUR DE GRAMMAIRE
   // -------------------------------------------------------------------------
 
-  grammarSubmenuLabel: 'Grammaire',
   nativeSpellcheckLabel:
     'Correcteur orthographique natif',
   grammarToggleLabel:
@@ -1044,8 +963,6 @@ export const fr = {
     'Correcteur de grammaire (LanguageTool)',
   grammarModalIntro:
     "Scriptorium peut utiliser LanguageTool en local, entièrement hors ligne, pour détecter les fautes de grammaire, d'accord et de conjugaison (en plus du correcteur d'orthographe déjà intégré).",
-  grammarEnableLabel:
-    'Activer la correction grammaticale',
   grammarJavaLabel: 'Java :',
   grammarJavaOk: '✅ détecté',
   grammarJavaMissing: '❌ introuvable',
@@ -1069,8 +986,6 @@ export const fr = {
     'Téléchargement de LanguageTool… {percent}%',
   grammarInstallExtracting:
     "Extraction de l'archive…",
-  grammarInstallDone:
-    '✅ LanguageTool installé avec succès !',
   grammarInstallError:
     "❌ Échec de l'installation automatique : {error}",
   grammarDownloadHint:
@@ -1092,8 +1007,6 @@ export const fr = {
     'La vérification grammaticale a échoué et a été désactivée : {error}\n\nCorrigez le problème puis cliquez sur "Revérifier" dans les Paramètres.',
   grammarIgnoreBtn: 'Ignorer',
   grammarNoSuggestions: 'Aucune suggestion',
-  grammarScanningTooltip:
-    'Vérification grammaticale…',
   grammarStatusBarReady: 'Grammaire ✓',
   grammarStatusBarReadyTitle:
     'Correction grammaticale active (cliquer pour configurer)',
@@ -1358,8 +1271,6 @@ export const fr = {
   loadingBackups: 'Chargement...',
   itemNotFound:
     'Élément introuvable (supprimé ?)',
-  initErrorPrefix:
-    "Une erreur est survenue au chargement de l'éditeur :\n\n",
   initErrorSuffix:
     '\n\nOuvrez la console (Ctrl+Shift+I) pour plus de détails.',
   menuInitErrorPrefix:
@@ -1430,14 +1341,11 @@ export const en: Record<TranslationKey, string> = {
   // -------------------------------------------------------------------------
 
   importProject: 'Import',
-  importProjectTitle:
-    'Import a .scriptorium file',
   newProject: '+ New Project',
   noProjects: 'No projects yet. Create one!',
   noProjectsHint:
     'Start writing your next story right now.',
   projectCountSubtitle: '{count} project(s)',
-  newProjectModalTitle: 'New Project',
   projectNamePlaceholder: 'Project name',
   renameProjectHint: 'Double-click to rename the project',
   renameProjectModalTitle: 'Rename project',
@@ -1448,8 +1356,6 @@ export const en: Record<TranslationKey, string> = {
   projectOptionsTitle: 'Customize',
   projectStats:
     '{chapters} chapters • {words} words',
-  projectGoalSummary:
-    '{progress}% • {remaining}',
   projectGoalNoDeadline: 'no deadline',
   projectGoalDueToday: 'due today',
   projectGoalDaysRemaining:
@@ -1463,8 +1369,6 @@ export const en: Record<TranslationKey, string> = {
   exportError: 'Error during export: ',
   importSuccess:
     'Project "{name}" imported successfully!',
-  importError:
-    'Error during import: this file may not be a valid Scriptorium export.\n\n',
   defaultProjectName: 'Project',
   projectTypeNovel: 'Novel',
   projectTypeScreenplay: 'Screenplay',
@@ -1482,34 +1386,13 @@ export const en: Record<TranslationKey, string> = {
   exportOdtItem: '\uD83D\uDCC4 OpenDocument (.odt)',
   exportProjectItem:
     'Full project (.scriptorium)',
-  displayPrefsBtn: 'Display',
-  displayPrefsBtnTitle:
-    'Customize the writing page display',
-  rulerMarginLeftTitle:
-    'Left margin (drag to adjust)',
-  rulerMarginRightTitle:
-    'Right margin (drag to adjust)',
-  rulerIndentTitle:
-    'First-line indent (drag to adjust)',
   backToProjects: 'Back to projects',
 
   // -------------------------------------------------------------------------
   // TIMER AND WRITING SESSIONS
   // -------------------------------------------------------------------------
 
-  timerBtn: 'Timer',
-  timerPauseTitle: 'Pause',
-  timerStopTitle: 'Stop timer',
-  timerFinished: 'Time is up!',
-  timerFinishedTitle: 'Timer finished',
 
-  sessionManualButton: 'Session',
-  sessionManualStartTitle:
-    'Start a writing session without a timer',
-  sessionResumeTitle: 'Resume the session',
-  sessionStopTitle:
-    'Finish and save the session',
-  sessionFinishedTitle: 'Session finished',
   sessionBtn: 'Session',
   sessionBtnTitle: 'Writing session and statistics',
   sessionBtnRunning: '⏱ {time} · {words}',
@@ -1527,16 +1410,10 @@ export const en: Record<TranslationKey, string> = {
   sessionResumeBtn: 'Resume',
   sessionFinishBtn: 'Finish',
   sessionContinueBtn: 'Keep going',
-  sessionTimeUpMessage: 'The planned time is up. The session keeps counting your words until you finish it.',
-  sessionSkipFeedback: 'Skip feedback',
   sessionSaveFeedback: 'Save session',
-  sessionFeedbackIntro:
-    'Your session has been saved. You can now add how you felt.',
   sessionDurationLabel: 'Duration',
   sessionWordsLabel: 'Words written',
-  sessionDocumentLabel: 'Documents worked on',
   sessionNoDocument: 'No chapter open',
-  sessionMoodLabel: 'Mood',
   sessionConcentrationLabel: 'Concentration',
   sessionEnergyLabel: 'Energy',
   sessionNoteLabel: 'Personal note',
@@ -1553,7 +1430,6 @@ export const en: Record<TranslationKey, string> = {
   // THEMES AND SETTINGS
   // -------------------------------------------------------------------------
 
-  themeToggle: 'Theme ▾',
   themeDark: 'Dark',
   themeLight: 'Light',
   themeSepia: 'Sepia',
@@ -1575,7 +1451,6 @@ export const en: Record<TranslationKey, string> = {
   timerSoundSoft: 'Soft',
   timerSoundAlarm: 'Alarm',
 
-  langToggle: 'Language ▾',
   langFr: 'Français',
   langEn: 'English',
 
@@ -1657,16 +1532,7 @@ export const en: Record<TranslationKey, string> = {
   italicTitle: 'Italic',
   underlineTitle: 'Underline',
   superscriptTitle: 'Superscript',
-  fontDropdown: 'Font ▾',
   sizeDropdown: 'Size ▾',
-  sizeXS: 'Extra Small (1)',
-  sizeS: 'Small (2)',
-  sizeNormal: 'Normal (3)',
-  sizeM: 'Medium (4)',
-  sizeL: 'Large (5)',
-  sizeXL: 'Extra Large (6)',
-  sizeTitle: 'Title (7)',
-  colorPickerTitle: 'Text color',
   specialCharsBtn: 'Characters ▾',
   specialCharsBtnTitle:
     'Insert a special character (accented capitals, French quotation marks...)',
@@ -1674,7 +1540,6 @@ export const en: Record<TranslationKey, string> = {
   alignCenterTitle: 'Center',
   alignRightTitle: 'Align right',
   alignJustifyTitle: 'Justify',
-  sizeNormalPx: '16 px (Normal)',
   globalSearchBtnTitle:
     'Search across the whole project',
   replaceBtnTitle:
@@ -1696,14 +1561,6 @@ export const en: Record<TranslationKey, string> = {
   ariaSheet: 'Sheet',
   ariaTab: 'Tab {name}',
 
-  sidebarCollapseChapters:
-    'Close the chapters panel',
-  sidebarExpandChapters:
-    'Open the chapters panel',
-  sidebarCollapseWorld:
-    'Close the World Building panel',
-  sidebarExpandWorld:
-    'Open the World Building panel',
 
   wbLabel_character: 'Character',
   wbLabel_place: 'Place',
@@ -2023,7 +1880,6 @@ export const en: Record<TranslationKey, string> = {
   wbNamePlaceholder: 'Item name',
   renameModalTitle: 'Rename',
 
-  timerModalTitle: 'Set up the timer',
   timer5: '5 minutes',
   timer15: '15 minutes',
   timer25: '25 minutes (Pomodoro)',
@@ -2035,8 +1891,6 @@ export const en: Record<TranslationKey, string> = {
   replaceModalTitle: 'Find / Replace',
   findPlaceholder: 'Search...',
   replacePlaceholder: 'Replace with...',
-  replaceScopeAllLabel:
-    'Replace across the whole project (all chapters)',
   replaceAllBtn: 'Replace all',
 
   globalSearchModalTitle:
@@ -2048,7 +1902,6 @@ export const en: Record<TranslationKey, string> = {
   globalSearchNoResults: 'No results.',
   occurrences: '{count} occurrence(s)',
 
-  displayPrefsTitle: 'Writing page display',
   prefWidthLabel: 'Page width',
   prefWidthNarrow:
     'Narrow (reading comfort)',
@@ -2077,7 +1930,6 @@ export const en: Record<TranslationKey, string> = {
   // STATISTICS
   // -------------------------------------------------------------------------
 
-  statsMenuBtn: 'Statistics',
   statsModalTitle:
     'Writing statistics and journal',
 
@@ -2085,18 +1937,7 @@ export const en: Record<TranslationKey, string> = {
   statsTabSessions: 'History',
   statsTabGoals: 'Goals',
 
-  statsGoalLabel:
-    'Daily goal (words)',
-  statsGoalPlaceholder: 'e.g. 500',
-  statsGoalSaveBtn: 'Save',
-  statsGoalProgress:
-    '{words} / {goal} words today',
 
-  statsPeriodDay: 'By day',
-  statsPeriodWeek: 'By week',
-  statsPeriodMonth: 'By month',
-  statsPeriodYear: 'By year',
-  statsWeekPrefix: 'Week',
   statsWordsUnit: 'words',
 
   statsRangeLabel: 'Period',
@@ -2107,7 +1948,6 @@ export const en: Record<TranslationKey, string> = {
   statsRangeCustom: 'Custom period',
   statsCustomStart: 'Start date',
   statsCustomEnd: 'End date',
-  statsApplyRange: 'Apply',
 
   statsSessionsCount: 'Sessions',
   statsWritingTime: 'Writing time',
@@ -2162,16 +2002,7 @@ export const en: Record<TranslationKey, string> = {
   statsNoSessions:
     'No writing sessions for this period.',
 
-  statsSessionChapterBreakdown:
-    'Words written by chapter',
-  statsSessionChapterWordsBefore:
-    'Words at start',
-  statsSessionChapterWordsAfter:
-    'Words at end',
-  statsSessionChapterWordsWritten:
-    'Change',
 
-  loadingStats: 'Loading statistics…',
   statsNoData: 'No writing data yet.',
 
   // -------------------------------------------------------------------------
@@ -2297,7 +2128,6 @@ export const en: Record<TranslationKey, string> = {
   // GRAMMAR CHECKER
   // -------------------------------------------------------------------------
 
-  grammarSubmenuLabel: 'Grammar',
   nativeSpellcheckLabel:
     'Native spellchecker',
   grammarToggleLabel: 'Grammar checking',
@@ -2309,8 +2139,6 @@ export const en: Record<TranslationKey, string> = {
     'Grammar checker (LanguageTool)',
   grammarModalIntro:
     'Scriptorium can use LanguageTool locally, fully offline, to detect grammar, agreement and conjugation mistakes (in addition to the built-in spell checker).',
-  grammarEnableLabel:
-    'Enable grammar checking',
   grammarJavaLabel: 'Java:',
   grammarJavaOk: '✅ detected',
   grammarJavaMissing: '❌ not found',
@@ -2333,8 +2161,6 @@ export const en: Record<TranslationKey, string> = {
     'Downloading LanguageTool… {percent}%',
   grammarInstallExtracting:
     'Extracting the archive…',
-  grammarInstallDone:
-    '✅ LanguageTool installed successfully!',
   grammarInstallError:
     '❌ Automatic install failed: {error}',
   grammarDownloadHint:
@@ -2355,8 +2181,6 @@ export const en: Record<TranslationKey, string> = {
     'Grammar checking failed and was disabled: {error}\n\nFix the issue then click "Recheck" in Settings.',
   grammarIgnoreBtn: 'Ignore',
   grammarNoSuggestions: 'No suggestions',
-  grammarScanningTooltip:
-    'Checking grammar…',
   grammarStatusBarReady: 'Grammar ✓',
   grammarStatusBarReadyTitle:
     'Grammar checking active (click to configure)',
@@ -2622,8 +2446,6 @@ export const en: Record<TranslationKey, string> = {
   loadingBackups: 'Loading...',
   itemNotFound:
     'Item not found (deleted?)',
-  initErrorPrefix:
-    'An error occurred while loading the editor:\n\n',
   initErrorSuffix:
     '\n\nOpen the console (Ctrl+Shift+I) for more details.',
   menuInitErrorPrefix:
