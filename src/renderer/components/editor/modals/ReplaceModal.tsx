@@ -896,7 +896,7 @@ onClick={() => updateTypography({ spacing: choice.value })}
       {t('typoFix')}
     </button>
          ) : null}
-         <button type="button" title={t('typoIgnoreHint')} onClick={() => ignoreTypoCase(item)} style={isScreenplay ? { display: 'none' } : undefined}>
+         <button type="button" title={t('typoIgnoreHint')} onClick={() => ignoreTypoCase(item)}>
     {t('typoIgnore')}
   </button>
        </div>
