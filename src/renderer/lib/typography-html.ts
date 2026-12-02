@@ -6,8 +6,18 @@
 // ensuite rendues aux noeuds de texte (voir shared/typography-project.ts) :
 // gras, italique et surlignages restent en place. Le contenu non modifiable
 // (contenteditable="false") n'est jamais touche.
+//
+// Ordinaux en exposant (lot R2, romans seulement : parametre withSup) :
+// 1er, XIXe... dont la fin n'est pas deja en exposant. La correction ne
+// change pas le texte : elle place la fin dans une balise sup.
 
-import { findTypoIssues, type TypoIssue, type TypoOptions } from '../../shared/typography';
+import {
+  ORDINAL_SUP_RULE,
+  findOrdinalSuperscripts,
+  findTypoIssues,
+  type TypoIssue,
+  type TypoOptions
+} from '../../shared/typography';
 import { applyTypoIssuesToSegments, fixTypoSegments, type TypoKeep } from '../../shared/typography-project';
 
 /** Un cas trouve : numero du paragraphe, texte du paragraphe, correction. */
@@ -87,13 +97,65 @@ function writeSegments(paragraph: Paragraph, segments: readonly string[]): void 
   });
 }
 
+// Vrai si le noeud est dans une balise sup (sans sortir de root).
+function inSuperscript(node: Node, root: Node): boolean {
+  let current: Node | null = node.parentNode;
+  while (current && current !== root) {
+    if (current.nodeType === 1 && (current as Element).tagName === 'SUP') return true;
+    current = current.parentNode;
+  }
+  return false;
+}
+
+// Ordinaux a mettre en exposant dans un paragraphe : seulement ceux dont la
+// fin tient dans un seul noeud de texte (la correction reste alors sure).
+function ordinalIssues(paragraph: Paragraph, root: Node, options: TypoOptions): TypoIssue[] {
+  const flags = paragraph.nodes.map((node) => inSuperscript(node, root));
+  const isSup = (position: number): boolean => {
+    const at = segmentOffset(paragraph.segments, position, false);
+    return at !== null && flags[at.index] === true;
+  };
+  const text = paragraph.segments.join('');
+  return findOrdinalSuperscripts(text, options, isSup).filter((issue) => {
+    const from = segmentOffset(paragraph.segments, issue.start, false);
+    const to = segmentOffset(paragraph.segments, issue.end, true);
+    return from !== null && to !== null && from.index === to.index;
+  });
+}
+
+// Place un passage d'un seul noeud de texte dans une balise sup ; false si impossible.
+function wrapInSuperscript(paragraph: Paragraph, issue: TypoIssue, root: Node): boolean {
+  const from = segmentOffset(paragraph.segments, issue.start, false);
+  const to = segmentOffset(paragraph.segments, issue.end, true);
+  if (!from || !to || from.index !== to.index || from.offset >= to.offset) return false;
+  const node = paragraph.nodes[from.index];
+  if (!node || inSuperscript(node, root)) return false;
+  const parent = node.parentNode;
+  const doc = node.ownerDocument;
+  if (!parent || !doc) return false;
+  node.splitText(to.offset);
+  const middle = node.splitText(from.offset);
+  const sup = doc.createElement('sup');
+  parent.insertBefore(sup, middle);
+  sup.appendChild(middle);
+  return true;
+}
+
 /** Cas typographiques d'un chapitre, dans l'ordre du texte. */
-export function findTypoInHtml(html: string, options: TypoOptions, keep?: TypoKeep): TypoHtmlIssue[] {
+export function findTypoInHtml(
+  html: string,
+  options: TypoOptions,
+  keep?: TypoKeep,
+  withSup?: boolean
+): TypoHtmlIssue[] {
   const result: TypoHtmlIssue[] = [];
-  const paragraphs = collectParagraphs(parse(html).content);
+  const root = parse(html).content;
+  const paragraphs = collectParagraphs(root);
   paragraphs.forEach((paragraph, index) => {
     const text = paragraph.segments.join('');
-    for (const issue of findTypoIssues(text, options)) {
+    const issues = findTypoIssues(text, options);
+    if (withSup) issues.push(...ordinalIssues(paragraph, root, options));
+    for (const issue of issues) {
       if (keep && !keep(text, issue)) continue;
       result.push({ paragraph: index, text, issue });
     }
@@ -102,7 +164,12 @@ export function findTypoInHtml(html: string, options: TypoOptions, keep?: TypoKe
 }
 
 /** Corrige tout ce qui peut l'etre dans un chapitre (HTML inchange si rien a faire). */
-export function fixTypoInHtml(html: string, options: TypoOptions, keep?: TypoKeep): { html: string; count: number } {
+export function fixTypoInHtml(
+  html: string,
+  options: TypoOptions,
+  keep?: TypoKeep,
+  withSup?: boolean
+): { html: string; count: number } {
   const source = typeof html === 'string' ? html : '';
   const template = parse(source);
   let count = 0;
@@ -111,6 +178,19 @@ export function fixTypoInHtml(html: string, options: TypoOptions, keep?: TypoKee
     if (fixed.count === 0) continue;
     count += fixed.count;
     writeSegments(paragraph, fixed.segments);
+  }
+  if (withSup) {
+    // Apres les corrections du texte (1ere devient 1re), les fins en exposant,
+    // de la derniere a la premiere : les positions restent valables.
+    for (const paragraph of collectParagraphs(template.content)) {
+      const text = paragraph.segments.join('');
+      const issues = ordinalIssues(paragraph, template.content, options)
+        .filter((issue) => !keep || keep(text, issue))
+        .sort((a, b) => b.start - a.start);
+      for (const issue of issues) {
+        if (wrapInSuperscript(paragraph, issue, template.content)) count += 1;
+      }
+    }
   }
   return count === 0 ? { html: source, count: 0 } : { html: template.innerHTML, count };
 }
@@ -122,6 +202,10 @@ export function fixOneTypoInHtml(html: string, found: TypoHtmlIssue): { html: st
   const template = parse(source);
   const paragraph = collectParagraphs(template.content)[found.paragraph];
   if (!paragraph || paragraph.segments.join('') !== found.text) return { html: source, count: 0 };
+  if (found.issue.rule === ORDINAL_SUP_RULE) {
+    if (!wrapInSuperscript(paragraph, found.issue, template.content)) return { html: source, count: 0 };
+    return { html: template.innerHTML, count: 1 };
+  }
   const next = applyTypoIssuesToSegments(paragraph.segments, [found.issue]);
   if (next.join('') === found.text) return { html: source, count: 0 };
   writeSegments(paragraph, next);

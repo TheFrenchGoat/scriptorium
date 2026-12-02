@@ -752,3 +752,73 @@ export function applyTypoIssues(text: string, issues: readonly TypoIssue[]): str
   }
   return out + source.slice(pos);
 }
+
+// ----- Ordinaux en exposant (lot R2) -----
+// 1er, 1re, 2e, 2d, XIXe... dont la fin n'est pas deja en exposant. Le texte
+// ne change pas : la correction place la fin dans une balise sup, dans le HTML
+// du chapitre (renderer/lib/typography-html.ts). Francais seulement ; la
+// regle ne sert qu'aux romans (le scenario n'accepte pas les exposants).
+
+export const ORDINAL_SUP_RULE = 'ordinal-sup';
+
+const SUP_FIRST: readonly string[] = ['er', 'ers', 're', 'res'];
+const SUP_SECOND: readonly string[] = ['d', 'ds', 'de', 'des'];
+const SUP_OTHER: readonly string[] = ['e', 'es'];
+
+function arabicSupAllowed(number: string, suffix: string): boolean {
+  if (SUP_FIRST.indexOf(suffix) >= 0) return number === '1';
+  if (SUP_SECOND.indexOf(suffix) >= 0) return number === '2';
+  if (SUP_OTHER.indexOf(suffix) >= 0) return number !== '0' && number !== '1';
+  return false;
+}
+
+function romanSupAllowed(roman: string, suffix: string): boolean {
+  if (SUP_FIRST.indexOf(suffix) >= 0) return roman === 'I';
+  if (SUP_OTHER.indexOf(suffix) >= 0) return romanOrdinalAllowed(roman, suffix);
+  return false;
+}
+
+// Fins d'ordinaux a mettre en exposant. isSuperscript dit si un caractere du
+// texte est deja en exposant : le cas est alors laisse de cote.
+export function findOrdinalSuperscripts(
+  text: string,
+  options: TypoOptions,
+  isSuperscript: (position: number) => boolean
+): TypoIssue[] {
+  const result: TypoIssue[] = [];
+  if (typeof text !== 'string' || text === '' || !options || options.language === 'en') return result;
+  if (options.categories && options.categories.indexOf('numbers') < 0) return result;
+  const t = text;
+  const spans = findProtectedSpans(t);
+  const push = (start: number, end: number): void => {
+    if (isProtected(spans, start, end)) return;
+    for (let k = start; k < end; k++) {
+      if (isSuperscript(k)) return;
+    }
+    const suffix = t.slice(start, end);
+    result.push({ category: 'numbers', rule: ORDINAL_SUP_RULE, start, end, original: suffix, replacement: suffix });
+  };
+  for (let i = 0; i < t.length; i++) {
+    const ch = t.charAt(i);
+    const prev = t.charAt(i - 1);
+    if (isDigit(ch)) {
+      if (isDigit(prev)) continue;
+      let j = i;
+      while (isDigit(t.charAt(j))) j++;
+      let e = j;
+      while (isLetter(t.charAt(e))) e++;
+      const clean = e > j && !isDigit(t.charAt(e)) && !isLetter(prev) && !inSet(prev, NUMBER_BEFORE_BLOCK);
+      if (clean && arabicSupAllowed(t.slice(i, j), t.slice(j, e))) push(j, e);
+      i = Math.max(i, e - 1);
+      continue;
+    }
+    if (!isLetter(ch) || isLetter(prev) || isDigit(prev)) continue;
+    let j = i;
+    while (isLetter(t.charAt(j))) j++;
+    let r = i;
+    while (r < j && inSet(t.charAt(r), ROMAN)) r++;
+    if (r > i && r < j && !isDigit(t.charAt(j)) && romanSupAllowed(t.slice(i, r), t.slice(r, j))) push(r, j);
+    i = j - 1;
+  }
+  return result;
+}

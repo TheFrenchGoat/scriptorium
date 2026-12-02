@@ -287,7 +287,7 @@ export function createTypographyActions(ctx: TypographyActionsContext): Typograp
       const current = settings();
       const options = typoOptionsFor(current, language(), categories);
       for (const name of names) {
- const found = findTypoInHtml(chapterHtml(name), options, createTypoKeep(current, name));
+ const found = findTypoInHtml(chapterHtml(name), options, createTypoKeep(current, name), true);
  if (found.length === 0) continue;
  report.chapters += 1;
         for (const item of found) {
@@ -340,7 +340,7 @@ export function createTypographyActions(ctx: TypographyActionsContext): Typograp
       const changes: ChapterTextChange[] = [];
       for (const name of names) {
         const oldHtml = chapterHtml(name);
- const fixed = fixTypoInHtml(oldHtml, options, createTypoKeep(current, name));
+ const fixed = fixTypoInHtml(oldHtml, options, createTypoKeep(current, name), true);
         if (fixed.count === 0 || fixed.html === oldHtml) continue;
         const finalHtml = writeChapter(name, oldHtml, fixed.html);
  changes.push({ name, before: oldHtml, after: finalHtml });

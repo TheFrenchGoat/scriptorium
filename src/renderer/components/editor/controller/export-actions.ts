@@ -56,7 +56,7 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
     const fallback: TypoLanguage = String(getLanguage()) === 'en' ? 'en' : 'fr';
     const categories: TypoCategory[] = TYPO_CATEGORIES.filter((category) => TYPO_REPORT_ONLY.indexOf(category) < 0);
     const options = typoOptionsFor(current, fallback, categories);
-    return (chapterName, html) => fixTypoInHtml(html, options, createTypoKeep(current, chapterName)).html;
+    return (chapterName, html) => fixTypoInHtml(html, options, createTypoKeep(current, chapterName), true).html;
   };
   return {
     getExportSettings() {

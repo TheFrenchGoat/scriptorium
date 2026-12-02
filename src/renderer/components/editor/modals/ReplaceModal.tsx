@@ -581,8 +581,8 @@ export function ReplaceModal({ open, controller, onClose }: ReplaceModalProps): 
    <mark className="typo-flag">{renderTypoText(original, 'o')}</mark>
         ) : (
    <>
-     {original ? <del className="typo-old">{renderTypoText(original, 'o')}</del> : null}
-     <ins className="typo-new">{replacement ? renderTypoText(replacement, 'n') : t('typoNothing')}</ins>
+     {original && item.issue.rule !== 'ordinal-sup' ? <del className="typo-old">{renderTypoText(original, 'o')}</del> : null}
+     <ins className="typo-new">{item.issue.rule === 'ordinal-sup' ? <sup>{renderTypoText(replacement, 'n')}</sup> : replacement ? renderTypoText(replacement, 'n') : t('typoNothing')}</ins>
           </>
         )}
  <span className="typo-context">{after}</span>
