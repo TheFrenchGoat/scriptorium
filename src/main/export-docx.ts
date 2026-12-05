@@ -272,6 +272,7 @@ export async function generateExportDocx(filePath: string, doc: ExportDocument):
 
   const wordDocument = new Document({
     creator: doc.author || 'Scriptorium',
+    lastModifiedBy: doc.author || 'Scriptorium',
     title: doc.title,
     sections: [section]
   });

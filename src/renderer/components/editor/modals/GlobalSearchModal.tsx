@@ -3,8 +3,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../../i18n';
 import { Modal } from '../../common/Modal';
 import { debounce } from '../../../lib/dom';
-import { runGlobalSearch, splitSnippet, type SearchResult } from '../../../lib/search';
+import { runGlobalSearch, selectFirstMatchIn, splitSnippet, type SearchResult } from '../../../lib/search';
 import type { EditorController } from '../useEditorController';
+
+// Ouverture d'un resultat (lot R3) : essais et delai pour selectionner le passage.
+const REVEAL_TRIES = 20;
+const REVEAL_DELAY = 80;
 
 export interface GlobalSearchModalProps {
   open: boolean;
@@ -33,20 +37,30 @@ export function GlobalSearchModal({ open, controller, onClose }: GlobalSearchMod
   }, [open]);
 
   const onOpenResult = (result: SearchResult) => {
+    const searched = term;
     controller.openItem(result.name, result.type);
     onClose();
-    if (result.type === 'chapter') {
-      setTimeout(() => {
+    if (result.type !== 'chapter' || !searched.trim()) return;
+    // Lot R3 : le passage trouve est selectionne dans le chapitre, avec la
+    // meme regle que la liste (apostrophes et espaces equivalentes).
+    // Remplace window.find, deprecie et sans cette tolerance.
+    let tries = 0;
+    const attempt = () => {
+      tries += 1;
+      const editorEl = document.getElementById('editor');
+      const tab = document.querySelector('#tabs [role="tab"][aria-selected="true"]');
+      const shown = !tab || (tab.textContent || '').includes(result.name);
+      let done = false;
+      if (editorEl && editorEl.isConnected && (shown || tries >= REVEAL_TRIES)) {
         try {
-          // window.find() est une API dépréciée, absente des typages DOM
-          // récents, mais toujours implémentée par Chromium/Electron.
-          const win = window as Window & { find?: (text: string) => boolean };
-          win.find?.(term);
+          done = selectFirstMatchIn(editorEl, searched);
         } catch {
-          /* window.find non supporté, tant pis */
+          done = false;
         }
-      }, 80);
-    }
+      }
+      if (!done && tries < REVEAL_TRIES) window.setTimeout(attempt, REVEAL_DELAY);
+    };
+    window.setTimeout(attempt, REVEAL_DELAY);
   };
 
   const iconFor = (result: SearchResult): string => {

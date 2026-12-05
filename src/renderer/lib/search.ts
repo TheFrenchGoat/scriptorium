@@ -146,3 +146,60 @@ export function splitSnippet(snippet: string, term: string): { text: string; mat
   if (lastIndex < snippet.length) parts.push({ text: snippet.slice(lastIndex), match: false });
   return parts;
 }
+
+// Lot R3 : selectionne la premiere occurrence du terme dans root (texte de
+// l'editeur), avec la meme regle que la recherche globale. Le passage peut
+// traverser plusieurs mises en forme. Renvoie false si rien n'est trouve.
+export function selectFirstMatchIn(root: HTMLElement, term: string): boolean {
+  const pattern = termPattern(term);
+  if (!pattern) return false;
+  const nodes: Text[] = [];
+  const starts: number[] = [];
+  let text = '';
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    nodes.push(node);
+    starts.push(text.length);
+    text += node.nodeValue ?? '';
+  }
+  pattern.lastIndex = 0;
+  const found = pattern.exec(text);
+  if (!found || found[0].length === 0) return false;
+  const from = locateInNodes(nodes, starts, found.index, false);
+  const to = locateInNodes(nodes, starts, found.index + found[0].length, true);
+  if (!from || !to) return false;
+  const range = document.createRange();
+  range.setStart(from.node, from.offset);
+  range.setEnd(to.node, to.offset);
+  try {
+    root.focus({ preventScroll: true });
+  } catch {
+    // Focus impossible : la selection est tout de meme posee.
+  }
+  const selection = window.getSelection();
+  if (!selection) return false;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  const target = from.node.parentElement;
+  if (target) target.scrollIntoView({ block: 'center' });
+  return true;
+}
+
+// Noeud de texte et position d'un caractere du texte mis bout a bout.
+function locateInNodes(
+  nodes: readonly Text[],
+  starts: readonly number[],
+  position: number,
+  atEnd: boolean
+): { node: Text; offset: number } | null {
+  for (let k = 0; k < nodes.length; k += 1) {
+    const node = nodes[k];
+    if (!node) continue;
+    const begin = starts[k] ?? 0;
+    const end = begin + (node.nodeValue ?? '').length;
+    const inside = atEnd ? position > begin && position <= end : position >= begin && position < end;
+    if (inside) return { node, offset: position - begin };
+  }
+  return null;
+}
