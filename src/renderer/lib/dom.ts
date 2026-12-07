@@ -158,9 +158,130 @@ export function setCaretPosition(element: HTMLElement, offset: number): void {
   selection.addRange(range);
 }
 
-/** Remplace toutes les occurrences d'une chaîne dans un fragment HTML, en ne
- *  touchant qu'aux nœuds texte (jamais aux balises). Réutilisé pour le
- *  remplacement dans le chapitre ouvert ET dans les chapitres non affichés. */
+// Lot R4 : recherche et remplacement a travers les mises en forme.
+// Le texte de chaque paragraphe est examine en entier : un passage coupe par
+// du gras, de l'italique, le nom d'une fiche ou un commentaire est trouve.
+// Jamais d'un paragraphe a l'autre, ni par-dessus un saut de ligne.
+// Le texte de remplacement prend la mise en forme du debut du passage.
+
+const FIND_BLOCK_TAGS = new Set<string>([
+  'P', 'DIV', 'LI', 'UL', 'OL', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+  'PRE', 'TABLE', 'TR', 'TD', 'TH', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER'
+]);
+
+// Mises en forme retirees quand elles ne contiennent plus rien.
+const FIND_INLINE_TAGS = new Set<string>(['B', 'STRONG', 'I', 'EM', 'U', 'SUP', 'SPAN', 'MARK', 'FONT']);
+
+// Un paragraphe : ses noeuds de texte, leur position et le texte mis bout a bout.
+interface FindRun {
+  nodes: Text[];
+  starts: number[];
+  text: string;
+}
+
+function findBlockOf(node: Node, root: Node): Node {
+  let current: Node | null = node.parentNode;
+  while (current && current !== root) {
+    if (current.nodeType === 1 && FIND_BLOCK_TAGS.has((current as Element).tagName)) return current;
+    current = current.parentNode;
+  }
+  return root;
+}
+
+function collectFindRuns(root: Node): FindRun[] {
+  const runs: FindRun[] = [];
+  let current: FindRun | null = null;
+  let currentBlock: Node | null = null;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.nodeType === 1) {
+      const tag = (node as Element).tagName;
+      if (tag === 'BR' || FIND_BLOCK_TAGS.has(tag)) current = null;
+      continue;
+    }
+    if (node.nodeType !== 3) continue;
+    const block = findBlockOf(node, root);
+    if (!current || block !== currentBlock) {
+      current = { nodes: [], starts: [], text: '' };
+      currentBlock = block;
+      runs.push(current);
+    }
+    current.nodes.push(node as Text);
+    current.starts.push(current.text.length);
+    current.text += node.nodeValue ?? '';
+  }
+  return runs;
+}
+
+// Debut et fin de chaque occurrence (jamais vide) dans le texte.
+function findMatchRanges(text: string, pattern: RegExp): Array<[number, number]> {
+  const ranges: Array<[number, number]> = [];
+  pattern.lastIndex = 0;
+  let found = pattern.exec(text);
+  while (found !== null) {
+    if (found[0].length === 0) {
+      pattern.lastIndex += 1;
+    } else {
+      ranges.push([found.index, found.index + found[0].length]);
+    }
+    found = pattern.exec(text);
+  }
+  return ranges;
+}
+
+// Retire un noeud de texte vide, puis les mises en forme devenues vides.
+function removeEmptyText(node: Text): void {
+  let parent: Node | null = node.parentNode;
+  if (!parent) return;
+  parent.removeChild(node);
+  while (
+    parent &&
+    parent.nodeType === 1 &&
+    FIND_INLINE_TAGS.has((parent as Element).tagName) &&
+    parent.childNodes.length === 0
+  ) {
+    const up: Node | null = parent.parentNode;
+    if (!up) break;
+    up.removeChild(parent);
+    parent = up;
+  }
+}
+
+// Remplace les occurrences d'un paragraphe, de la derniere a la premiere :
+// les positions des occurrences precedentes restent justes.
+function replaceInRun(run: FindRun, ranges: ReadonlyArray<[number, number]>, repStr: string): void {
+  const lengths = run.nodes.map((node) => (node.nodeValue ?? '').length);
+  const emptied: Text[] = [];
+  for (let m = ranges.length - 1; m >= 0; m -= 1) {
+    const range = ranges[m];
+    if (!range) continue;
+    const start = range[0];
+    const end = range[1];
+    let first = true;
+    for (let k = 0; k < run.nodes.length; k += 1) {
+      const node = run.nodes[k];
+      const begin = run.starts[k] ?? 0;
+      const length = lengths[k] ?? 0;
+      if (!node || length === 0) continue;
+      const stop = begin + length;
+      if (stop <= start || begin >= end) continue;
+      const localStart = Math.max(start, begin) - begin;
+      const localEnd = Math.min(end, stop) - begin;
+      const value = node.nodeValue ?? '';
+      node.nodeValue = value.slice(0, localStart) + (first ? repStr : '') + value.slice(localEnd);
+      first = false;
+      if (node.nodeValue === '') emptied.push(node);
+    }
+  }
+  for (const node of emptied) {
+    if (node.nodeValue === '' && node.parentNode) removeEmptyText(node);
+  }
+}
+
+// Remplace toutes les occurrences d'une chaine dans un fragment HTML, sans
+// toucher aux balises. Sert au chapitre ouvert, aux chapitres non affiches
+// et aux elements du scenario.
 export function replaceInHtmlString(
   html: string | undefined,
   findStr: string,
@@ -174,20 +295,12 @@ export function replaceInHtmlString(
 
   const pattern = buildFindPattern(findStr, options);
   const template = parseHtmlFragment(source);
-  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
-
   let count = 0;
-  while (walker.nextNode()) {
-    const node = walker.currentNode as Text;
-    const value = node.nodeValue ?? '';
-    pattern.lastIndex = 0;
-    if (!pattern.test(value)) continue;
-    pattern.lastIndex = 0;
-    // Fonction de remplacement : "$" dans le texte de remplacement reste un simple caractere.
-    node.nodeValue = value.replace(pattern, () => {
-      count += 1;
-      return repStr;
-    });
+  for (const run of collectFindRuns(template.content)) {
+    const ranges = findMatchRanges(run.text, pattern);
+    if (ranges.length === 0) continue;
+    count += ranges.length;
+    replaceInRun(run, ranges, repStr);
   }
 
   if (count === 0) return { html: source, count: 0 };
@@ -240,7 +353,8 @@ function buildFindPattern(findStr: string, options?: ReplaceOptions): RegExp {
   return new RegExp(source, matchCase ? 'gu' : 'giu');
 }
 
-/** Compte les occurrences dans le texte d'un fragment HTML (jamais dans les balises). */
+// Compte les occurrences dans le texte d'un fragment HTML (jamais dans les
+// balises), paragraphe par paragraphe, a travers les mises en forme (lot R4).
 export function countInHtmlString(
   html: string | undefined,
   findStr: string,
@@ -249,11 +363,9 @@ export function countInHtmlString(
   if (!html || !findStr) return 0;
   const pattern = buildFindPattern(findStr, options);
   const template = parseHtmlFragment(html);
-  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
   let count = 0;
-  while (walker.nextNode()) {
-    const matches = (walker.currentNode.nodeValue ?? '').match(pattern);
-    if (matches) count += matches.length;
+  for (const run of collectFindRuns(template.content)) {
+    count += findMatchRanges(run.text, pattern).length;
   }
   return count;
 }
