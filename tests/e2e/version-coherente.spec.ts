@@ -1,5 +1,5 @@
 // tests/e2e/version-coherente.spec.ts
-// Version 1.5.4 : le numero de version est identique dans package.json,
+// Le numero de version est identique dans package.json,
 // package-lock.json (racine et paquet principal) et dans le premier bloc
 // des nouveautes. Fonctions pures : l application n est pas lancee.
 

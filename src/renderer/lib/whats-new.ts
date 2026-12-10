@@ -9,6 +9,25 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: '1.5.5',
+    fr: [
+      'Typographie des scénarios : bouton Ignorer pour ne plus signaler un cas.',
+      'Typographie des romans : les ordinaux (1er, 2e, XIXe) sont signalés et proposés en exposant.',
+      'Recherche globale : un clic sur un résultat sélectionne le passage dans le chapitre.',
+      'Rechercher / Remplacer : le texte est trouvé même s’il traverse une mise en forme ou le nom d’une fiche.',
+      'Export Word : le nom de l’auteur remplace « Un-named » dans les propriétés du fichier.',
+      'Moteur de l’application mis à jour : plus sûr et plus récent.'
+    ],
+    en: [
+      'Screenplay typography: Ignore button to stop reporting a case.',
+      'Novel typography (French): ordinals such as 1er, 2e and XIXe are reported and set in superscript.',
+      'Global search: clicking a result selects the passage in the chapter.',
+      'Find / Replace: text is found even across formatting or a World Building entry name.',
+      'Word export: the author name replaces "Un-named" in the file properties.',
+      'App engine updated: safer and more up to date.'
+    ]
+  },
+  {
     version: '1.5.4',
     fr: [
       'Projets enregistrés chacun dans son propre fichier : enregistrement plus rapide et plus sûr. Le transfert se fait tout seul au premier lancement.',
