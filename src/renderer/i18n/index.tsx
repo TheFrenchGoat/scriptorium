@@ -52,8 +52,10 @@ export function I18nProvider({
   initialLang: LanguageCode;
   children: React.ReactNode;
 }): React.ReactElement {
-  setLanguage(initialLang);
   const [lang, setLang] = useState<LanguageCode>(initialLang);
+  // Correction 1.5.5 : la langue du module suit l etat. Avant, chaque rendu
+  // remettait la langue de depart : le bouton Langue restait sans effet.
+  setLanguage(lang);
 
   const changeLanguage = useCallback((next: LanguageCode) => {
     setLanguage(next);

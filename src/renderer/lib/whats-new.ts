@@ -16,7 +16,8 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       'Recherche globale : un clic sur un résultat sélectionne le passage dans le chapitre.',
       'Rechercher / Remplacer : le texte est trouvé même s’il traverse une mise en forme ou le nom d’une fiche.',
       'Export Word : le nom de l’auteur remplace « Un-named » dans les propriétés du fichier.',
-      'Moteur de l’application mis à jour : plus sûr et plus récent.'
+      'Moteur de l’application mis à jour : plus sûr et plus récent.',
+      'Langue de l’interface : le choix Français / English s’applique tout de suite.'
     ],
     en: [
       'Screenplay typography: Ignore button to stop reporting a case.',
@@ -24,7 +25,8 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       'Global search: clicking a result selects the passage in the chapter.',
       'Find / Replace: text is found even across formatting or a World Building entry name.',
       'Word export: the author name replaces "Un-named" in the file properties.',
-      'App engine updated: safer and more up to date.'
+      'App engine updated: safer and more up to date.',
+      'Interface language: switching between French and English now applies immediately.'
     ]
   },
   {
