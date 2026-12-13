@@ -1723,7 +1723,7 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
         <div className="wb-rel-message">
           <p>{t('wbRelEmpty')}</p>
           <button type="button" className="wb-rel-btn wb-rel-add" onClick={() => openAdd()}>
-            {t('wbRelAdd')}
+            <Icon name="plus" size={14} /> {t('wbRelAdd')}
           </button>
         </div>
       );
@@ -1821,7 +1821,7 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
           disabled={itemIds.length < 2}
           onClick={() => openAdd()}
         >
-          {t('wbRelAdd')}
+          <Icon name="plus" size={14} /> {t('wbRelAdd')}
         </button>
       </div>
 
@@ -1870,7 +1870,7 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
               title={t('wbRelResetLayoutTitle')}
               onClick={resetLayout}
             >
-              {t('wbRelResetLayout')}
+              <Icon name="refresh" size={14} /> {t('wbRelResetLayout')}
             </button>
           </>
         ) : (
@@ -2027,7 +2027,7 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
               title={t('wbRelSwapTitle')}
               onClick={() => updateDraft({ sourceId: draft.targetId, targetId: draft.sourceId })}
             >
-              {t('wbRelSwap')}
+              <Icon name="swapVertical" size={14} /> {t('wbRelSwap')}
             </button>
 
             <label className="wb-rel-field">

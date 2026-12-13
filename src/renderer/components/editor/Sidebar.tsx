@@ -1048,7 +1048,7 @@ export function Sidebar({
                 openNewPrimaryItem
               }
             >
-              +
+              <Icon name="plus" size={16} />
             </button>
           </div>
 
@@ -1337,7 +1337,7 @@ export function Sidebar({
                   );
                 }}
               >
-                +
+                <Icon name="plus" size={16} />
               </button>
 
               <div

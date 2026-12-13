@@ -261,7 +261,7 @@ export const fr = {
   customTypeFieldsLabel:
     'Champs de la fiche',
   customTypeAddFieldBtn:
-    '+ Ajouter un champ',
+    'Ajouter un champ',
   customTypeFieldLabelPlaceholder:
     'Nom du champ',
   customTypeFieldTypeText: 'Ligne simple',
@@ -278,7 +278,7 @@ export const fr = {
   customTypeFieldsRequired:
     'Ajoutez au moins un champ avec un nom.',
   customTypeFieldsHint:
-    'Chaque champ est une information de la fiche (comme "Prénom" ou "Âge" pour un Personnage). Ajoutez-en autant que nécessaire ; le ✕ retire un champ que vous ne voulez plus.',
+    'Chaque champ est une information de la fiche (comme "Prénom" ou "Âge" pour un Personnage). Ajoutez-en autant que nécessaire ; le bouton en croix retire un champ que vous ne voulez plus.',
   customTypeDuplicateField:
     'Le champ "{label}" est utilisé plusieurs fois : donnez un nom différent à chacun.',
   customTypeEditTitle: 'Modifier ce type',
@@ -360,8 +360,8 @@ export const fr = {
   wbPanelTitle: 'Fiches',
   wbPanelEmpty:
     'Cliquez sur un nom surligné dans le texte pour afficher sa fiche ici. Ctrl+clic l’ouvre dans un onglet.',
-  wbPanelOpenInTab: '↗ Ouvrir en onglet',
-  wbPanelBackToList: '← Toutes les fiches',
+  wbPanelOpenInTab: 'Ouvrir en onglet',
+  wbPanelBackToList: 'Toutes les fiches',
   wbPanelSearchPlaceholder:
     'Rechercher une fiche (nom ou alias)…',
   wbPanelFilterAll: 'Tous les types',
@@ -411,7 +411,7 @@ export const fr = {
   wbRelTitle: 'Relations',
   wbRelTabGraph: 'Graphe',
   wbRelTabTree: 'Arbre généalogique',
-  wbRelAdd: '+ Relation',
+  wbRelAdd: 'Relation',
   wbRelAddTitle: 'Créer une relation entre deux fiches',
   wbRelModalAddTitle: 'Nouvelle relation',
   wbRelModalEditTitle: 'Modifier la relation',
@@ -421,7 +421,7 @@ export const fr = {
   wbRelNoteLabel: 'Note (facultative)',
   wbRelNotePlaceholder:
     'ex : se sont rencontrés pendant la guerre',
-  wbRelSwap: '⇅ Inverser',
+  wbRelSwap: 'Inverser',
   wbRelSwapTitle:
     'Échanger la fiche de départ et la fiche liée',
   wbRelPreview: '« {source} » → {label} → « {target} »',
@@ -447,7 +447,7 @@ export const fr = {
   wbRelFilterAll: 'Toutes',
   wbRelShowIsolated:
     'Afficher les fiches sans relation',
-  wbRelResetLayout: '↻ Réorganiser',
+  wbRelResetLayout: 'Réorganiser',
   wbRelResetLayoutTitle:
     'Recalculer la disposition (oublie les positions déplacées à la main)',
   wbRelZoomIn: 'Zoom avant',
@@ -1576,7 +1576,7 @@ export const en: Record<TranslationKey, string> = {
   customTypeIconLabel: 'Icon',
   customTypeColorLabel: 'Default color',
   customTypeFieldsLabel: 'Sheet fields',
-  customTypeAddFieldBtn: '+ Add a field',
+  customTypeAddFieldBtn: 'Add a field',
   customTypeFieldLabelPlaceholder:
     'Field name',
   customTypeFieldTypeText: 'Single line',
@@ -1593,7 +1593,7 @@ export const en: Record<TranslationKey, string> = {
   customTypeFieldsRequired:
     'Add at least one field with a name.',
   customTypeFieldsHint:
-    'Each field is a piece of information on the sheet (like "First name" or "Age" for a Character). Add as many as you need; ✕ removes a field you no longer want.',
+    'Each field is a piece of information on the sheet (like "First name" or "Age" for a Character). Add as many as you need; the cross button removes a field you no longer want.',
   customTypeDuplicateField:
     'The field "{label}" is used more than once: give each one a different name.',
   customTypeEditTitle: 'Edit this type',
@@ -1676,8 +1676,8 @@ export const en: Record<TranslationKey, string> = {
   wbPanelTitle: 'Sheets',
   wbPanelEmpty:
     'Click a highlighted name in the text to show its sheet here. Ctrl+click opens it in a tab.',
-  wbPanelOpenInTab: '↗ Open in a tab',
-  wbPanelBackToList: '← All sheets',
+  wbPanelOpenInTab: 'Open in a tab',
+  wbPanelBackToList: 'All sheets',
   wbPanelSearchPlaceholder:
     'Search a sheet (name or alias)…',
   wbPanelFilterAll: 'All types',
@@ -1726,7 +1726,7 @@ export const en: Record<TranslationKey, string> = {
   wbRelTitle: 'Relationships',
   wbRelTabGraph: 'Graph',
   wbRelTabTree: 'Family tree',
-  wbRelAdd: '+ Relationship',
+  wbRelAdd: 'Relationship',
   wbRelAddTitle: 'Create a relationship between two sheets',
   wbRelModalAddTitle: 'New relationship',
   wbRelModalEditTitle: 'Edit relationship',
@@ -1736,7 +1736,7 @@ export const en: Record<TranslationKey, string> = {
   wbRelNoteLabel: 'Note (optional)',
   wbRelNotePlaceholder:
     'e.g. met during the war',
-  wbRelSwap: '⇅ Swap',
+  wbRelSwap: 'Swap',
   wbRelSwapTitle:
     'Swap the starting sheet and the linked sheet',
   wbRelPreview: '“{source}” → {label} → “{target}”',
@@ -1762,7 +1762,7 @@ export const en: Record<TranslationKey, string> = {
   wbRelFilterAll: 'All',
   wbRelShowIsolated:
     'Show sheets without relationships',
-  wbRelResetLayout: '↻ Rearrange',
+  wbRelResetLayout: 'Rearrange',
   wbRelResetLayoutTitle:
     'Recompute the layout (forgets manually moved positions)',
   wbRelZoomIn: 'Zoom in',

@@ -367,7 +367,7 @@ export function WbSidePanel({
         title={t('addWBTitle')}
         onClick={handleCreate}
       >
-        + {t('addWBTitle')}
+        <Icon name="plus" size={14} /> {t('addWBTitle')}
       </button>
     );
   }
@@ -547,14 +547,14 @@ export function WbSidePanel({
               className="wb-side-panel-action-btn"
               onClick={() => onSelectItem(null)}
             >
-              {t('wbPanelBackToList')}
+              <Icon name="arrowLeft" size={14} /> {t('wbPanelBackToList')}
             </button>
             <button
               type="button"
               className="wb-side-panel-action-btn"
               onClick={handleOpenInTab}
             >
-              {t('wbPanelOpenInTab')}
+              <Icon name="externalLink" size={14} /> {t('wbPanelOpenInTab')}
             </button>
           </div>
           <div

@@ -659,7 +659,7 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
     <div className="wb-tl-root">
       <div className="wb-tl-toolbar">
         <button type="button" className="wb-tl-btn wb-tl-btn-primary" onClick={openCreate}>
-          + {t('wbTlAdd')}
+          <Icon name="plus" size={14} /> {t('wbTlAdd')}
         </button>
 
         {filterItems.length > 0 && (
@@ -686,7 +686,7 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
         <div className="wb-tl-empty">
           <p>{t('wbTlEmpty')}</p>
           <button type="button" className="wb-tl-btn wb-tl-btn-primary" onClick={openCreate}>
-            + {t('wbTlAdd')}
+            <Icon name="plus" size={14} /> {t('wbTlAdd')}
           </button>
         </div>
       ) : visibleEvents.length === 0 ? (

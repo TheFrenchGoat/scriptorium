@@ -355,7 +355,7 @@ export function CustomWbTypeModal({
           ))}
         </div>
         <button type="button" style={{ width: '100%', marginTop: 8 }} onClick={addField}>
-          {t('customTypeAddFieldBtn')}
+          <Icon name="plus" size={14} /> {t('customTypeAddFieldBtn')}
         </button>
       </div>
     </Modal>
