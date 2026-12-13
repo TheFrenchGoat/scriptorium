@@ -5,7 +5,7 @@
 // Onglet « Graphe » :
 // - un rond par fiche (icône, nom, couleur) et un trait par relation ;
 // - disposition automatique ; les ronds se déplacent à la souris et leurs
-//   positions sont mémorisées dans localStorage (pas dans le projet) ;
+//   positions sont enregistrees dans le projet (wbGraphPositions, lot W7) ;
 // - molette : zoom ; glisser le fond : déplacement ;
 // - filtres par type de fiche et par genre de relation ;
 // - clic sur un rond : fiche à gauche et mise en évidence de ses liens ;
@@ -153,48 +153,71 @@ interface TreeLayout {
 // Outils
 // ---------------------------------------------------------------------------
 
-function readPositions(): Record<string, Point> {
+// Lot W7 : les positions des ronds sont enregistrees dans le projet
+// (wbGraphPositions). L ancienne memoire commune a tous les projets
+// (localStorage) n est plus que relue, pour un projet qui n a pas encore
+// de positions : la disposition deja faite n est pas perdue.
+type PositionsHost = Pick<EditorController, 'data' | 'setSaveStatus' | 'saveWholeProject'>;
+
+function cleanPositions(source: unknown, world: Record<string, unknown>): Record<string, Point> {
+  const result: Record<string, Point> = {};
+  if (!source || typeof source !== 'object') return result;
+  for (const [id, value] of Object.entries(source as Record<string, unknown>)) {
+    if (!Object.prototype.hasOwnProperty.call(world, id)) continue;
+    const point = value as Partial<Point> | null;
+    if (point && typeof point.x === 'number' && typeof point.y === 'number' && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+      result[id] = { x: point.x, y: point.y };
+    }
+  }
+  return result;
+}
+
+function readLegacyPositions(): unknown {
   try {
     const raw = window.localStorage.getItem(POSITIONS_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== 'object') return {};
-    const result: Record<string, Point> = {};
-    for (const [id, value] of Object.entries(parsed as Record<string, unknown>)) {
-      const point = value as Partial<Point> | null;
-      if (point && typeof point.x === 'number' && typeof point.y === 'number' && Number.isFinite(point.x) && Number.isFinite(point.y)) {
-        result[id] = { x: point.x, y: point.y };
-      }
-    }
-    return result;
+    return raw ? (JSON.parse(raw) as unknown) : null;
   } catch {
-    return {};
+    return null;
   }
 }
 
-function storePositions(positions: Record<string, Point>): void {
-  try {
-    const rounded: Record<string, Point> = {};
-    for (const [id, point] of Object.entries(positions)) {
-      rounded[id] = { x: Math.round(point.x), y: Math.round(point.y) };
-    }
-    window.localStorage.setItem(POSITIONS_STORAGE_KEY, JSON.stringify(rounded));
-  } catch {
-    // Sans conséquence : la disposition sera recalculée.
+/** Positions des fiches du projet (fiches existantes seulement). */
+function readPositions(host: PositionsHost): Record<string, Point> {
+  const data = host.data();
+  const world = (data.world ?? {}) as Record<string, unknown>;
+  const stored = data.wbGraphPositions;
+  if (stored && typeof stored === 'object') return cleanPositions(stored, world);
+  return cleanPositions(readLegacyPositions(), world);
+}
+
+/** Ecrit les positions dans le projet ; save : enregistrement sur le disque. */
+function writePositions(host: PositionsHost, positions: Record<string, Point>, save: boolean): void {
+  const rounded: Record<string, Point> = {};
+  for (const [id, point] of Object.entries(positions)) {
+    rounded[id] = { x: Math.round(point.x), y: Math.round(point.y) };
   }
+  host.data().wbGraphPositions = rounded;
+  if (save) {
+    host.setSaveStatus('pending');
+    void host.saveWholeProject();
+  }
+}
+
+function storePositions(host: PositionsHost, positions: Record<string, Point>): void {
+  writePositions(host, positions, true);
 }
 
 /**
- * Modifie les positions enregistrées : un point remplace la position,
- * null la supprime (elle sera recalculée). Sert à annuler / rétablir.
+ * Modifie les positions enregistrees : un point remplace la position,
+ * null la supprime (elle sera recalculee). Sert a annuler / retablir.
  */
-function patchStoredPositions(patch: Record<string, Point | null>): void {
-  const stored = readPositions();
+function patchStoredPositions(host: PositionsHost, patch: Record<string, Point | null>): void {
+  const stored = readPositions(host);
   for (const [id, point] of Object.entries(patch)) {
     if (point) stored[id] = { x: point.x, y: point.y };
     else delete stored[id];
   }
-  storePositions(stored);
+  storePositions(host, stored);
 }
 
 function readShowIsolated(): boolean {
@@ -948,7 +971,7 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
 
   // Les positions sont lues une seule fois, au montage (l'atelier démonte
   // la vue à sa fermeture : elles sont donc relues à chaque ouverture).
-  const [initialPositions] = useState<Record<string, Point>>(readPositions);
+  const [initialPositions] = useState<Record<string, Point>>(() => readPositions(controller));
   const positionsRef = useRef<Record<string, Point>>(initialPositions);
   const dragRef = useRef<DragState | null>(null);
   const fitPendingRef = useRef(true);
@@ -1131,14 +1154,14 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
   // Après une annulation ou un rétablissement : positions relues (hors glissement).
   if (historySeenRef.current !== historyVersion && !dragRef.current) {
     historySeenRef.current = historyVersion;
-    positionsRef.current = readPositions();
+    positionsRef.current = readPositions(controller);
   }
 
   if (tab === 'graph' && graphNodeIds.some((id) => !positionsRef.current[id])) {
     const edges: Array<[string, string]> = allRelations.map((relation) => [relation.sourceId, relation.targetId] as [string, string]);
     const computed = layoutWithLoners(graphNodeIds, edges, positionsRef.current);
     positionsRef.current = { ...positionsRef.current, ...computed };
-    storePositions(positionsRef.current);
+    writePositions(controller, positionsRef.current, false);
   }
 
   // Positions au repos, mémorisées pour pouvoir annuler un déplacement de rond.
@@ -1329,7 +1352,7 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
       delete next[id];
     }
     positionsRef.current = next;
-    storePositions(next);
+    storePositions(controller, next);
     fitPendingRef.current = true;
     if (Object.keys(removed).length > 0) {
       const cleared: Record<string, Point | null> = {};
@@ -1337,8 +1360,8 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
       pushWbHistory({
         tab: 'relations',
         labelKey: 'wbHistRelLayout',
-        undo: () => patchStoredPositions(removed),
-        redo: () => patchStoredPositions(cleared),
+        undo: () => patchStoredPositions(controller, removed),
+        redo: () => patchStoredPositions(controller, cleared),
       });
     }
     redraw();
@@ -1402,7 +1425,7 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
 
   /** Fin du déplacement d'un rond : enregistre la position et l'ajoute à l'historique. */
   function finishNodeMove(id: string | null): void {
-    storePositions(positionsRef.current);
+    storePositions(controller, positionsRef.current);
     if (!id) return;
     const nodeId = id;
     const before = restPositionsRef.current[nodeId];
@@ -1414,8 +1437,8 @@ export function WbRelationsView({ controller }: WbRelationsViewProps) {
     pushWbHistory({
       tab: 'relations',
       labelKey: 'wbHistRelMoveNode',
-      undo: () => patchStoredPositions({ [nodeId]: from }),
-      redo: () => patchStoredPositions({ [nodeId]: to }),
+      undo: () => patchStoredPositions(controller, { [nodeId]: from }),
+      redo: () => patchStoredPositions(controller, { [nodeId]: to }),
     });
   }
 

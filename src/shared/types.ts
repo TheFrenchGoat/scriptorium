@@ -782,6 +782,12 @@ export interface ProjectData {
   wbTimeline?: WbTimelineEvent[];
 
   /**
+   * Positions des fiches dans le graphe des relations (lot W7), par identifiant
+   * de fiche. Absentes : disposition calculee automatiquement.
+   */
+  wbGraphPositions?: Record<string, { x: number; y: number }>;
+
+  /**
    * Ancien emplacement des types personnalisés (format 1).
    *
    * @deprecated Converti dans `wbCategories` puis supprimé par la migration.

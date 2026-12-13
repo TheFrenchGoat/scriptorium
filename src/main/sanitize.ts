@@ -1313,6 +1313,37 @@ function sanitizeWbTimeline(value: unknown, itemIds: Set<string>): WbTimelineEve
   return events;
 }
 
+// Lot W7 : positions des fiches dans le graphe des relations. Seules les
+// fiches existantes et les nombres finis sont gardes, arrondis.
+function sanitizeWbGraphPositions(value: unknown, itemIds: Set<string>): Record<string, { x: number; y: number }> {
+  const positions: Record<string, { x: number; y: number }> = {};
+
+  if (!isRecord(value)) {
+    return positions;
+  }
+
+  for (const [id, entry] of Object.entries(value)) {
+    if (!itemIds.has(id) || !isRecord(entry)) {
+      continue;
+    }
+
+    const x = entry.x;
+    const y = entry.y;
+
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) {
+      continue;
+    }
+
+    if (Math.abs(x) > 10000000 || Math.abs(y) > 10000000) {
+      continue;
+    }
+
+    positions[id] = { x: Math.round(x), y: Math.round(y) };
+  }
+
+  return positions;
+}
+
 // ---------------------------------------------------------------------------
 // WORLD BUILDING : POINT D’ENTRÉE
 // ---------------------------------------------------------------------------
@@ -1326,6 +1357,7 @@ type WorldBuildingData = Pick<
   | 'wbRelationTypes'
   | 'wbRelations'
   | 'wbTimeline'
+  | 'wbGraphPositions'
   | 'customWbTypes'
 >;
 
@@ -1385,7 +1417,8 @@ function sanitizeWorldBuilding(projectData: Record<string, unknown>): WorldBuild
     wbFolders,
     wbRelationTypes: sanitizeWbRelationTypes(projectData.wbRelationTypes),
     wbRelations: sanitizeWbRelations(projectData.wbRelations, itemIds),
-    wbTimeline: sanitizeWbTimeline(projectData.wbTimeline, itemIds)
+    wbTimeline: sanitizeWbTimeline(projectData.wbTimeline, itemIds),
+    wbGraphPositions: sanitizeWbGraphPositions(projectData.wbGraphPositions, itemIds)
   };
 }
 
