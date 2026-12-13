@@ -320,6 +320,12 @@ export const fr = {
     'ex : Jeannot, le Vieux Jean',
   wbAliasesHint:
     'Autres noms sous lesquels cette fiche apparaît dans le texte, séparés par des virgules. Ils sont surlignés comme le nom.',
+  wbTagsLabel: String.fromCharCode(201) + 'tiquettes',
+  wbTagsPlaceholder: 'Ajouter une ' + String.fromCharCode(233) + 'tiquette (Entr' + String.fromCharCode(233) + 'e)' + String.fromCharCode(8230),
+  wbTagRemove: 'Retirer l' + String.fromCharCode(8217) + String.fromCharCode(233) + 'tiquette : {tag}',
+  wbCardsTagLabel: String.fromCharCode(201) + 'tiquette',
+  wbCardsTagAll: 'Toutes les ' + String.fromCharCode(233) + 'tiquettes',
+  wbHistItemTags: String.fromCharCode(233) + 'tiquettes modifi' + String.fromCharCode(233) + 'es',
   wbAliasConflict:
     'L’alias "{alias}" est déjà utilisé par la fiche "{name}". Choisissez-en un autre.',
 
@@ -1635,6 +1641,12 @@ export const en: Record<TranslationKey, string> = {
     'e.g. Johnny, Old John',
   wbAliasesHint:
     'Other names this sheet goes by in the text, separated by commas. They are highlighted just like the name.',
+  wbTagsLabel: 'Tags',
+  wbTagsPlaceholder: 'Add a tag (Enter)' + String.fromCharCode(8230),
+  wbTagRemove: 'Remove tag: {tag}',
+  wbCardsTagLabel: 'Tag',
+  wbCardsTagAll: 'All tags',
+  wbHistItemTags: 'tags changed',
   wbAliasConflict:
     'The alias "{alias}" is already used by the sheet "{name}". Please choose another one.',
 

@@ -315,6 +315,7 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
 
   const [query, setQuery] = useState(() => cardsMemory.query);
   const [filterType, setFilterType] = useState<string>(() => cardsMemory.filterType);
+  const [filterTag, setFilterTag] = useState<string>(FILTER_ALL);
   const [sortMode, setSortMode] = useState<SortMode>(() => cardsMemory.sortMode);
   const [reversed, setReversed] = useState(() => cardsMemory.reversed);
   const [grouped, setGrouped] = useState(() => cardsMemory.grouped);
@@ -431,11 +432,30 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
 
   const needle = normalizeForSearch(query.trim());
 
+  // Etiquettes d une fiche (lot W2).
+  function tagsOf(item: WbItem): string[] {
+    return Array.isArray(item.tags) ? item.tags.filter((tag) => tag.trim() !== '') : [];
+  }
+
+  // Etiquettes de toutes les fiches, sans doublon, dans l ordre alphabetique.
+  const allTags: string[] = [];
+  for (const id of orderedIds) {
+    const item = world[id];
+    if (!item) continue;
+    for (const tag of tagsOf(item)) {
+      if (!allTags.includes(tag)) allTags.push(tag);
+    }
+  }
+  allTags.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }));
+
+  const activeTag = filterTag !== FILTER_ALL && allTags.includes(filterTag) ? filterTag : FILTER_ALL;
+
   function matchesSearch(item: WbItem): boolean {
     if (!needle) return true;
     if (normalizeForSearch(item.name).includes(needle)) return true;
     const aliases = item.aliases ?? [];
     if (aliases.some((alias) => normalizeForSearch(alias).includes(needle))) return true;
+    if (tagsOf(item).some((tag) => normalizeForSearch(tag).includes(needle))) return true;
     for (const field of fieldsOf(item)) {
       const value = fieldValue(item, field);
       if (value && normalizeForSearch(value).includes(needle)) return true;
@@ -447,6 +467,7 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
     .map((id) => world[id])
     .filter((item): item is WbItem => Boolean(item))
     .filter((item) => activeFilter === FILTER_ALL || item.wbType === activeFilter)
+    .filter((item) => activeTag === FILTER_ALL || tagsOf(item).includes(activeTag))
     .filter(matchesSearch);
 
   function compareNames(a: WbItem, b: WbItem): number {
@@ -471,11 +492,12 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
 
   const sortedItems = visibleItems.slice().sort(compareItems);
 
-  const filtersActive = Boolean(needle) || activeFilter !== FILTER_ALL;
+  const filtersActive = Boolean(needle) || activeFilter !== FILTER_ALL || activeTag !== FILTER_ALL;
 
   function resetFilters(): void {
     setQuery('');
     setFilterType(FILTER_ALL);
+    setFilterTag(FILTER_ALL);
     searchRef.current?.focus();
   }
 
@@ -490,6 +512,11 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
       label: categoryLabel(slug),
       icon: categoryIcon(slug),
     });
+  }
+
+  const tagOptions: CardsSelectOption[] = [{ value: FILTER_ALL, label: t('wbCardsTagAll') }];
+  for (const tag of allTags) {
+    tagOptions.push({ value: tag, label: tag });
   }
 
   const sortOptions: CardsSelectOption[] = [{ value: 'name', label: t('wbCardsSortName') }, { value: 'type', label: t('wbCardsSortType') }, { value: 'date', label: t('wbCardsSortDate') }];
@@ -601,6 +628,13 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
           {aliases.length > 0 && (
             <span className="wb-card-aliases">
               {aliases.map((alias) => '« ' + alias + ' »').join(', ')}
+            </span>
+          )}
+          {tagsOf(item).length > 0 && (
+            <span className="wb-tags wb-card-tags">
+              {tagsOf(item).map((tag) => (
+                <span key={tag} className="wb-tag-chip">{tag}</span>
+              ))}
             </span>
           )}
           {excerpt.length > 0 ? (
@@ -724,6 +758,18 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
             ariaLabel={t('wbCardsFilterLabel')}
           />
         </div>
+
+        {allTags.length > 0 && (
+          <div className="wb-cards-control">
+            <span className="wb-cards-control-label">{t('wbCardsTagLabel')}</span>
+            <CardsSelect
+              value={activeTag}
+              options={tagOptions}
+              onChange={setFilterTag}
+              ariaLabel={t('wbCardsTagLabel')}
+            />
+          </div>
+        )}
 
         <div className="wb-cards-control">
           <span className="wb-cards-control-label">{t('wbCardsSortLabel')}</span>

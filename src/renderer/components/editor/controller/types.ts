@@ -230,6 +230,7 @@ export interface EditorController {
   setWbIconImage(itemId: string, image: string | undefined): void;
   setWbColor(itemId: string, color: string): void;
   setWbAliases(itemId: string, aliases: string[]): boolean;
+  setWbTags(itemId: string, tags: string[]): void;
   /**
    * Bascule le mode lecture d'une fiche. Sans identifiant : la fiche de
    * l'onglet actif. Avec identifiant : cette fiche (utile au panneau latéral).

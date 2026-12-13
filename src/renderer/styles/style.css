@@ -2154,3 +2154,12 @@ button.typo-restore-btn:disabled,
 
 /* Lot G2 : alignement des icones SVG de l interface (composant Icon) */
 .ui-icon { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+
+/* Etiquettes des fiches (lot W2) */
+.wb-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.wb-tag-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-input); color: var(--text-main); font-size: 12px; line-height: 1.5; }
+.wb-tag-remove { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; color: var(--text-muted); cursor: pointer; }
+.wb-tag-remove:hover { color: var(--accent); }
+.wb-tags-input { flex: 1; min-width: 160px; }
+.wb-card-tags { margin: 4px 0; }
+.wb-card-tags .wb-tag-chip { font-size: 11px; padding: 1px 6px; }

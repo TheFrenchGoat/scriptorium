@@ -250,7 +250,9 @@ export function WbSidePanel({
     if (!needle) return true;
     if (normalizeForSearch(item.name).includes(needle)) return true;
     const aliases = item.aliases ?? [];
-    return aliases.some((alias) => normalizeForSearch(alias).includes(needle));
+    if (aliases.some((alias) => normalizeForSearch(alias).includes(needle))) return true;
+    const tags = Array.isArray(item.tags) ? item.tags : [];
+    return tags.some((tag) => normalizeForSearch(tag).includes(needle));
   }
 
   const visibleIds = orderedIds.filter((id) => {

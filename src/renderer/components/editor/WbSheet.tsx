@@ -94,6 +94,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
   const currentAliases = data ? aliasesToText(data.aliases) : '';
   const [nameDraft, setNameDraft] = useState(currentName);
   const [aliasesDraft, setAliasesDraft] = useState(currentAliases);
+  const [tagDraft, setTagDraft] = useState('');
 
   // Le mode lecture est propre à chaque fiche : on le lit directement sur
   // elle, que la fiche soit affichée dans un onglet ou dans le panneau.
@@ -123,6 +124,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
 
   useEffect(() => setNameDraft(currentName), [itemId, currentName]);
   useEffect(() => setAliasesDraft(currentAliases), [itemId, currentAliases]);
+  useEffect(() => setTagDraft(''), [itemId]);
 
   if (!data) return null;
 
@@ -168,6 +170,21 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
     // fiche retirés, ou ancienne liste en cas de conflit.
     const fresh = controller.wbItem(itemId);
     setAliasesDraft(fresh ? aliasesToText(fresh.aliases) : '');
+  };
+
+  // Etiquettes de la fiche (lot W2).
+  const currentTags: string[] = Array.isArray(data.tags) ? data.tags : [];
+
+  // Ajoute l etiquette tapee (Entree, virgule ou sortie de la case).
+  const commitTag = () => {
+    const tag = tagDraft.split(',').join(' ').trim();
+    setTagDraft('');
+    if (!tag) return;
+    controller.setWbTags(itemId, currentTags.concat([tag]));
+  };
+
+  const removeTag = (index: number) => {
+    controller.setWbTags(itemId, currentTags.filter((_tag, position) => position !== index));
   };
 
   /**
@@ -402,6 +419,52 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
           />
           <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>
             {t('wbAliasesHint')}
+          </div>
+        </div>
+      </div>
+
+      <div id={'wbTagsSection' + idSuffix}>
+        <div className="wb-form-group">
+          <label className="wb-label" htmlFor={'wbTagsInput' + idSuffix}>
+            {t('wbTagsLabel')}
+          </label>
+          <div className="wb-tags">
+            {currentTags.map((tag, index) => (
+              <span key={tag} className="wb-tag-chip">
+                <span className="wb-tag-text">{tag}</span>
+                {!readMode && (
+                  <button
+                    type="button"
+                    className="wb-tag-remove"
+                    title={t('wbTagRemove').replace('{tag}', tag)}
+                    aria-label={t('wbTagRemove').replace('{tag}', tag)}
+                    onClick={() => removeTag(index)}
+                  >
+                    <Icon name="close" size={10} />
+                  </button>
+                )}
+              </span>
+            ))}
+            {!readMode && (
+              <input
+                type="text"
+                id={'wbTagsInput' + idSuffix}
+                className="wb-input wb-tags-input"
+                value={tagDraft}
+                placeholder={t('wbTagsPlaceholder')}
+                onChange={(e) => setTagDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ',') {
+                    e.preventDefault();
+                    commitTag();
+                  } else if (e.key === 'Backspace' && tagDraft === '' && currentTags.length > 0) {
+                    e.preventDefault();
+                    removeTag(currentTags.length - 1);
+                  }
+                }}
+                onBlur={commitTag}
+              />
+            )}
           </div>
         </div>
       </div>

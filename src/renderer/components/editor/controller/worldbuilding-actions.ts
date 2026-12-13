@@ -57,6 +57,7 @@ export type WorldbuildingActions = Pick<
   | 'setWbIconImage'
   | 'setWbColor'
   | 'setWbAliases'
+  | 'setWbTags'
   | 'toggleReadMode'
   | 'chaptersContaining'
   | 'scenesContaining'
@@ -299,6 +300,53 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
       item.readMode = !item.readMode;
 
       scheduleWbSave();
+      bump();
+    },
+
+    setWbTags(itemId, tags) {
+      const item = s.projectData.world[itemId];
+
+      if (!item) {
+        return;
+      }
+
+      // Nettoyage : sans vide ni doublon (casse ignoree), 60 caracteres et 100 etiquettes au plus.
+      const seen = new Set<string>();
+      const cleaned: string[] = [];
+
+      tags.forEach((raw) => {
+        const tag = typeof raw === 'string' ? raw.trim().slice(0, 60) : '';
+        const key = tag.normalize('NFC').toLocaleLowerCase();
+
+        if (!tag || seen.has(key) || cleaned.length >= 100) {
+          return;
+        }
+
+        seen.add(key);
+        cleaned.push(tag);
+      });
+
+      const previous = Array.isArray(item.tags) ? item.tags : [];
+      const unchanged =
+        previous.length === cleaned.length &&
+        previous.every((tag, index) => tag === cleaned[index]);
+
+      if (unchanged) {
+        return;
+      }
+
+      const wbBefore = cloneWbData(item);
+
+      item.tags = cleaned;
+      touchWbItem(item);
+
+      recordWbItemChange('wbHistItemTags', itemId, wbBefore);
+
+      s.hasUnsavedChangesSinceLastBackup = true;
+
+      setSaveStatus('pending');
+
+      void saveAll();
       bump();
     },
 
