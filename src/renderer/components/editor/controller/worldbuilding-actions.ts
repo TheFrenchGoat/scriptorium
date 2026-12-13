@@ -61,6 +61,8 @@ export type WorldbuildingActions = Pick<
   | 'toggleReadMode'
   | 'chaptersContaining'
   | 'scenesContaining'
+  | 'mentionCountInChapter'
+  | 'mentionCountInScene'
   | 'itemsUsingType'
   | 'saveCustomType'
   | 'deleteCustomType'
@@ -382,6 +384,20 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
 
         return [{ id: sceneId, title }];
       });
+    },
+
+    mentionCountInChapter(itemId, chapterName) {
+      return mentionIndex.countInChapter(itemId, chapterName);
+    },
+
+    mentionCountInScene(itemId, sceneId) {
+      if (!isScreenplayData(s.projectData)) {
+        return 0;
+      }
+
+      const scene = s.projectData.screenplay.scenes.find((entry) => entry.id === sceneId);
+
+      return scene ? mentionIndex.countInScene(itemId, scene) : 0;
     },
 
     itemsUsingType(slug) {

@@ -238,6 +238,10 @@ export interface EditorController {
   toggleReadMode(itemId?: string): void;
   chaptersContaining(itemId: string): string[];
   scenesContaining(itemId: string): { id: string; title: string }[];
+  /** Nombre de mentions d une fiche dans un chapitre (lot W5). */
+  mentionCountInChapter(itemId: string, chapterName: string): number;
+  /** Nombre de mentions d une fiche dans une scene (lot W5). */
+  mentionCountInScene(itemId: string, sceneId: string): number;
 
   /** Crée ou modifie une catégorie. Renvoie son identifiant (slug). */
   saveCustomType(slug: string | null, definition: WbCategoryDef): string;

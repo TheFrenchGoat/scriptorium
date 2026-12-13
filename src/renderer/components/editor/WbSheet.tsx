@@ -136,6 +136,52 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
   const chaptersWithMention = controller.chaptersContaining(itemId);
   const scenesWithMention = controller.scenesContaining(itemId);
 
+  // Lot W5 : total des mentions, premiere et derniere apparition.
+  const mentionTotal =
+    chaptersWithMention.reduce((sum, chapName) => sum + controller.mentionCountInChapter(itemId, chapName), 0) +
+    scenesWithMention.reduce((sum, scene) => sum + controller.mentionCountInScene(itemId, scene.id), 0);
+  const placeNames = chaptersWithMention.concat(scenesWithMention.map((scene) => scene.title));
+  const summaryParts: string[] = [];
+  if (mentionTotal > 0) {
+    summaryParts.push(t('wbMentionsTotal').replace('{count}', String(mentionTotal)));
+  }
+  if (placeNames.length > 1) {
+    summaryParts.push(t('wbMentionsFirst').replace('{name}', placeNames[0] ?? ''));
+    summaryParts.push(t('wbMentionsLast').replace('{name}', placeNames[placeNames.length - 1] ?? ''));
+  }
+  const mentionSummary = summaryParts.join(' ' + String.fromCharCode(183) + ' ');
+
+  // Lot W5 : ouvre le chapitre puis selectionne la premiere mention de la fiche.
+  const goToMention = (chapName: string) => {
+    controller.openItem(chapName, 'chapter');
+    let tries = 0;
+    const attempt = () => {
+      tries += 1;
+      const editorEl = document.getElementById('editor');
+      const tab = document.querySelector('#tabs [role="tab"][aria-selected="true"]');
+      const shown = !tab || (tab.textContent || '').includes(chapName);
+      const target = editorEl && shown
+        ? Array.from(editorEl.querySelectorAll<HTMLElement>('.wb-mention')).find((span) => span.dataset.wbKey === itemId)
+        : undefined;
+      if (editorEl && target) {
+        editorEl.focus({ preventScroll: true });
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const selection = window.getSelection();
+        if (selection) {
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+        target.scrollIntoView({ block: 'center' });
+        return;
+      }
+      if (tries < 40) {
+        window.setTimeout(attempt, 80);
+      }
+    };
+    window.setTimeout(attempt, 80);
+  };
+
   type SheetField = (typeof template.fields)[number];
 
   const commitRename = () => {
@@ -489,28 +535,50 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
           {chaptersWithMention.length === 0 && scenesWithMention.length === 0 ? (
             <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t(controller.isScreenplayProject() ? 'wbMentionedInNoneScenes' : 'wbMentionedInNone')}</div>
           ) : (
-            <div className="wb-mentioned-chapters">
-              {chaptersWithMention.map((chapName) => (
-                <button
-                  key={chapName}
-                  type="button"
-                  className="wb-mentioned-chapter-btn"
-                  onClick={() => controller.openItem(chapName, 'chapter')}
-                >
-                  <Icon name="book" size={14} /> {chapName}
-                </button>
-              ))}
-              {scenesWithMention.map((scene) => (
-                <button
-                  key={scene.id}
-                  type="button"
-                  className="wb-mentioned-chapter-btn"
-                  onClick={() => controller.openItem(scene.id, 'scene')}
-                >
-                  <Icon name="clapperboard" size={14} /> {scene.title}
-                </button>
-              ))}
-            </div>
+            <>
+              <div className="wb-mentioned-chapters">
+                {chaptersWithMention.map((chapName) => {
+                  const count = controller.mentionCountInChapter(itemId, chapName);
+                  return (
+                    <span key={chapName} className="wb-mentioned-entry">
+                      <button
+                        type="button"
+                        className="wb-mentioned-chapter-btn"
+                        title={t('wbMentionsGoTitle')}
+                        onClick={() => goToMention(chapName)}
+                      >
+                        <Icon name="book" size={14} /> {chapName}
+                      </button>
+                      {count > 0 && (
+                        <span className="wb-mention-count" title={t('wbMentionsCountTitle')}>
+                          {count}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+                {scenesWithMention.map((scene) => {
+                  const count = controller.mentionCountInScene(itemId, scene.id);
+                  return (
+                    <span key={scene.id} className="wb-mentioned-entry">
+                      <button
+                        type="button"
+                        className="wb-mentioned-chapter-btn"
+                        onClick={() => controller.openItem(scene.id, 'scene')}
+                      >
+                        <Icon name="clapperboard" size={14} /> {scene.title}
+                      </button>
+                      {count > 0 && (
+                        <span className="wb-mention-count" title={t('wbMentionsCountTitle')}>
+                          {count}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+              {mentionSummary !== '' && <div className="wb-mentions-summary">{mentionSummary}</div>}
+            </>
           )}
         </div>
       </div>

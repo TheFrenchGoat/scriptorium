@@ -195,6 +195,12 @@ export interface MentionIndex {
    *  Seuls les paragraphes sont lus (pas les en-têtes). */
   scenesContaining(itemId: string, scenes: readonly ScreenplayScene[]): string[];
 
+  /** Nombre de mentions d une fiche dans un chapitre (lot W5). */
+  countInChapter(itemId: string, chapterName: string): number;
+
+  /** Nombre de mentions d une fiche dans une scene (lot W5). */
+  countInScene(itemId: string, scene: ScreenplayScene): number;
+
   removeChapter(chapterName: string): void;
   renameChapter(oldName: string, newName: string): void;
   removeItem(itemId: string): void;
@@ -387,6 +393,33 @@ export function createMentionIndex(getProjectData: () => ProjectData): MentionIn
     return set;
   }
 
+  // Lot W5 : memoire des comptages (fiche + chapitre -> HTML compte, termes, resultat).
+  const countCache = new Map<string, { html: string; signature: string; count: number }>();
+
+  // Lot W5 : mentions d une fiche dans un HTML (texte reconnu ou balises posees, le plus grand).
+  function countInHtml(itemId: string, html: string): number {
+    if (typeof html !== 'string' || html === '') {
+      return 0;
+    }
+
+    const item = getWorld()[itemId];
+    const regex = item ? buildTermsRegExp(getItemTerms(item), 'giu') : null;
+    let byText = 0;
+
+    if (regex) {
+      for (const match of stripHtmlToText(html).matchAll(regex)) {
+        if (match[0]) {
+          byText += 1;
+        }
+      }
+    }
+
+    const marker = 'data-wb-key="' + itemId + '"';
+    const byKey = html.split(marker).length - 1;
+
+    return Math.max(byText, byKey);
+  }
+
   const api: MentionIndex = {
     updateForChapter(chapterName, html) {
       const found = findItemsInHtml(html);
@@ -487,6 +520,57 @@ export function createMentionIndex(getProjectData: () => ProjectData): MentionIn
       });
 
       return result;
+    },
+
+    countInChapter(itemId, chapterName) {
+      const html = getChapters()[chapterName];
+
+      if (typeof html !== 'string') {
+        return 0;
+      }
+
+      const item = getWorld()[itemId];
+      const signature = item ? getItemTerms(item).map(normalizeTerm).join('|') : '';
+      const key = itemId + '|' + chapterName;
+      const cached = countCache.get(key);
+
+      if (cached && cached.html === html && cached.signature === signature) {
+        return cached.count;
+      }
+
+      const count = countInHtml(itemId, html);
+      countCache.set(key, { html, signature, count });
+
+      return count;
+    },
+
+    countInScene(itemId, scene) {
+      if (!scene || !Array.isArray(scene.elements)) {
+        return 0;
+      }
+
+      let total = 0;
+
+      scene.elements.forEach((element: ScreenplayElement) => {
+        if (element && typeof element.html === 'string') {
+          total += countInHtml(itemId, element.html);
+        }
+      });
+
+      const heading = scene.heading;
+
+      if (heading && typeof heading === 'object') {
+        if (heading.mode === 'free') {
+          total += countInHtml(itemId, typeof heading.html === 'string' ? heading.html : '');
+        } else {
+          const parts = [heading.customInteriorExterior, heading.location, heading.timeOfDay]
+            .filter((part): part is string => typeof part === 'string' && part.trim().length > 0);
+
+          total += countInHtml(itemId, parts.join(String.fromCharCode(10)));
+        }
+      }
+
+      return total;
     },
 
     removeChapter(chapterName) {

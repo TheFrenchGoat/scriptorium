@@ -311,6 +311,11 @@ export const fr = {
     'Pas encore mentionné dans un chapitre.',
   wbMentionedInNoneScenes:
     'Pas encore mentionné dans une scène.',
+  wbMentionsTotal: '{count} mention(s) au total',
+  wbMentionsFirst: 'Première apparition : {name}',
+  wbMentionsLast: 'Dernière apparition : {name}',
+  wbMentionsCountTitle: 'Nombre de mentions dans ce chapitre ou cette scène',
+  wbMentionsGoTitle: 'Ouvrir le chapitre à la première mention',
   wbReadModeTitle:
     'Basculer en mode lecture (fige la fiche contre les modifications accidentelles)',
   wbReadModeLabel: 'Mode lecture',
@@ -1632,6 +1637,11 @@ export const en: Record<TranslationKey, string> = {
     'Not mentioned in any chapter yet.',
   wbMentionedInNoneScenes:
     'Not mentioned in any scene yet.',
+  wbMentionsTotal: '{count} mention(s) in total',
+  wbMentionsFirst: 'First appearance: {name}',
+  wbMentionsLast: 'Last appearance: {name}',
+  wbMentionsCountTitle: 'Number of mentions in this chapter or scene',
+  wbMentionsGoTitle: 'Open the chapter at the first mention',
   wbReadModeTitle:
     'Switch to read mode (locks the sheet against accidental edits)',
   wbReadModeLabel: 'Read mode',

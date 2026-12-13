@@ -2163,3 +2163,11 @@ button.typo-restore-btn:disabled,
 .wb-tags-input { flex: 1; min-width: 160px; }
 .wb-card-tags { margin: 4px 0; }
 .wb-card-tags .wb-tag-chip { font-size: 11px; padding: 1px 6px; }
+
+/* Lot W5 : nombre de mentions et resume des apparitions */
+.wb-mentioned-entry { display: inline-flex; align-items: center; gap: 4px; }
+.wb-mention-count {
+  min-width: 20px; padding: 1px 6px; border-radius: 10px;
+  background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; text-align: center;
+}
+.wb-mentions-summary { margin-top: 8px; color: var(--text-muted); font-size: 12px; }
