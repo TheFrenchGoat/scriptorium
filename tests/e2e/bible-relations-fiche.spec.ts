@@ -1,7 +1,9 @@
 // tests/e2e/bible-relations-fiche.spec.ts
-// Lot W4 : section Relations de la fiche. Les relations sont lues dans les deux
-// sens, ajoutees depuis la fiche (doublon refuse), annulees avec Ctrl+Z et
-// retirees avec la croix ; un clic sur l autre fiche l affiche dans le panneau.
+// Lots W4 et I5 : section Relations de la fiche. Les relations sont lues dans
+// les deux sens ; le bouton Ajouter une relation ouvre un petit cadre dont les
+// menus ont une case de recherche (clavier compris) ; Echap ferme seulement la
+// liste ; un doublon est refuse ; Ctrl+Z annule ; la croix retire ; un clic sur
+// l autre fiche l affiche dans le panneau.
 
 import { expect, test, type Page } from "@playwright/test";
 import { launchApp, readConfig } from "./app";
@@ -14,6 +16,7 @@ const BOB = "item_e2e_bob";
 const CARL = "item_e2e_carl";
 const STAMP = "2024-01-01T00:00:00.000Z";
 const SECTION = "#wbRelationsSection";
+const PANEL = ".ui-ss-panel";
 
 interface StoredRelation {
   sourceId?: unknown;
@@ -101,55 +104,101 @@ async function openSheet(page: Page): Promise<void> {
   await expect(page.locator(SECTION)).toBeVisible({ timeout: 30000 });
 }
 
-test("Relations dans la fiche : lecture, doublon, ajout, Ctrl+Z, croix et ouverture", async () => {
-  test.setTimeout(120000);
+// Ouvre un menu de la fiche, filtre avec la case de recherche, puis choisit l option a la souris.
+async function pick(page: Page, buttonId: string, search: string, optionText: string): Promise<void> {
+  const button = page.locator("#" + buttonId);
+  await button.click();
+  const panel = page.locator(PANEL);
+  await expect(panel).toBeVisible();
+  const input = panel.locator(".ui-ss-input");
+  await expect(input).toBeFocused();
+  await input.fill(search);
+  const option = panel.locator("[role=option]").filter({ hasText: optionText }).first();
+  await expect(option).toBeVisible();
+  await option.click();
+  await expect(panel).toHaveCount(0);
+  await expect(button).toContainText(optionText);
+}
+
+test("Relations dans la fiche : lecture, cadre d ajout, recherche, doublon, Ctrl+Z, croix et ouverture", async () => {
+  test.setTimeout(150000);
   const launched = await launchApp(relationsConfig());
   try {
     const page = launched.page;
     await openSheet(page);
     const rows = page.locator(SECTION + " .wb-sheet-rel-row");
     const error = page.locator(SECTION + " .wb-sheet-rel-error");
+    const form = page.locator(SECTION + " .wb-sheet-rel-form");
     const friend = ALICE + ">" + BOB + ":rel-friend";
     const parent = CARL + ">" + ALICE + ":rel-parent";
     const enemy = ALICE + ">" + CARL + ":rel-enemy";
 
-    // 1. Les deux relations sont lues dans le bon sens.
+    // 1. Les deux relations sont lues dans le bon sens, avec leur nombre.
     await expect(rows).toHaveCount(2, { timeout: 15000 });
     await expect(rows.nth(0)).toContainText("Ami(e) de");
     await expect(rows.nth(0)).toContainText("Bob");
     await expect(rows.nth(1)).toContainText("Enfant de");
     await expect(rows.nth(1)).toContainText("Carl");
+    await expect(page.locator(SECTION + " .wb-sheet-section-count")).toHaveText("2");
 
-    // 2. Une relation qui existe deja est refusee.
-    await page.locator("#wbRelTypeSelect").selectOption("rel-friend");
-    await page.locator("#wbRelTargetSelect").selectOption(BOB);
+    // 2. Le bouton ouvre le cadre d ajout ; Annuler le referme.
+    await expect(form).toHaveCount(0);
+    await page.locator("#wbRelOpenBtn").click();
+    await expect(form).toBeVisible();
+    await form.locator(".wb-sheet-rel-cancel").click();
+    await expect(form).toHaveCount(0);
+    await page.locator("#wbRelOpenBtn").click();
+    await expect(form).toBeVisible();
+
+    // 3. Echap ferme seulement la liste : le cadre reste ouvert.
+    await page.locator("#wbRelTypeSelect").click();
+    await expect(page.locator(PANEL)).toBeVisible();
+    await expect(page.locator(PANEL + " .ui-ss-group").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(PANEL)).toHaveCount(0);
+    await expect(form).toBeVisible();
+
+    // 4. Une relation qui existe deja est refusee.
+    await pick(page, "wbRelTypeSelect", "ami", "Ami(e) de");
+    await pick(page, "wbRelTargetSelect", "bob", "Bob");
     await page.locator("#wbRelAddBtn").click();
     await expect(error).toContainText("existe d");
     await expect(rows).toHaveCount(2);
+    await expect(form).toBeVisible();
 
-    // 3. Nouvelle relation : Alice ennemie de Carl.
-    await page.locator("#wbRelTypeSelect").selectOption("rel-enemy");
-    await page.locator("#wbRelTargetSelect").selectOption(CARL);
+    // 5. Nouvelle relation, la fiche choisie au clavier : Alice ennemie de Carl.
+    await pick(page, "wbRelTypeSelect", "ennemi", "Ennemi(e) de");
     await expect(error).toHaveCount(0);
+    const target = page.locator("#wbRelTargetSelect");
+    await target.click();
+    const input = page.locator(PANEL + " .ui-ss-input");
+    await expect(input).toBeFocused();
+    await input.fill("car");
+    await expect(page.locator(PANEL + " [role=option]")).toHaveCount(1);
+    await page.keyboard.press("Enter");
+    await expect(page.locator(PANEL)).toHaveCount(0);
+    await expect(target).toContainText("Carl");
     await page.locator("#wbRelAddBtn").click();
     await expect(rows).toHaveCount(3);
     await expect(rows.nth(2)).toContainText("Ennemi(e) de");
+    await expect(form).toHaveCount(0);
     await expect.poll(() => diskRelations(launched.dataDir), { timeout: 15000 }).toEqual([friend, parent, enemy]);
 
-    // 4. Ctrl+Z hors des listes : la nouvelle relation disparait.
+    // 6. Ctrl+Z hors des menus : la nouvelle relation disparait.
     await page.locator(SECTION + " .wb-label").first().click();
     await page.keyboard.press("Control+z");
     await expect(page.locator(".wb-ws-toast")).toContainText("nouvelle relation", { timeout: 10000 });
     await expect(rows).toHaveCount(2);
     await expect.poll(() => diskRelations(launched.dataDir), { timeout: 15000 }).toEqual([friend, parent]);
 
-    // 5. Croix : la relation avec Bob est retiree.
+    // 7. Croix (visible au survol) : la relation avec Bob est retiree.
+    await rows.nth(0).hover();
     await rows.nth(0).locator(".wb-sheet-rel-remove").click();
     await expect(rows).toHaveCount(1);
     await expect(rows.nth(0)).toContainText("Carl");
     await expect.poll(() => diskRelations(launched.dataDir), { timeout: 15000 }).toEqual([parent]);
 
-    // 6. Clic sur Carl : sa fiche s affiche dans le panneau.
+    // 8. Clic sur Carl : sa fiche s affiche dans le panneau.
     await rows.nth(0).locator(".wb-sheet-rel-other").click();
     await expect(page.locator("#wbNameInput_live_panel")).toHaveValue("Carl", { timeout: 15000 });
   } finally {

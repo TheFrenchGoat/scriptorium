@@ -27,6 +27,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { EmojiPicker } from '../common/EmojiPicker';
 import { Icon } from '../common/Icon';
+import { SearchSelect, type SearchSelectOption } from "../common/SearchSelect";
+import { WbIconContent } from "../common/WbItemIcon";
+import { pickText, WB_RELATION_KIND_LABELS } from "../../lib/wb-config";
 import { openWbPanel } from './WbSidePanel';
 import type { EditorController } from './useEditorController';
 
@@ -98,6 +101,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
   const [relTypeDraft, setRelTypeDraft] = useState('');
   const [relTargetDraft, setRelTargetDraft] = useState('');
   const [relError, setRelError] = useState('');
+  const [relAddOpen, setRelAddOpen] = useState(false);
 
   // Le mode lecture est propre à chaque fiche : on le lit directement sur
   // elle, que la fiche soit affichée dans un onglet ou dans le panneau.
@@ -131,6 +135,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
   useEffect(() => {
     setRelTargetDraft('');
     setRelError('');
+    setRelAddOpen(false);
   }, [itemId]);
 
   if (!data) return null;
@@ -143,20 +148,13 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
   const chaptersWithMention = controller.chaptersContaining(itemId);
   const scenesWithMention = controller.scenesContaining(itemId);
 
-  // Lot W5 : total des mentions, premiere et derniere apparition.
-  const mentionTotal =
-    chaptersWithMention.reduce((sum, chapName) => sum + controller.mentionCountInChapter(itemId, chapName), 0) +
-    scenesWithMention.reduce((sum, scene) => sum + controller.mentionCountInScene(itemId, scene.id), 0);
+  // Lots W5 et I5 : nombre de mentions par lieu, total, premiere et derniere apparition.
+  const chapterCounts = chaptersWithMention.map((chapName) => controller.mentionCountInChapter(itemId, chapName));
+  const sceneCounts = scenesWithMention.map((scene) => controller.mentionCountInScene(itemId, scene.id));
+  const mentionTotal = chapterCounts.concat(sceneCounts).reduce((sum, count) => sum + count, 0);
+  const mentionMax = Math.max(1, ...chapterCounts, ...sceneCounts);
   const placeNames = chaptersWithMention.concat(scenesWithMention.map((scene) => scene.title));
-  const summaryParts: string[] = [];
-  if (mentionTotal > 0) {
-    summaryParts.push(t('wbMentionsTotal').replace('{count}', String(mentionTotal)));
-  }
-  if (placeNames.length > 1) {
-    summaryParts.push(t('wbMentionsFirst').replace('{name}', placeNames[0] ?? ''));
-    summaryParts.push(t('wbMentionsLast').replace('{name}', placeNames[placeNames.length - 1] ?? ''));
-  }
-  const mentionSummary = summaryParts.join(' ' + String.fromCharCode(183) + ' ');
+  const barWidth = (count: number): string => String(Math.max(4, Math.round((count / mentionMax) * 100))) + "%";
 
   // Lot W5 : ouvre le chapitre puis selectionne la premiere mention de la fiche.
   const goToMention = (chapName: string) => {
@@ -240,23 +238,47 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
       };
     })
     .filter((entry) => Boolean(entry.other));
-  const relationTargets = Object.entries(controller.data().world)
+  // Lot I5 : fiches proposees (icone, regroupees par type) et types de relation (par genre).
+  const relationTargets: SearchSelectOption[] = Object.entries(controller.data().world)
     .filter(([id, item]) => id !== itemId && Boolean(item))
-    .map(([id, item]) => ({ id, label: item.name }))
-    .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
-  const relTypeValue = relTypeDraft || (relationTypes[0]?.id ?? '');
+    .map(([id, item]) => ({
+      value: id,
+      label: item.name,
+      icon: registry.iconFor(item),
+      image: item.iconImage,
+      group: registry.labelFor(item.wbType)
+    }))
+    .sort((a, b) =>
+      (a.group || "").localeCompare(b.group || "", undefined, { sensitivity: "base" }) ||
+      a.label.localeCompare(b.label, undefined, { sensitivity: "base" })
+    );
+  const kindOrder: string[] = ["family", "social", "other"];
+  const relationTypeOptions: SearchSelectOption[] = relationTypes
+    .map((type, position) => ({ type, position }))
+    .sort((a, b) => (kindOrder.indexOf(a.type.kind) - kindOrder.indexOf(b.type.kind)) || (a.position - b.position))
+    .map(({ type }) => ({
+      value: type.id,
+      label: type.label,
+      group: pickText(WB_RELATION_KIND_LABELS[type.kind], registry.currentLang())
+    }));
+  const relTypeValue = relTypeDraft || (relationTypeOptions[0]?.value ?? "");
+
+  const closeRelationForm = () => {
+    setRelAddOpen(false);
+    setRelTargetDraft("");
+    setRelError("");
+  };
 
   const addRelation = () => {
     const error = controller.addWbRelation(itemId, relTargetDraft, relTypeValue);
-    if (error === 'duplicate') {
-      setRelError(t('wbRelDuplicate'));
-    } else if (error === 'same') {
-      setRelError(t('wbRelSameItem'));
+    if (error === "duplicate") {
+      setRelError(t("wbRelDuplicate"));
+    } else if (error === "same") {
+      setRelError(t("wbRelSameItem"));
     } else if (error) {
-      setRelError(t('wbRelSelectRequired'));
+      setRelError(t("wbRelSelectRequired"));
     } else {
-      setRelError('');
-      setRelTargetDraft('');
+      closeRelationForm();
     }
   };
 
@@ -571,31 +593,48 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         })}
       </div>
 
-      <div id={'wbRelationsSection' + idSuffix}>
+      <div id={"wbRelationsSection" + idSuffix} className="wb-sheet-section">
         <div className="wb-form-group">
-          <label className="wb-label">{t('wbSheetRelLabel')}</label>
+          <div className="wb-sheet-section-head">
+            <label className="wb-label">{t("wbSheetRelLabel")}</label>
+            {sheetRelations.length > 0 && <span className="wb-sheet-section-count">{sheetRelations.length}</span>}
+          </div>
           {sheetRelations.length === 0 ? (
-            <div className="wb-sheet-rel-empty">{t('wbSheetRelNone')}</div>
+            <div className="wb-sheet-rel-empty">{t("wbSheetRelNone")}</div>
           ) : (
             <ul className="wb-sheet-rel-list">
               {sheetRelations.map((entry) => (
                 <li key={entry.relation.id} className="wb-sheet-rel-row">
-                  <span className="wb-sheet-rel-label">{entry.label}</span>
-                  <button
-                    type="button"
-                    className="wb-mentioned-chapter-btn wb-sheet-rel-other"
-                    title={t('wbReferenceOpenTitle')}
-                    onClick={(e) => openLinked(entry.otherId, e.ctrlKey || e.metaKey)}
-                  >
-                    {entry.other ? entry.other.name : ''}
-                  </button>
-                  {entry.relation.note ? <span className="wb-sheet-rel-note">{entry.relation.note}</span> : null}
+                  <span className="wb-sheet-rel-label" title={entry.label}>{entry.label}</span>
+                  <span className="wb-sheet-rel-target">
+                    <button
+                      type="button"
+                      className="wb-sheet-rel-other"
+                      title={t("wbReferenceOpenTitle")}
+                      onClick={(e) => openLinked(entry.otherId, e.ctrlKey || e.metaKey)}
+                      onMouseDown={(e) => {
+                        if (e.button === 1) e.preventDefault();
+                      }}
+                      onAuxClick={(e) => {
+                        if (e.button === 1) {
+                          e.preventDefault();
+                          openLinked(entry.otherId, true);
+                        }
+                      }}
+                    >
+                      <span className="wb-sheet-rel-icon">
+                        <WbIconContent icon={registry.iconFor(entry.other)} image={entry.other ? entry.other.iconImage : undefined} />
+                      </span>
+                      <span className="wb-sheet-rel-name">{entry.other ? entry.other.name : ""}</span>
+                    </button>
+                    {entry.relation.note ? <span className="wb-sheet-rel-note">{entry.relation.note}</span> : null}
+                  </span>
                   {!readMode && (
                     <button
                       type="button"
                       className="wb-sheet-rel-remove"
-                      title={t('wbSheetRelRemove')}
-                      aria-label={t('wbSheetRelRemove')}
+                      title={t("wbSheetRelRemove")}
+                      aria-label={t("wbSheetRelRemove")}
                       onClick={() => controller.removeWbRelation(entry.relation.id)}
                     >
                       <Icon name="close" size={12} />
@@ -605,104 +644,132 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
               ))}
             </ul>
           )}
-          {!readMode && relationTargets.length > 0 && (
-            <div className="wb-sheet-rel-add">
-              <select
-                id={'wbRelTypeSelect' + idSuffix}
-                className="wb-input"
-                aria-label={t('wbRelTypeLabel')}
-                value={relTypeValue}
-                onChange={(e) => {
-                  setRelTypeDraft(e.target.value);
-                  setRelError('');
-                }}
-              >
-                {relationTypes.map((type) => (
-                  <option key={type.id} value={type.id}>
-                    {type.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                id={'wbRelTargetSelect' + idSuffix}
-                className="wb-input"
-                aria-label={t('wbRelTargetLabel')}
-                value={relTargetDraft}
-                onChange={(e) => {
-                  setRelTargetDraft(e.target.value);
-                  setRelError('');
-                }}
-              >
-                <option value="">{t('wbRelSelectItem')}</option>
-                {relationTargets.map((choice) => (
-                  <option key={choice.id} value={choice.id}>
-                    {choice.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                id={'wbRelAddBtn' + idSuffix}
-                className="wb-sheet-rel-add-btn"
-                onClick={addRelation}
-              >
-                <Icon name="plus" size={14} /> {t('wbSheetRelAdd')}
-              </button>
+          {!readMode && relationTargets.length > 0 && !relAddOpen && (
+            <button
+              type="button"
+              id={"wbRelOpenBtn" + idSuffix}
+              className="wb-sheet-rel-open"
+              onClick={() => {
+                setRelAddOpen(true);
+                setRelError("");
+              }}
+            >
+              <Icon name="plus" size={14} /> {t("wbSheetRelOpen")}
+            </button>
+          )}
+          {!readMode && relationTargets.length > 0 && relAddOpen && (
+            <div className="wb-sheet-rel-form">
+              <div className="wb-sheet-rel-fields">
+                <div className="wb-sheet-rel-field">
+                  <span className="wb-sheet-rel-field-label">{t("wbRelTypeLabel")}</span>
+                  <SearchSelect
+                    id={"wbRelTypeSelect" + idSuffix}
+                    value={relTypeValue}
+                    options={relationTypeOptions}
+                    ariaLabel={t("wbRelTypeLabel")}
+                    searchPlaceholder={t("wbSearchSelectFilter")}
+                    emptyText={t("wbSearchSelectNone")}
+                    onChange={(value) => {
+                      setRelTypeDraft(value);
+                      setRelError("");
+                    }}
+                  />
+                </div>
+                <div className="wb-sheet-rel-field">
+                  <span className="wb-sheet-rel-field-label">{t("wbRelTargetLabel")}</span>
+                  <SearchSelect
+                    id={"wbRelTargetSelect" + idSuffix}
+                    value={relTargetDraft}
+                    options={relationTargets}
+                    ariaLabel={t("wbRelTargetLabel")}
+                    placeholder={t("wbRelSelectItem")}
+                    searchPlaceholder={t("wbSearchSelectFilter")}
+                    emptyText={t("wbSearchSelectNone")}
+                    onChange={(value) => {
+                      setRelTargetDraft(value);
+                      setRelError("");
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="wb-sheet-rel-actions">
+                <button type="button" className="wb-sheet-rel-cancel" onClick={closeRelationForm}>
+                  {t("cancel")}
+                </button>
+                <button type="button" id={"wbRelAddBtn" + idSuffix} className="wb-sheet-rel-add-btn" onClick={addRelation}>
+                  <Icon name="plus" size={14} /> {t("wbSheetRelAdd")}
+                </button>
+              </div>
             </div>
           )}
-          {relError !== '' && <div className="wb-sheet-rel-error">{relError}</div>}
+          {relError !== "" && <div className="wb-sheet-rel-error">{relError}</div>}
         </div>
       </div>
 
-      <div id={`wbMentionsSection${idSuffix}`}>
+      <div id={"wbMentionsSection" + idSuffix} className="wb-sheet-section">
         <div className="wb-form-group">
-          <label className="wb-label">{t('wbMentionedInLabel')}</label>
+          <label className="wb-label">{t("wbMentionedInLabel")}</label>
           {chaptersWithMention.length === 0 && scenesWithMention.length === 0 ? (
-            <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t(controller.isScreenplayProject() ? 'wbMentionedInNoneScenes' : 'wbMentionedInNone')}</div>
+            <div className="wb-sheet-rel-empty">{t(controller.isScreenplayProject() ? "wbMentionedInNoneScenes" : "wbMentionedInNone")}</div>
           ) : (
             <>
-              <div className="wb-mentioned-chapters">
-                {chaptersWithMention.map((chapName) => {
-                  const count = controller.mentionCountInChapter(itemId, chapName);
+              <div className="wb-mentions-summary">
+                <div className="wb-mention-stat">
+                  <span className="wb-mention-stat-value">{mentionTotal}</span>{" "}
+                  <span className="wb-mention-stat-label">{t("wbMentionsStatTotal")}</span>
+                </div>
+                {placeNames.length > 1 && (
+                  <div className="wb-mention-stat">
+                    <span className="wb-mention-stat-label">{t("wbMentionsStatFirst")}</span>{" "}
+                    <span className="wb-mention-stat-value" title={placeNames[0]}>{placeNames[0]}</span>
+                  </div>
+                )}
+                {placeNames.length > 1 && (
+                  <div className="wb-mention-stat">
+                    <span className="wb-mention-stat-label">{t("wbMentionsStatLast")}</span>{" "}
+                    <span className="wb-mention-stat-value" title={placeNames[placeNames.length - 1]}>{placeNames[placeNames.length - 1]}</span>
+                  </div>
+                )}
+              </div>
+              <ul className="wb-mentions-list">
+                {chaptersWithMention.map((chapName, index) => {
+                  const count = chapterCounts[index] ?? 0;
                   return (
-                    <span key={chapName} className="wb-mentioned-entry">
+                    <li key={chapName} className="wb-mentioned-entry">
                       <button
                         type="button"
                         className="wb-mentioned-chapter-btn"
-                        title={t('wbMentionsGoTitle')}
+                        title={t("wbMentionsGoTitle")}
                         onClick={() => goToMention(chapName)}
                       >
-                        <Icon name="book" size={14} /> {chapName}
+                        <Icon name="book" size={14} /> <span className="wb-mentioned-name">{chapName}</span>
                       </button>
-                      {count > 0 && (
-                        <span className="wb-mention-count" title={t('wbMentionsCountTitle')}>
-                          {count}
-                        </span>
-                      )}
-                    </span>
+                      <span className="wb-mention-bar" aria-hidden="true">
+                        <span className="wb-mention-bar-fill" style={{ width: barWidth(count) }} />
+                      </span>
+                      <span className="wb-mention-count" title={t("wbMentionsCountTitle")}>{count}</span>
+                    </li>
                   );
                 })}
-                {scenesWithMention.map((scene) => {
-                  const count = controller.mentionCountInScene(itemId, scene.id);
+                {scenesWithMention.map((scene, index) => {
+                  const count = sceneCounts[index] ?? 0;
                   return (
-                    <span key={scene.id} className="wb-mentioned-entry">
+                    <li key={scene.id} className="wb-mentioned-entry">
                       <button
                         type="button"
                         className="wb-mentioned-chapter-btn"
-                        onClick={() => controller.openItem(scene.id, 'scene')}
+                        onClick={() => controller.openItem(scene.id, "scene")}
                       >
-                        <Icon name="clapperboard" size={14} /> {scene.title}
+                        <Icon name="clapperboard" size={14} /> <span className="wb-mentioned-name">{scene.title}</span>
                       </button>
-                      {count > 0 && (
-                        <span className="wb-mention-count" title={t('wbMentionsCountTitle')}>
-                          {count}
-                        </span>
-                      )}
-                    </span>
+                      <span className="wb-mention-bar" aria-hidden="true">
+                        <span className="wb-mention-bar-fill" style={{ width: barWidth(count) }} />
+                      </span>
+                      <span className="wb-mention-count" title={t("wbMentionsCountTitle")}>{count}</span>
+                    </li>
                   );
                 })}
-              </div>
-              {mentionSummary !== '' && <div className="wb-mentions-summary">{mentionSummary}</div>}
+              </ul>
             </>
           )}
         </div>

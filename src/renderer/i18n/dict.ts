@@ -311,9 +311,9 @@ export const fr = {
     'Pas encore mentionné dans un chapitre.',
   wbMentionedInNoneScenes:
     'Pas encore mentionné dans une scène.',
-  wbMentionsTotal: '{count} mention(s) au total',
-  wbMentionsFirst: 'Première apparition : {name}',
-  wbMentionsLast: 'Dernière apparition : {name}',
+  wbMentionsStatTotal: "mention(s)",
+  wbMentionsStatFirst: "Premi" + String.fromCharCode(232) + "re apparition",
+  wbMentionsStatLast: "Derni" + String.fromCharCode(232) + "re apparition",
   wbMentionsCountTitle: 'Nombre de mentions dans ce chapitre ou cette scène',
   wbMentionsGoTitle: 'Ouvrir le chapitre à la première mention',
   wbReadModeTitle:
@@ -335,6 +335,9 @@ export const fr = {
   wbSheetRelNone: 'Aucune relation pour le moment.',
   wbSheetRelAdd: 'Ajouter',
   wbSheetRelRemove: 'Retirer cette relation',
+  wbSheetRelOpen: "Ajouter une relation",
+  wbSearchSelectFilter: "Rechercher" + String.fromCharCode(8230),
+  wbSearchSelectNone: "Aucun r" + String.fromCharCode(233) + "sultat",
   wbAliasConflict:
     'L’alias "{alias}" est déjà utilisé par la fiche "{name}". Choisissez-en un autre.',
 
@@ -1641,9 +1644,9 @@ export const en: Record<TranslationKey, string> = {
     'Not mentioned in any chapter yet.',
   wbMentionedInNoneScenes:
     'Not mentioned in any scene yet.',
-  wbMentionsTotal: '{count} mention(s) in total',
-  wbMentionsFirst: 'First appearance: {name}',
-  wbMentionsLast: 'Last appearance: {name}',
+  wbMentionsStatTotal: "mention(s)",
+  wbMentionsStatFirst: "First appearance",
+  wbMentionsStatLast: "Last appearance",
   wbMentionsCountTitle: 'Number of mentions in this chapter or scene',
   wbMentionsGoTitle: 'Open the chapter at the first mention',
   wbReadModeTitle:
@@ -1665,6 +1668,9 @@ export const en: Record<TranslationKey, string> = {
   wbSheetRelNone: 'No relationships yet.',
   wbSheetRelAdd: 'Add',
   wbSheetRelRemove: 'Remove this relationship',
+  wbSheetRelOpen: "Add a relationship",
+  wbSearchSelectFilter: "Search" + String.fromCharCode(8230),
+  wbSearchSelectNone: "No results",
   wbAliasConflict:
     'The alias "{alias}" is already used by the sheet "{name}". Please choose another one.',
 

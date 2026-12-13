@@ -2164,23 +2164,73 @@ button.typo-restore-btn:disabled,
 .wb-card-tags { margin: 4px 0; }
 .wb-card-tags .wb-tag-chip { font-size: 11px; padding: 1px 6px; }
 
-/* Lot W5 : nombre de mentions et resume des apparitions */
-.wb-mentioned-entry { display: inline-flex; align-items: center; gap: 4px; }
-.wb-mention-count {
-  min-width: 20px; padding: 1px 6px; border-radius: 10px;
-  background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; text-align: center;
-}
-.wb-mentions-summary { margin-top: 8px; color: var(--text-muted); font-size: 12px; }
+/* Lot I5 : sections de fin de fiche (relations, mentions) */
+.wb-sheet-section { border-top: 1px solid var(--border); padding-top: 16px; }
+.wb-sheet-section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.wb-sheet-section-head .wb-label { margin-bottom: 0; }
+.wb-sheet-section-count { min-width: 20px; padding: 0 7px; border-radius: 999px; background: var(--bg-hover); color: var(--text-muted); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+.wb-sheet-rel-empty { color: var(--text-muted); font-size: 13px; margin-bottom: 10px; }
 
-/* Lot W4 : relations dans la fiche */
-.wb-sheet-rel-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.wb-sheet-rel-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.wb-sheet-rel-label { color: var(--text-muted); font-size: 13px; }
-.wb-sheet-rel-note { color: var(--text-muted); font-size: 12px; font-style: italic; }
-.wb-sheet-rel-remove { display: inline-flex; align-items: center; justify-content: center; padding: 2px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; }
-.wb-sheet-rel-remove:hover { color: #ef4444; }
-.wb-sheet-rel-empty { color: var(--text-muted); font-size: 13px; margin-bottom: 8px; }
-.wb-sheet-rel-add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.wb-sheet-rel-add .wb-input { flex: 1; min-width: 140px; width: auto; padding: 8px; font-size: 13px; }
-.wb-sheet-rel-add-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 8px 12px; }
-.wb-sheet-rel-error { margin-top: 6px; color: #ef4444; font-size: 12px; }
+/* Relations : une ligne par relation, deux colonnes alignees */
+.wb-sheet-rel-list { list-style: none; margin: 0 0 10px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.wb-sheet-rel-row { display: grid; grid-template-columns: minmax(110px, 36%) minmax(0, 1fr) 28px; align-items: center; gap: 10px; padding: 5px 8px 5px 12px; border-top: 1px solid var(--border); }
+.wb-sheet-rel-row:first-child { border-top: none; }
+.wb-sheet-rel-row:hover { background: var(--bg-hover); }
+.wb-sheet-rel-label { color: var(--text-muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-sheet-rel-target { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wb-sheet-rel-other { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; margin: 0; padding: 3px 10px 3px 4px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--text-main); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.wb-sheet-rel-other:hover { border-color: var(--accent); color: var(--accent); }
+.wb-sheet-rel-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; overflow: hidden; border-radius: 50%; font-size: 15px; line-height: 1; }
+.wb-sheet-rel-icon img { width: 100%; height: 100%; object-fit: cover; }
+.wb-sheet-rel-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-sheet-rel-note { min-width: 0; color: var(--text-muted); font-size: 12px; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-sheet-rel-remove { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin: 0; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; opacity: 0; transition: opacity 0.12s ease; }
+.wb-sheet-rel-row:hover .wb-sheet-rel-remove, .wb-sheet-rel-remove:focus-visible { opacity: 1; }
+.wb-sheet-rel-remove:hover { color: #ef4444; background: rgba(239, 68, 68, 0.12); }
+.wb-sheet-rel-open { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px dashed var(--border); border-radius: var(--radius); background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.wb-sheet-rel-open:hover { border-color: var(--accent); color: var(--accent); }
+.wb-sheet-rel-form { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-input); }
+.wb-sheet-rel-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.wb-sheet-rel-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wb-sheet-rel-field-label { color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.wb-sheet-rel-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.wb-sheet-rel-cancel, .wb-sheet-rel-add-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 13px; }
+.wb-sheet-rel-add-btn { border-color: var(--accent); background: var(--accent); color: #fff; }
+.wb-sheet-rel-add-btn:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+.wb-sheet-rel-error { margin-top: 8px; color: #ef4444; font-size: 12px; }
+
+/* Mentionne dans : resume en encadres, une ligne par chapitre */
+.wb-mentions-summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.wb-mention-stat { display: flex; flex-direction: column; gap: 2px; flex: 1 1 140px; min-width: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-input); }
+.wb-mention-stat-value { color: var(--text-main); font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-mention-stat-label { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+.wb-mentions-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.wb-mentions-list .wb-mentioned-entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 30%) 36px; align-items: center; gap: 12px; padding: 2px 12px 2px 4px; border-top: 1px solid var(--border); }
+.wb-mentions-list .wb-mentioned-entry:first-child { border-top: none; }
+.wb-mentions-list .wb-mentioned-entry:hover { background: var(--bg-hover); }
+.wb-mentions-list .wb-mentioned-chapter-btn { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 6px 8px; border: none; background: transparent; text-align: left; }
+.wb-mentions-list .wb-mentioned-chapter-btn:hover { color: var(--accent); }
+.wb-mentioned-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-mention-bar { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text-muted) 22%, transparent); overflow: hidden; }
+.wb-mention-bar-fill { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.wb-mention-count { color: var(--text-main); font-size: 12px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Panneau etroit : les elements s empilent au lieu d etre coupes */
+.wb-container-compact .wb-sheet-section { padding-top: 10px; }
+.wb-container-compact .wb-sheet-rel-row { grid-template-columns: minmax(0, 1fr) 26px; gap: 2px 6px; padding: 6px 6px 6px 8px; }
+.wb-container-compact .wb-sheet-rel-label { grid-column: 1 / -1; font-size: 11px; }
+.wb-container-compact .wb-sheet-rel-remove { opacity: 1; }
+.wb-container-compact .wb-sheet-rel-form { padding: 8px; }
+.wb-container-compact .wb-sheet-rel-fields { grid-template-columns: 1fr; }
+.wb-container-compact .wb-mention-stat { flex-basis: 100%; padding: 6px 8px; }
+.wb-container-compact .wb-mentions-list .wb-mentioned-entry { grid-template-columns: minmax(0, 1fr) 40px 28px; gap: 6px; padding-right: 8px; }
+
+/* Lot I5 : menu avec recherche (components/common/SearchSelect.tsx) */
+.ui-select-list.ui-ss-panel { display: flex; flex-direction: column; overflow: hidden; padding: 6px; box-sizing: border-box; }
+.ui-ss-input { flex-shrink: 0; width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-input); color: var(--text-main); font: inherit; font-size: 13px; outline: none; }
+.ui-ss-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+.ui-ss-list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+.ui-ss-group { padding: 8px 8px 4px; color: var(--text-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.ui-ss-empty { padding: 10px 8px; color: var(--text-muted); font-size: 13px; }
+.ui-ss-placeholder { color: var(--text-muted); }
+.ui-search-select .ui-select-icon img, .ui-ss-panel .ui-select-icon img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; vertical-align: middle; }
