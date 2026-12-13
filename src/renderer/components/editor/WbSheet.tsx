@@ -95,6 +95,9 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
   const [nameDraft, setNameDraft] = useState(currentName);
   const [aliasesDraft, setAliasesDraft] = useState(currentAliases);
   const [tagDraft, setTagDraft] = useState('');
+  const [relTypeDraft, setRelTypeDraft] = useState('');
+  const [relTargetDraft, setRelTargetDraft] = useState('');
+  const [relError, setRelError] = useState('');
 
   // Le mode lecture est propre à chaque fiche : on le lit directement sur
   // elle, que la fiche soit affichée dans un onglet ou dans le panneau.
@@ -125,6 +128,10 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
   useEffect(() => setNameDraft(currentName), [itemId, currentName]);
   useEffect(() => setAliasesDraft(currentAliases), [itemId, currentAliases]);
   useEffect(() => setTagDraft(''), [itemId]);
+  useEffect(() => {
+    setRelTargetDraft('');
+    setRelError('');
+  }, [itemId]);
 
   if (!data) return null;
 
@@ -216,6 +223,41 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
     // fiche retirés, ou ancienne liste en cas de conflit.
     const fresh = controller.wbItem(itemId);
     setAliasesDraft(fresh ? aliasesToText(fresh.aliases) : '');
+  };
+
+  // Lot W4 : relations de la fiche, lues dans les deux sens.
+  const relationTypes = registry.relationTypes();
+  const sheetRelations = (controller.data().wbRelations ?? [])
+    .filter((relation) => relation.sourceId === itemId || relation.targetId === itemId)
+    .map((relation) => {
+      const fromSource = relation.sourceId === itemId;
+      const otherId = fromSource ? relation.targetId : relation.sourceId;
+      return {
+        relation,
+        otherId,
+        label: registry.relationLabel(relation.typeId, fromSource),
+        other: controller.wbItem(otherId)
+      };
+    })
+    .filter((entry) => Boolean(entry.other));
+  const relationTargets = Object.entries(controller.data().world)
+    .filter(([id, item]) => id !== itemId && Boolean(item))
+    .map(([id, item]) => ({ id, label: item.name }))
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
+  const relTypeValue = relTypeDraft || (relationTypes[0]?.id ?? '');
+
+  const addRelation = () => {
+    const error = controller.addWbRelation(itemId, relTargetDraft, relTypeValue);
+    if (error === 'duplicate') {
+      setRelError(t('wbRelDuplicate'));
+    } else if (error === 'same') {
+      setRelError(t('wbRelSameItem'));
+    } else if (error) {
+      setRelError(t('wbRelSelectRequired'));
+    } else {
+      setRelError('');
+      setRelTargetDraft('');
+    }
   };
 
   // Etiquettes de la fiche (lot W2).
@@ -527,6 +569,89 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
             </div>
           );
         })}
+      </div>
+
+      <div id={'wbRelationsSection' + idSuffix}>
+        <div className="wb-form-group">
+          <label className="wb-label">{t('wbSheetRelLabel')}</label>
+          {sheetRelations.length === 0 ? (
+            <div className="wb-sheet-rel-empty">{t('wbSheetRelNone')}</div>
+          ) : (
+            <ul className="wb-sheet-rel-list">
+              {sheetRelations.map((entry) => (
+                <li key={entry.relation.id} className="wb-sheet-rel-row">
+                  <span className="wb-sheet-rel-label">{entry.label}</span>
+                  <button
+                    type="button"
+                    className="wb-mentioned-chapter-btn wb-sheet-rel-other"
+                    title={t('wbReferenceOpenTitle')}
+                    onClick={(e) => openLinked(entry.otherId, e.ctrlKey || e.metaKey)}
+                  >
+                    {entry.other ? entry.other.name : ''}
+                  </button>
+                  {entry.relation.note ? <span className="wb-sheet-rel-note">{entry.relation.note}</span> : null}
+                  {!readMode && (
+                    <button
+                      type="button"
+                      className="wb-sheet-rel-remove"
+                      title={t('wbSheetRelRemove')}
+                      aria-label={t('wbSheetRelRemove')}
+                      onClick={() => controller.removeWbRelation(entry.relation.id)}
+                    >
+                      <Icon name="close" size={12} />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {!readMode && relationTargets.length > 0 && (
+            <div className="wb-sheet-rel-add">
+              <select
+                id={'wbRelTypeSelect' + idSuffix}
+                className="wb-input"
+                aria-label={t('wbRelTypeLabel')}
+                value={relTypeValue}
+                onChange={(e) => {
+                  setRelTypeDraft(e.target.value);
+                  setRelError('');
+                }}
+              >
+                {relationTypes.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                id={'wbRelTargetSelect' + idSuffix}
+                className="wb-input"
+                aria-label={t('wbRelTargetLabel')}
+                value={relTargetDraft}
+                onChange={(e) => {
+                  setRelTargetDraft(e.target.value);
+                  setRelError('');
+                }}
+              >
+                <option value="">{t('wbRelSelectItem')}</option>
+                {relationTargets.map((choice) => (
+                  <option key={choice.id} value={choice.id}>
+                    {choice.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                id={'wbRelAddBtn' + idSuffix}
+                className="wb-sheet-rel-add-btn"
+                onClick={addRelation}
+              >
+                <Icon name="plus" size={14} /> {t('wbSheetRelAdd')}
+              </button>
+            </div>
+          )}
+          {relError !== '' && <div className="wb-sheet-rel-error">{relError}</div>}
+        </div>
       </div>
 
       <div id={`wbMentionsSection${idSuffix}`}>

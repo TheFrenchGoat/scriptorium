@@ -5,7 +5,7 @@
 // du hook arrivent par le contexte et sont déstructurées au début de
 // createWorldbuildingActions pour que le code reste identique.
 
-import type { WbItem } from '../../../../shared/types';
+import type { WbItem, WbRelation } from '../../../../shared/types';
 import { getSceneDisplayTitle } from '../../../lib/screenplay';
 import { cloneWbData } from '../../../lib/wb-history';
 import type { WbHistoryEntry } from '../../../lib/wb-history';
@@ -13,6 +13,7 @@ import type { MentionIndex } from '../../../lib/mention-index';
 import type { WbRegistry } from '../../../lib/wb-registry';
 import { t } from '../../../i18n';
 import { isScreenplayData, slugify, touchWbItem } from './utils';
+import { createWbId } from '../../../lib/wb-migration';
 import type { EditorController, EditorControllerDeps, MutableState } from './types';
 
 /**
@@ -58,6 +59,8 @@ export type WorldbuildingActions = Pick<
   | 'setWbColor'
   | 'setWbAliases'
   | 'setWbTags'
+  | 'addWbRelation'
+  | 'removeWbRelation'
   | 'toggleReadMode'
   | 'chaptersContaining'
   | 'scenesContaining'
@@ -275,6 +278,75 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
       bump();
 
       return true;
+    },
+
+    // Lot W4 : relation creee depuis la fiche. Renvoie null, ou la raison du refus.
+    addWbRelation(sourceId, targetId, typeId) {
+      if (!sourceId || !targetId || !typeId) {
+        return 'missing';
+      }
+
+      if (sourceId === targetId) {
+        return 'same';
+      }
+
+      if (!s.projectData.world[sourceId] || !s.projectData.world[targetId]) {
+        return 'missing';
+      }
+
+      const type = registry.relationType(typeId);
+
+      if (!type) {
+        return 'missing';
+      }
+
+      const existing: WbRelation[] = Array.isArray(s.projectData.wbRelations) ? s.projectData.wbRelations : [];
+      const duplicate = existing.some((relation) => {
+        if (relation.typeId !== typeId) return false;
+        if (relation.sourceId === sourceId && relation.targetId === targetId) return true;
+        return type.symmetric && relation.sourceId === targetId && relation.targetId === sourceId;
+      });
+
+      if (duplicate) {
+        return 'duplicate';
+      }
+
+      const wbBefore = takeWbSnapshot();
+
+      s.projectData.wbRelations = existing.concat([{ id: createWbId('wbr'), sourceId, targetId, typeId }]);
+
+      recordWbChange('wbHistRelCreate', wbBefore);
+
+      s.hasUnsavedChangesSinceLastBackup = true;
+
+      setSaveStatus('pending');
+
+      void saveAll();
+      bump();
+
+      return null;
+    },
+
+    // Lot W4 : relation retiree depuis la fiche (annulable avec Ctrl+Z).
+    removeWbRelation(relationId) {
+      const existing: WbRelation[] = Array.isArray(s.projectData.wbRelations) ? s.projectData.wbRelations : [];
+
+      if (!existing.some((relation) => relation.id === relationId)) {
+        return;
+      }
+
+      const wbBefore = takeWbSnapshot();
+
+      s.projectData.wbRelations = existing.filter((relation) => relation.id !== relationId);
+
+      recordWbChange('wbHistRelDelete', wbBefore);
+
+      s.hasUnsavedChangesSinceLastBackup = true;
+
+      setSaveStatus('pending');
+
+      void saveAll();
+      bump();
     },
 
     /**

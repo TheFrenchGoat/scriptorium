@@ -231,6 +231,8 @@ export interface EditorController {
   setWbColor(itemId: string, color: string): void;
   setWbAliases(itemId: string, aliases: string[]): boolean;
   setWbTags(itemId: string, tags: string[]): void;
+  addWbRelation(sourceId: string, targetId: string, typeId: string): string | null;
+  removeWbRelation(relationId: string): void;
   /**
    * Bascule le mode lecture d'une fiche. Sans identifiant : la fiche de
    * l'onglet actif. Avec identifiant : cette fiche (utile au panneau latéral).

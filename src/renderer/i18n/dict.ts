@@ -331,6 +331,10 @@ export const fr = {
   wbCardsTagLabel: String.fromCharCode(201) + 'tiquette',
   wbCardsTagAll: 'Toutes les ' + String.fromCharCode(233) + 'tiquettes',
   wbHistItemTags: String.fromCharCode(233) + 'tiquettes modifi' + String.fromCharCode(233) + 'es',
+  wbSheetRelLabel: 'Relations',
+  wbSheetRelNone: 'Aucune relation pour le moment.',
+  wbSheetRelAdd: 'Ajouter',
+  wbSheetRelRemove: 'Retirer cette relation',
   wbAliasConflict:
     'L’alias "{alias}" est déjà utilisé par la fiche "{name}". Choisissez-en un autre.',
 
@@ -1657,6 +1661,10 @@ export const en: Record<TranslationKey, string> = {
   wbCardsTagLabel: 'Tag',
   wbCardsTagAll: 'All tags',
   wbHistItemTags: 'tags changed',
+  wbSheetRelLabel: 'Relationships',
+  wbSheetRelNone: 'No relationships yet.',
+  wbSheetRelAdd: 'Add',
+  wbSheetRelRemove: 'Remove this relationship',
   wbAliasConflict:
     'The alias "{alias}" is already used by the sheet "{name}". Please choose another one.',
 
