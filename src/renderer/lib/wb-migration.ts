@@ -66,7 +66,7 @@ const IMAGE_PATTERN = new RegExp(
 
 const IMAGE_MAX_LENGTH = 2_800_000;
 
-const FIELD_TYPES: readonly WbFieldType[] = ['text', 'textarea', 'number', 'select', 'reference'];
+const FIELD_TYPES: readonly WbFieldType[] = ["text", "textarea", "number", "select", "reference", "date", "checkbox", "references"];
 
 const RELATION_KINDS: readonly WbRelationKind[] = ['family', 'social', 'other'];
 
@@ -379,7 +379,7 @@ function normalizeFields(value: unknown): WbField[] {
       field.options = cleanList(entry.options, LIMITS.maxOptions, LIMITS.option);
     }
 
-    if (type === 'reference') {
+    if (type === "reference" || type === "references") {
       const referenceCategory = readCategoryRef(entry.referenceCategory);
 
       if (referenceCategory) {

@@ -633,7 +633,10 @@ const WB_FIELD_TYPES: readonly WbFieldType[] = [
   'textarea',
   'number',
   'select',
-  'reference'
+  "reference",
+  "date",
+  "checkbox",
+  "references"
 ];
 
 const WB_RELATION_KINDS: readonly WbRelationKind[] = ['family', 'social', 'other'];
@@ -898,7 +901,7 @@ function sanitizeWbFields(value: unknown): WbField[] {
       field.options = cleanStringList(entry.options, WB_LIMITS.maxOptions, WB_LIMITS.option);
     }
 
-    if (type === 'reference') {
+    if (type === "reference" || type === "references") {
       const referenceCategory = cleanLine(entry.referenceCategory, WB_LIMITS.key);
 
       if (referenceCategory && isSafeKey(referenceCategory, WB_LIMITS.key)) {

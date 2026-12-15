@@ -261,7 +261,7 @@ export function resolveFieldLabel(
 // TYPES DE CHAMPS
 // ============================================================================
 
-export const WB_FIELD_TYPES: WbFieldType[] = ['text', 'textarea', 'number', 'select', 'reference'];
+export const WB_FIELD_TYPES: WbFieldType[] = ["text", "textarea", "number", "select", "reference", "date", "checkbox", "references"];
 
 // Prévu pour Worldbuilding 2 (1.6) : pas encore branché dans l'interface.
 export const WB_FIELD_TYPE_LABELS: Record<WbFieldType, LocalizedText> = {
@@ -269,7 +269,10 @@ export const WB_FIELD_TYPE_LABELS: Record<WbFieldType, LocalizedText> = {
   textarea: { fr: 'Texte long', en: 'Long text' },
   number: { fr: 'Nombre', en: 'Number' },
   select: { fr: 'Liste de choix', en: 'Choice list' },
-  reference: { fr: 'Lien vers une fiche', en: 'Link to an entry' }
+  reference: { fr: "Lien vers une fiche", en: "Link to an entry" },
+  references: { fr: "Plusieurs fiches", en: "Several entries" },
+  date: { fr: "Date", en: "Date" },
+  checkbox: { fr: "Case " + String.fromCharCode(224) + " cocher", en: "Checkbox" }
 };
 
 // ============================================================================

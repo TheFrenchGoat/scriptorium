@@ -109,6 +109,8 @@ function pushLabelled(blocks: ExportBlock[], label: string, value: string, separ
 
 function fieldValue(field: BibleField, raw: string, world: Record<string, BibleItem>): string {
   if (field.type === 'reference') return world[raw]?.name ?? '';
+  if (field.type === "references") return raw.split(",").map((id) => world[id.trim()]?.name ?? "").filter((name) => name !== "").join(", ");
+  if (field.type === "checkbox") return raw === "1" ? String.fromCharCode(10003) : "";
   return plainText(raw);
 }
 

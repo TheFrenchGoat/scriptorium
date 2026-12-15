@@ -2234,3 +2234,19 @@ button.typo-restore-btn:disabled,
 .ui-ss-empty { padding: 10px 8px; color: var(--text-muted); font-size: 13px; }
 .ui-ss-placeholder { color: var(--text-muted); }
 .ui-search-select .ui-select-icon img, .ui-ss-panel .ui-select-icon img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; vertical-align: middle; }
+
+/* Lot W3 : nouveaux champs de fiche (date, case a cocher, plusieurs fiches) */
+.wb-field-ref-row { display: flex; gap: 6px; align-items: center; }
+.wb-field-ref-select { flex: 1; min-width: 0; }
+.wb-field-date { max-width: 240px; }
+.wb-field-raw { margin-top: 4px; color: var(--text-muted); font-size: 12px; }
+.wb-field-check { display: inline-flex; align-items: center; gap: 8px; color: var(--text-main); font-size: 14px; cursor: pointer; }
+.wb-field-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.wb-field-refs { display: flex; flex-direction: column; gap: 8px; }
+.wb-field-refs-empty { color: var(--text-muted); font-size: 13px; }
+.wb-field-refs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wb-field-ref-chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 2px 8px 2px 2px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-input); }
+.wb-field-ref-open { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin: 0; padding: 2px 6px 2px 2px; border: none; border-radius: 999px; background: transparent; color: var(--text-main); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.wb-field-ref-open:hover:not(:disabled) { color: var(--accent); }
+.wb-field-ref-open:disabled { color: var(--text-muted); cursor: default; }
+.wb-field-ref-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -335,6 +335,27 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
     }
   };
 
+  // Lot W3 : fiches proposees par un champ reference (icone ou photo, groupees par type).
+  const fieldItemChoices = (referenceCategory: string | undefined, excluded: string[]): SearchSelectOption[] => {
+    const world = controller.data().world;
+    return Object.entries(world)
+      .filter(([id, item]) => {
+        if (id === itemId || !item || excluded.includes(id)) return false;
+        return !referenceCategory || item.wbType === referenceCategory;
+      })
+      .map(([id, item]) => {
+        const choice: SearchSelectOption = { value: id, label: item.name, group: registry.labelFor(item.wbType) };
+        const icon = item.icon || registry.categoryFor(item.wbType).icon || "";
+        if (icon) choice.icon = icon;
+        if (item.iconImage) choice.image = item.iconImage;
+        return choice;
+      })
+      .sort((a, b) => {
+        const byGroup = (a.group || "").localeCompare(b.group || "", undefined, { sensitivity: "base" });
+        return byGroup !== 0 ? byGroup : a.label.localeCompare(b.label, undefined, { sensitivity: "base" });
+      });
+  };
+
   /** Case de saisie d'un champ, selon son type. */
   const renderFieldInput = (field: SheetField, inputId: string): React.ReactElement => {
     const value = data.content[field.key] || '';
@@ -366,60 +387,60 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
       );
     }
 
-    if (field.type === 'select') {
+    if (field.type === "select") {
       const options = Array.isArray(field.options) ? field.options : [];
-      const isRemoved = value !== '' && !options.includes(value);
+      const isRemoved = value !== "" && !options.includes(value);
+      const selectChoices: SearchSelectOption[] = [{ value: "", label: t("wbSelectEmpty") }];
+      options.forEach((option) => {
+        selectChoices.push({ value: option, label: option });
+      });
+      if (isRemoved) {
+        selectChoices.push({ value, label: t("wbSelectRemovedOption").replace("{value}", value) });
+      }
       return (
-        <select
+        <SearchSelect
           id={inputId}
-          className="wb-input"
           value={value}
+          options={selectChoices}
+          onChange={update}
+          ariaLabel={fieldLabel(field)}
+          searchPlaceholder={t("wbFieldSearchPh")}
+          emptyText={t("wbFieldNoMatch")}
           disabled={readMode}
-          onChange={(e) => update(e.target.value)}
-        >
-          <option value="">{t('wbSelectEmpty')}</option>
-          {options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-          {isRemoved && (
-            <option value={value}>{t('wbSelectRemovedOption').replace('{value}', value)}</option>
-          )}
-        </select>
+        />
       );
     }
 
-    if (field.type === 'reference') {
-      const choices = referenceChoices(field.referenceCategory);
+    if (field.type === "reference") {
       const linked = value ? controller.wbItem(value) : undefined;
-      const isMissing = value !== '' && !linked;
-      const isOutsideChoices = value !== '' && !!linked && !choices.some((choice) => choice.id === value);
+      const isMissing = value !== "" && !linked;
+      const isOutsideChoices = value !== "" && !!linked && !referenceChoices(field.referenceCategory).some((choice) => choice.id === value);
+      const refChoices: SearchSelectOption[] = [{ value: "", label: t("wbReferenceNone") }];
+      fieldItemChoices(field.referenceCategory, []).forEach((choice) => {
+        refChoices.push(choice);
+      });
+      if (isOutsideChoices && linked) refChoices.push({ value, label: linked.name });
+      if (isMissing) refChoices.push({ value, label: t("wbReferenceMissing") });
       return (
         <div>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <select
-              id={inputId}
-              className="wb-input"
-              style={{ flex: 1, minWidth: 0 }}
-              value={value}
-              disabled={readMode}
-              onChange={(e) => update(e.target.value)}
-            >
-              <option value="">{t('wbReferenceNone')}</option>
-              {choices.map((choice) => (
-                <option key={choice.id} value={choice.id}>
-                  {choice.label}
-                </option>
-              ))}
-              {isOutsideChoices && linked && <option value={value}>{linked.name}</option>}
-              {isMissing && <option value={value}>{t('wbReferenceMissing')}</option>}
-            </select>
+          <div className="wb-field-ref-row">
+            <div className="wb-field-ref-select">
+              <SearchSelect
+                id={inputId}
+                value={value}
+                options={refChoices}
+                onChange={update}
+                ariaLabel={fieldLabel(field)}
+                searchPlaceholder={t("wbFieldSearchPh")}
+                emptyText={t("wbFieldNoMatch")}
+                disabled={readMode}
+              />
+            </div>
             <button
               type="button"
               className="wb-mentioned-chapter-btn"
-              style={{ flexShrink: 0, opacity: linked ? 1 : 0.4, cursor: linked ? 'pointer' : 'default' }}
-              title={t('wbReferenceOpenTitle')}
+              style={{ flexShrink: 0, opacity: linked ? 1 : 0.4, cursor: linked ? "pointer" : "default" }}
+              title={t("wbReferenceOpenTitle")}
               disabled={!linked}
               onClick={(e) => openLinked(value, e.ctrlKey || e.metaKey)}
               onMouseDown={(e) => {
@@ -436,9 +457,107 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
             </button>
           </div>
           {isMissing && (
-            <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>
-              <Icon name="warning" size={12} /> {t('wbReferenceMissing')}
+            <div style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4 }}>
+              <Icon name="warning" size={12} /> {t("wbReferenceMissing")}
             </div>
+          )}
+        </div>
+      );
+    }
+
+    if (field.type === "date") {
+      const looksLikeDate = value.length === 10 && value.charAt(4) === "-" && value.charAt(7) === "-";
+      return (
+        <div>
+          <input
+            type="date"
+            id={inputId}
+            className="wb-input wb-field-date"
+            value={looksLikeDate ? value : ""}
+            readOnly={readMode}
+            onChange={(e) => update(e.target.value)}
+          />
+          {value !== "" && !looksLikeDate && (
+            <div className="wb-field-raw">{t("wbFieldRawValue").replace("{value}", value)}</div>
+          )}
+        </div>
+      );
+    }
+
+    if (field.type === "checkbox") {
+      const checked = value === "1";
+      return (
+        <label className="wb-field-check">
+          <input
+            type="checkbox"
+            id={inputId}
+            checked={checked}
+            disabled={readMode}
+            onChange={(e) => update(e.target.checked ? "1" : "")}
+          />
+          <span>{checked ? t("wbFieldYes") : t("wbFieldNo")}</span>
+        </label>
+      );
+    }
+
+    if (field.type === "references") {
+      const ids = value.split(",").map((part) => part.trim()).filter((part, index, all) => part !== "" && all.indexOf(part) === index);
+      const setIds = (next: string[]) => update(next.join(","));
+      const addChoices = fieldItemChoices(field.referenceCategory, ids);
+      return (
+        <div className="wb-field-refs" id={inputId + "_list"}>
+          {ids.length === 0 && <div className="wb-field-refs-empty">{t("wbFieldRefsNone")}</div>}
+          {ids.length > 0 && (
+            <div className="wb-field-refs-chips">
+              {ids.map((refId) => {
+                const linkedItem = controller.wbItem(refId);
+                return (
+                  <span key={refId} className="wb-field-ref-chip">
+                    <button
+                      type="button"
+                      className="wb-field-ref-open"
+                      title={t("wbReferenceOpenTitle")}
+                      disabled={!linkedItem}
+                      onClick={(e) => openLinked(refId, e.ctrlKey || e.metaKey)}
+                    >
+                      {linkedItem ? (
+                        <span className="wb-sheet-rel-icon">
+                          <WbIconContent icon={registry.iconFor(linkedItem)} image={linkedItem.iconImage} />
+                        </span>
+                      ) : (
+                        <Icon name="warning" size={12} />
+                      )}
+                      <span className="wb-field-ref-name">{linkedItem ? linkedItem.name : t("wbReferenceMissing")}</span>
+                    </button>
+                    {!readMode && (
+                      <button
+                        type="button"
+                        className="wb-tag-remove"
+                        title={t("wbFieldRefsRemove")}
+                        aria-label={t("wbFieldRefsRemove")}
+                        onClick={() => setIds(ids.filter((other) => other !== refId))}
+                      >
+                        <Icon name="close" size={10} />
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          {!readMode && addChoices.length > 0 && (
+            <SearchSelect
+              id={inputId}
+              value=""
+              options={addChoices}
+              onChange={(next) => {
+                if (next) setIds(ids.concat([next]));
+              }}
+              ariaLabel={t("wbFieldRefsAdd")}
+              placeholder={t("wbFieldRefsAdd")}
+              searchPlaceholder={t("wbFieldSearchPh")}
+              emptyText={t("wbFieldNoMatch")}
+            />
           )}
         </div>
       );

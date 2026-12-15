@@ -166,7 +166,7 @@ export function CustomWbTypeModal({
         if (f.type === 'select') {
           return { ...base, options: textToOptions(f.optionsText) };
         }
-        if (f.type === 'reference' && f.referenceCategory) {
+        if ((f.type === "reference" || f.type === "references") && f.referenceCategory) {
           return { ...base, referenceCategory: f.referenceCategory };
         }
         return base;
@@ -299,7 +299,10 @@ export function CustomWbTypeModal({
                     { value: 'textarea', label: t('customTypeFieldTypeTextarea') },
                     { value: 'number', label: t('customTypeFieldTypeNumber') },
                     { value: 'select', label: t('customTypeFieldTypeSelect') },
-                    { value: 'reference', label: t('customTypeFieldTypeReference') }
+                    { value: "reference", label: t("customTypeFieldTypeReference") },
+                    { value: "references", label: t("customTypeFieldTypeReferences") },
+                    { value: "date", label: t("customTypeFieldTypeDate") },
+                    { value: "checkbox", label: t("customTypeFieldTypeCheckbox") }
                   ]}
                   onChange={(value) => updateField(field.id, { type: value as WbFieldType })}
                 />
@@ -332,7 +335,7 @@ export function CustomWbTypeModal({
                 </div>
               )}
 
-              {field.type === 'reference' && (
+              {(field.type === "reference" || field.type === "references") && (
                 <div style={subSettingStyle}>
                   <label style={subLabelStyle}>{t('customTypeReferenceLabel')}</label>
                   <Select

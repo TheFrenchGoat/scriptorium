@@ -407,6 +407,12 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
     if (field.type === 'reference') {
       return world[raw]?.name ?? '';
     }
+    if (field.type === "references") {
+      return raw.split(",").map((id) => world[id.trim()]?.name ?? "").filter((name) => name !== "").join(", ");
+    }
+    if (field.type === "checkbox") {
+      return raw === "1" ? t("wbFieldYes") : "";
+    }
     return plainText(raw);
   }
 

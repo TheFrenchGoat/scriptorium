@@ -49,7 +49,10 @@ export type WbFieldType =
   | 'textarea'
   | 'number'
   | 'select'
-  | 'reference';
+  | "reference"
+  | "date"
+  | "checkbox"
+  | "references";
 
 export interface WbField {
   key: string;
