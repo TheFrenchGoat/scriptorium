@@ -136,6 +136,7 @@ export function WbSidePanel({
 
   const [query, setQuery] = useState('');
   const [filterType, setFilterType] = useState<string>(FILTER_ALL);
+  const [filterTag, setFilterTag] = useState<string>(FILTER_ALL);
 
   // Glisser-déposer : fiche déplacée et fiche survolée.
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -225,10 +226,26 @@ export function WbSidePanel({
       ? filterType
       : FILTER_ALL;
 
+  // Lot I2 : etiquettes de toutes les fiches, sans doublon, dans l ordre alphabetique.
+  function tagsOf(item: WbItem): string[] {
+    return Array.isArray(item.tags) ? item.tags.filter((tag) => tag.trim() !== "") : [];
+  }
+
+  const allTags: string[] = [];
+  for (const id of orderedIds) {
+    const item = world[id];
+    if (!item) continue;
+    for (const tag of tagsOf(item)) {
+      if (!allTags.includes(tag)) allTags.push(tag);
+    }
+  }
+  allTags.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }));
+  const activeTag = filterTag !== FILTER_ALL && allTags.includes(filterTag) ? filterTag : FILTER_ALL;
+
   const needle = normalizeForSearch(query.trim());
 
   /** L'ordre ne peut être changé que sur la liste complète. */
-  const canReorder = !needle && activeFilter === FILTER_ALL;
+  const canReorder = !needle && activeFilter === FILTER_ALL && activeTag === FILTER_ALL;
 
   /**
    * Alias qui correspond à la recherche, si le nom lui-même ne correspond pas.
@@ -258,7 +275,8 @@ export function WbSidePanel({
   const visibleIds = orderedIds.filter((id) => {
     const item = world[id];
     if (!item) return false;
-    return (activeFilter === FILTER_ALL || item.wbType === activeFilter) && matchesSearch(item);
+    const tagOk = activeTag === FILTER_ALL || tagsOf(item).includes(activeTag);
+    return (activeFilter === FILTER_ALL || item.wbType === activeFilter) && tagOk && matchesSearch(item);
   });
 
   function handleItemClick(
@@ -422,6 +440,18 @@ export function WbSidePanel({
               {visibleIds.length} / {allCount}
             </span>
           </div>
+          {allTags.length > 0 && (
+            <Select
+              block
+              ariaLabel={t("wbCardsTagLabel")}
+              value={activeTag}
+              onChange={(value) => setFilterTag(value)}
+              options={[
+                { value: FILTER_ALL, label: t("wbCardsTagAll") },
+                ...allTags.map((tag) => ({ value: tag, label: tag }))
+              ]}
+            />
+          )}
         </div>
 
         {visibleIds.length === 0 ? (
@@ -496,6 +526,19 @@ export function WbSidePanel({
                         <Icon name="pencil" size={14} />
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="wb-side-panel-row-btn wb-side-panel-duplicate"
+                      title={t("wbDuplicateTitle")}
+                      aria-label={t("wbDuplicateTitle")}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        const newId = controller.duplicateWbItem(id);
+                        if (newId) onSelectItem(newId);
+                      }}
+                    >
+                      <Icon name="copy" size={14} />
+                    </button>
                     <button
                       type="button"
                       className="wb-side-panel-row-btn"

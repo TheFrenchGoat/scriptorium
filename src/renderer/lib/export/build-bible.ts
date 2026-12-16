@@ -20,6 +20,7 @@ export interface BibleLabels {
   title: string;
   relations: string;
   timeline: string;
+  tags: string;
   /** Entre un libellé et sa valeur (« : » avec espace insécable en français). */
   separator: string;
 }
@@ -36,7 +37,7 @@ export interface ExportBibleCategory {
   count: number;
 }
 
-type BibleLabelKey = 'exportBibleTitle' | 'exportBibleRelationsTitle' | 'exportBibleTimelineTitle';
+type BibleLabelKey = 'exportBibleTitle' | 'exportBibleRelationsTitle' | 'exportBibleTimelineTitle' | 'exportBibleTagsTitle';
 
 export function createBibleSource(
   registry: WbRegistry,
@@ -49,6 +50,7 @@ export function createBibleSource(
       title: translate('exportBibleTitle'),
       relations: translate('exportBibleRelationsTitle'),
       timeline: translate('exportBibleTimelineTitle'),
+      tags: translate("exportBibleTagsTitle"),
       separator: language.toLowerCase().startsWith('fr') ? '\u00a0: ' : ': '
     }
   };
@@ -131,6 +133,12 @@ function itemBlocks(
       widthCm: PORTRAIT_MAX_WIDTH_CM,
       heightCm: PORTRAIT_MAX_HEIGHT_CM
     });
+  }
+
+  // Lot I2 : etiquettes de la fiche, sous son nom.
+  const tags = Array.isArray(item.tags) ? item.tags.filter((tag) => tag.trim() !== "") : [];
+  if (tags.length > 0) {
+    blocks.push(paragraph([{ text: labels.tags + labels.separator, bold: true }, { text: tags.join(", ") }]));
   }
 
   const content: Record<string, string> = item.content ?? {};

@@ -45,10 +45,12 @@ export type IconName =
   | 'relations'
   | 'timeline'
   | 'notes'
-  | 'refresh';
+  | 'refresh'
+  | 'copy';
 
 // Traces sur une grille de 24 x 24.
 const ICON_PATHS: Record<IconName, string> = {
+  copy: 'M9 9H19A1 1 0 0 1 20 10V20A1 1 0 0 1 19 21H9A1 1 0 0 1 8 20V10A1 1 0 0 1 9 9ZM5 15H4.5A1.5 1.5 0 0 1 3 13.5V4.5A1.5 1.5 0 0 1 4.5 3H13.5A1.5 1.5 0 0 1 15 4.5V5',
   undo: 'M9 14L4 9L9 4M4 9H14.5A5.5 5.5 0 0 1 14.5 20H11',
   redo: 'M15 14L20 9L15 4M20 9H9.5A5.5 5.5 0 0 0 9.5 20H13',
   minus: 'M5 12H19',

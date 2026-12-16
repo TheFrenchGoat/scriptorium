@@ -222,6 +222,8 @@ export interface EditorController {
 
   /** Crée une fiche et renvoie son identifiant (null si le nom est vide ou déjà pris). */
   createWbItem(name: string, type: WbType): string | null;
+  /** Lot I2 : copie d une fiche (sans les alias), placee apres l originale ; renvoie son identifiant, ou null. */
+  duplicateWbItem(itemId: string): string | null;
   deleteItem(key: string, type: ItemType): Promise<void>;
   renameItem(key: string, newName: string, type: ItemType): Promise<boolean>;
   reorderSidebar(type: ItemType, newOrder: string[]): void;

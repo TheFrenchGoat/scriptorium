@@ -86,6 +86,7 @@ export type ItemActions = Pick<
   | 'deleteScene'
   | 'reorderScenes'
   | 'createWbItem'
+  | 'duplicateWbItem'
   | 'deleteItem'
   | 'renameItem'
   | 'reorderSidebar'
@@ -637,6 +638,59 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
       ctrl.openItem(item.id, 'world');
 
       return item.id;
+    },
+
+    // Lot I2 : copie d une fiche, placee juste apres l originale. Les alias ne
+    // sont pas copies : ils designeraient deux fiches dans le texte. Ctrl+Z l annule.
+    duplicateWbItem(itemId) {
+      const source = s.projectData.world[itemId];
+
+      if (!source) {
+        return null;
+      }
+
+      const base = t("wbCopyName", { name: source.name });
+      let copyName = base;
+      let index = 2;
+
+      while (findWbItemByName(s.projectData.world, copyName)) {
+        copyName = base + " " + index;
+        index += 1;
+      }
+
+      const copy = createWbItemRecord(copyName, source.wbType, undefined);
+      copy.content = { ...source.content };
+      copy.tags = Array.isArray(source.tags) ? source.tags.slice() : [];
+      copy.folderId = source.folderId;
+      if (source.icon) copy.icon = source.icon;
+      if (source.iconImage) copy.iconImage = source.iconImage;
+      if (source.image) copy.image = source.image;
+      if (source.color) copy.color = source.color;
+
+      const wbBefore = takeWbSnapshot();
+      const nextWorld: ProjectData["world"] = {};
+
+      Object.keys(s.projectData.world).forEach((key) => {
+        nextWorld[key] = s.projectData.world[key];
+        if (key === itemId) {
+          nextWorld[copy.id] = copy;
+        }
+      });
+
+      s.projectData.world = nextWorld;
+
+      recordWbChange("wbHistItemCreate", wbBefore);
+
+      mentionIndex.refreshItem(copy.id);
+      registry.bumpVersion();
+
+      s.hasUnsavedChangesSinceLastBackup = true;
+      setSaveStatus("pending");
+
+      void saveAll();
+      bump();
+
+      return copy.id;
     },
 
     async deleteItem(key, type) {
