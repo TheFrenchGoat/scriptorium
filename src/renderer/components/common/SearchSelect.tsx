@@ -80,6 +80,8 @@ export function SearchSelect({
   const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
   const [panelStyle, setPanelStyle] = useState<CSSProperties | null>(null);
+  // Lot W6 : la liste suit le bouton quand la page defile.
+  const [layoutTick, setLayoutTick] = useState(0);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -134,7 +136,7 @@ export function SearchSelect({
     return () => {
       window.removeEventListener("resize", place);
     };
-  }, [open, options.length]);
+  }, [open, options.length, layoutTick]);
 
   // La case de recherche recoit le focus des que la liste est affichee.
   useEffect(() => {
@@ -154,8 +156,15 @@ export function SearchSelect({
     const onScroll = (event: Event): void => {
       const target = event.target;
       if (target instanceof Node && panelRef.current?.contains(target)) return;
-      setOpen(false);
-      setQuery("");
+      // Lot W6 : la liste suit le bouton ; elle ne se ferme que s il sort de l ecran.
+      const button = buttonRef.current;
+      const rect = button ? button.getBoundingClientRect() : null;
+      if (!rect || rect.bottom < 0 || rect.top > window.innerHeight) {
+        setOpen(false);
+        setQuery("");
+        return;
+      }
+      setLayoutTick((tick) => tick + 1);
     };
     document.addEventListener("mousedown", onMouseDown);
     window.addEventListener("scroll", onScroll, true);

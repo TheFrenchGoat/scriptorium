@@ -26,6 +26,8 @@
 import { WbIconContent } from '../common/WbItemIcon';
 import { Select } from '../common/Select';
 import { Icon } from '../common/Icon';
+import { SearchSelect, type SearchSelectOption } from "../common/SearchSelect";
+import { getSceneDisplayTitle } from "../../lib/screenplay";
 import {
   useEffect,
   useRef,
@@ -157,7 +159,8 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
   const [, setVersion] = useState(0);
   const [filterId, setFilterId] = useState('');
   const [draft, setDraft] = useState<EventDraft | null>(null);
-  const [itemSearch, setItemSearch] = useState('');
+  // Lot W6 : recherche dans les chapitres ou scenes (videe a chaque ouverture).
+  const [chapterSearch, setItemSearch] = useState("");
   const [pendingDelete, setPendingDelete] = useState<WbTimelineEvent | null>(null);
 
   // Glisser-déposer
@@ -181,8 +184,15 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
   const categories: Record<string, WbCategoryDef> = data.wbCategories ?? {};
   const rawEvents: WbTimelineEvent[] = data.wbTimeline ?? [];
   const events = sortEvents(rawEvents);
-  const chapterList: string[] = Object.keys(data.chapters ?? {});
-  const chapterSet = new Set(chapterList);
+  // Lot W6 : chapitres du roman, ou scenes du scenario (reliees par leur identifiant).
+  const screenplay = controller.isScreenplayProject() ? data.screenplay : undefined;
+  const chapterChoices: { key: string; label: string }[] = screenplay
+    ? screenplay.scenes.map((scene, index) => ({
+        key: scene.id,
+        label: getSceneDisplayTitle(scene, index, screenplay.settings.conventionLanguage)
+      }))
+    : Object.keys(data.chapters ?? {}).map((name) => ({ key: name, label: name }));
+  const chapterLabels = new Map<string, string>(chapterChoices.map((choice) => [choice.key, choice.label] as const));
 
   function itemName(item: WbItem): string {
     return item.name.trim() || pickText(WB_UNTITLED_NAME, lang);
@@ -639,14 +649,30 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
     setDraft((previous) => (previous ? { ...previous, ...patch } : previous));
   }
 
-  const search = foldText(itemSearch.trim());
-  const pickerItems = draft
+  // Lot W6 : fiches proposees dans le menu d ajout (icone, regroupees par type).
+  const addItemChoices: SearchSelectOption[] = draft
     ? Object.values(world)
-        .filter((item) => !draft.itemIds.includes(item.id))
-        .filter((item) => !search || foldText(itemName(item)).includes(search))
-        .sort(byName)
+        .filter((item) => Boolean(item) && !draft.itemIds.includes(item.id))
+        .map((item) => {
+          const choice: SearchSelectOption = {
+            value: item.id,
+            label: itemName(item),
+            icon: itemIcon(item),
+            group: controller.registry.labelFor(item.wbType)
+          };
+          if (item.iconImage) choice.image = item.iconImage;
+          return choice;
+        })
+        .sort((a, b) => {
+          const byGroup = (a.group || "").localeCompare(b.group || "", lang, { sensitivity: "base" });
+          return byGroup !== 0 ? byGroup : a.label.localeCompare(b.label, lang, { sensitivity: "base" });
+        })
         .slice(0, PICKER_LIMIT)
     : [];
+  const chapterNeedle = foldText(chapterSearch.trim());
+  const shownChapters = chapterNeedle
+    ? chapterChoices.filter((choice) => foldText(choice.label).includes(chapterNeedle))
+    : chapterChoices;
   const draftItems = draft
     ? draft.itemIds.map((id) => world[id]).filter((item): item is WbItem => Boolean(item))
     : [];
@@ -705,7 +731,9 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
               const items = event.itemIds
                 .map((id) => world[id])
                 .filter((item): item is WbItem => Boolean(item));
-              const chapters = event.chapterNames.filter((name) => chapterSet.has(name));
+              const chapters = event.chapterNames
+                .map((name) => chapterLabels.get(name))
+                .filter((label): label is string => Boolean(label));
 
               let className = 'wb-tl-event';
               if (event.id === dragId) className += ' is-dragging';
@@ -872,50 +900,80 @@ export function WbTimelineView({ controller }: WbTimelineViewProps) {
             </div>
 
             <div className="wb-tl-field">
-              <span>{t('wbTlFieldItems')}</span>
-              {draftItems.length > 0 && (
-                <div className="wb-tl-chips">
-                  {draftItems.map((item) => renderChip(item, () => toggleDraftItem(item.id)))}
-                </div>
-              )}
-              <input
-                type="text"
-                placeholder={t('wbTlFieldItemsSearch')}
-                value={itemSearch}
-                onChange={(event) => setItemSearch(event.target.value)}
-              />
-              {pickerItems.length > 0 && (
-                <div className="wb-tl-picker-list">
-                  {pickerItems.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="wb-tl-picker-item"
-                      style={{ '--wb-tl-chip-color': itemColor(item) } as CSSProperties}
-                      onClick={() => toggleDraftItem(item.id)}
-                    >
-                      <span className="wb-tl-chip-icon"><WbIconContent icon={itemIcon(item)} image={item.iconImage} /></span>
-                      <span>{itemName(item)}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="wb-tl-field-head">
+                <span>{t("wbTlFieldItems")}</span>
+                {draftItems.length > 0 && <span className="wb-tl-field-count">{draftItems.length}</span>}
+              </div>
+              <div className="wb-tl-box">
+                {draftItems.length > 0 ? (
+                  <div className="wb-tl-chips">
+                    {draftItems.map((item) => renderChip(item, () => toggleDraftItem(item.id)))}
+                  </div>
+                ) : (
+                  <div className="wb-tl-box-empty">{t("wbTlItemsNone")}</div>
+                )}
+                {addItemChoices.length > 0 && (
+                  <div className="wb-tl-add-item">
+                    <SearchSelect
+                      value=""
+                      options={addItemChoices}
+                      onChange={(id) => {
+                        if (id) toggleDraftItem(id);
+                      }}
+                      ariaLabel={t("wbTlItemsAdd")}
+                      placeholder={t("wbTlItemsAdd")}
+                      searchPlaceholder={t("wbTlFieldItemsSearch")}
+                      emptyText={t("wbTlNoItemMatch")}
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
-            {chapterList.length > 0 && (
+            {chapterChoices.length > 0 && (
               <div className="wb-tl-field">
-                <span>{t('wbTlFieldChapters')}</span>
-                <div className="wb-tl-checks">
-                  {chapterList.map((name) => (
-                    <label key={name} className="wb-tl-check">
-                      <input
-                        type="checkbox"
-                        checked={draft.chapterNames.includes(name)}
-                        onChange={() => toggleDraftChapter(name)}
-                      />
-                      <span>{name}</span>
-                    </label>
-                  ))}
+                <div className="wb-tl-field-head">
+                  <span>{t(screenplay ? "wbTlFieldScenes" : "wbTlFieldChapters")}</span>
+                  <span className="wb-tl-field-tools">
+                    <button type="button" className="wb-tl-link-btn" onClick={() => updateDraft({ chapterNames: chapterChoices.map((choice) => choice.key) })}>
+                      {t("wbTlAll")}
+                    </button>
+                    <button type="button" className="wb-tl-link-btn" onClick={() => updateDraft({ chapterNames: [] })}>
+                      {t("wbTlNone")}
+                    </button>
+                  </span>
+                </div>
+                <div className="wb-tl-box">
+                  {chapterChoices.length > 8 && (
+                    <input
+                      type="text"
+                      className="wb-tl-pill-search"
+                      placeholder={t("wbTlChaptersSearch")}
+                      value={chapterSearch}
+                      onChange={(event) => setItemSearch(event.target.value)}
+                    />
+                  )}
+                  {shownChapters.length === 0 ? (
+                    <div className="wb-tl-box-empty">{t("wbTlChaptersEmpty")}</div>
+                  ) : (
+                    <div className="wb-tl-pills" role="group">
+                      {shownChapters.map((choice) => {
+                        const on = draft.chapterNames.includes(choice.key);
+                        return (
+                          <button
+                            key={choice.key}
+                            type="button"
+                            className={"wb-tl-pill" + (on ? " is-on" : "")}
+                            aria-pressed={on}
+                            onClick={() => toggleDraftChapter(choice.key)}
+                          >
+                            {on && <Icon name="check" size={12} />}
+                            <span>{choice.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

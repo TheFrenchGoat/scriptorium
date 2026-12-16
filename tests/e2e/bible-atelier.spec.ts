@@ -143,8 +143,12 @@ test("Bible : atelier, relation et evenement de frise, annuler et retablir", asy
     await expect(tlModal).toBeVisible({ timeout: 10000 });
     await tlModal.locator(".wb-tl-form input[type=text]").first().fill("Bataille");
     await tlModal.getByPlaceholder("An 342").fill("An 342");
-    await tlModal.getByPlaceholder("Rechercher une fiche").fill("Alice");
-    await tlModal.locator(".wb-tl-picker-item").filter({ hasText: "Alice" }).first().click();
+    await tlModal.locator(".wb-tl-add-item .ui-select-btn").click();
+    const tlSearch = page.locator(".ui-ss-panel .ui-ss-input");
+    await expect(tlSearch).toBeVisible({ timeout: 10000 });
+    await tlSearch.fill("Alice");
+    await page.locator(".ui-ss-panel .ui-select-option").filter({ hasText: "Alice" }).first().click();
+    await expect(tlModal.locator(".wb-tl-chip").filter({ hasText: "Alice" })).toHaveCount(1);
     await tlModal.locator(".wb-tl-btn-primary").click();
     await expect(tlModal).toBeHidden({ timeout: 10000 });
     await expect(page.locator("#wb-ws-pane-timeline .wb-tl-event")).toHaveCount(1, { timeout: 10000 });

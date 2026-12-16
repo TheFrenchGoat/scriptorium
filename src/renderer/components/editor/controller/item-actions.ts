@@ -359,6 +359,14 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
         dropPendingHistory(from);
         history.rename(from, to);
         mentionIndex.renameChapter(from, to);
+        // Lot W6 : la frise suit le chapitre renomme (annuler et retablir).
+        if (Array.isArray(s.projectData.wbTimeline)) {
+          s.projectData.wbTimeline = s.projectData.wbTimeline.map((event) =>
+            event.chapterNames.includes(from)
+              ? { ...event, chapterNames: event.chapterNames.map((name) => (name === from ? to : name)) }
+              : event
+          );
+        }
         if (s.projectData.typography) {
           s.projectData.typography = renameTypoIgnoredChapter(s.projectData.typography, from, to);
         }
@@ -909,6 +917,14 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
           delete s.projectData.chapterComments[key];
         }
         mentionIndex.renameChapter(key, trimmed);
+        // Lot W6 : la frise suit le chapitre renomme.
+        if (Array.isArray(s.projectData.wbTimeline)) {
+          s.projectData.wbTimeline = s.projectData.wbTimeline.map((event) =>
+            event.chapterNames.includes(key)
+              ? { ...event, chapterNames: event.chapterNames.map((name) => (name === key ? trimmed : name)) }
+              : event
+          );
+        }
         if (s.projectData.typography) {
           s.projectData.typography = renameTypoIgnoredChapter(s.projectData.typography, key, trimmed);
         }

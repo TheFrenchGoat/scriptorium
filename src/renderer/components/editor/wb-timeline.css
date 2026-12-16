@@ -519,3 +519,28 @@ button.wb-tl-chip:hover {
 .wb-tl-check span {
   overflow-wrap: anywhere;
 }
+/* Lot W6 : fenetre d evenement redessinee */
+.wb-tl-form { gap: 16px; }
+.modal-content .wb-tl-form input, .modal-content .wb-tl-form textarea { margin-bottom: 0; }
+.wb-tl-field input[type='text'], .wb-tl-field textarea { padding: 8px 10px; }
+.wb-tl-row .wb-tl-field-small { flex: 0 0 170px; }
+.wb-tl-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wb-tl-field-head > span:first-child { color: var(--text-muted); font-size: 0.9em; font-weight: 600; }
+.wb-tl-field-count { min-width: 20px; padding: 0 7px; border-radius: 999px; background: var(--bg-hover); color: var(--text-muted); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+.wb-tl-field-tools { display: flex; gap: 4px; }
+.wb-tl-link-btn { padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-muted); font: inherit; font-size: 0.8em; cursor: pointer; }
+.wb-tl-link-btn:hover { border-color: var(--accent); color: var(--accent); }
+.wb-tl-box { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-input); }
+.wb-tl-box-empty { color: var(--text-muted); font-size: 0.85em; }
+.wb-tl-box .wb-tl-chip { padding: 3px 6px 3px 8px; font-size: 0.9em; }
+.wb-tl-add-item { max-width: 320px; }
+.wb-tl-pills { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow: auto; }
+.wb-tl-pill { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-panel); color: var(--text-muted); font: inherit; font-size: 0.85em; cursor: pointer; transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease; }
+.wb-tl-pill:hover { border-color: var(--accent); color: var(--text-main); }
+.wb-tl-pill.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text-main); font-weight: 600; }
+.wb-tl-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-tl-pill:focus-visible, .wb-tl-link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wb-tl-field input.wb-tl-pill-search { padding: 6px 10px; font-size: 0.9em; }
+.wb-tl-swatch { width: 24px; height: 24px; transition: transform 0.1s ease; }
+.wb-tl-swatch:hover { transform: scale(1.12); }
+

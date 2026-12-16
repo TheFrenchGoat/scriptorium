@@ -2250,3 +2250,11 @@ button.typo-restore-btn:disabled,
 .wb-field-ref-open:hover:not(:disabled) { color: var(--accent); }
 .wb-field-ref-open:disabled { color: var(--text-muted); cursor: default; }
 .wb-field-ref-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Lot W6 : section Frise de la fiche */
+.wb-sheet-tl-list { list-style: none; margin: 0 0 10px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.wb-sheet-tl-row { display: grid; grid-template-columns: minmax(90px, 30%) minmax(0, 1fr); align-items: center; gap: 10px; padding: 7px 12px; border-top: 1px solid var(--border); border-left: 4px solid var(--accent); }
+.wb-sheet-tl-row:first-child { border-top: none; }
+.wb-sheet-tl-date { color: var(--text-muted); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-sheet-tl-title { color: var(--text-main); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-container-compact .wb-sheet-tl-row { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 6px 8px; }
+

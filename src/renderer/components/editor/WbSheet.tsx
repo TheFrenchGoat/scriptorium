@@ -31,6 +31,7 @@ import { SearchSelect, type SearchSelectOption } from "../common/SearchSelect";
 import { WbIconContent } from "../common/WbItemIcon";
 import { pickText, WB_RELATION_KIND_LABELS } from "../../lib/wb-config";
 import { openWbPanel } from './WbSidePanel';
+import { toggleWbWorkspace } from "../../lib/wb-workspace";
 import type { EditorController } from './useEditorController';
 
 export interface WbSheetProps {
@@ -238,6 +239,12 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
       };
     })
     .filter((entry) => Boolean(entry.other));
+  // Lot W6 : evenements de la frise ou figure la fiche, du plus ancien au plus recent.
+  const sheetEvents = (controller.data().wbTimeline ?? [])
+    .map((event, index) => ({ event, index }))
+    .filter((entry) => Array.isArray(entry.event.itemIds) && entry.event.itemIds.includes(itemId))
+    .sort((a, b) => a.event.sortKey - b.event.sortKey || a.index - b.index)
+    .map((entry) => entry.event);
   // Lot I5 : fiches proposees (icone, regroupees par type) et types de relation (par genre).
   const relationTargets: SearchSelectOption[] = Object.entries(controller.data().world)
     .filter(([id, item]) => id !== itemId && Boolean(item))
@@ -822,6 +829,30 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
             </div>
           )}
           {relError !== "" && <div className="wb-sheet-rel-error">{relError}</div>}
+        </div>
+      </div>
+
+      <div id={"wbTimelineSection" + idSuffix} className="wb-sheet-section">
+        <div className="wb-form-group">
+          <div className="wb-sheet-section-head">
+            <label className="wb-label">{t("wbSheetTlLabel")}</label>
+            {sheetEvents.length > 0 && <span className="wb-sheet-section-count">{sheetEvents.length}</span>}
+          </div>
+          {sheetEvents.length === 0 ? (
+            <div className="wb-sheet-rel-empty">{t("wbSheetTlNone")}</div>
+          ) : (
+            <ul className="wb-sheet-tl-list">
+              {sheetEvents.map((event) => (
+                <li key={event.id} className="wb-sheet-tl-row" style={{ borderLeftColor: event.color || "var(--accent)" }}>
+                  <span className="wb-sheet-tl-date">{event.dateLabel || t("wbTlNoDate")}</span>
+                  <span className="wb-sheet-tl-title">{event.title || t("wbTlUntitled")}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" className="wb-sheet-rel-open wb-sheet-tl-open" onClick={() => toggleWbWorkspace("timeline")}>
+            <Icon name="timeline" size={14} /> {t("wbSheetTlOpen")}
+          </button>
         </div>
       </div>
 
