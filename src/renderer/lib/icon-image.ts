@@ -56,3 +56,38 @@ export async function fileToIconImage(file: File): Promise<string> {
 
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.85);
 }
+
+// Lot I4 : portrait d une fiche, reduit a 512 px au plus (proportions gardees).
+const PORTRAIT_MAX_SIZE = 512;
+
+export async function fileToPortraitImage(file: File): Promise<string> {
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error("fichier trop lourd");
+  }
+
+  const img = await loadImage(await readAsDataUrl(file));
+  const width = img.naturalWidth;
+  const height = img.naturalHeight;
+
+  if (!width || !height) {
+    throw new Error("image vide");
+  }
+
+  const scale = Math.min(1, PORTRAIT_MAX_SIZE / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+
+  const ctx = canvas.getContext("2d");
+
+  if (!ctx) {
+    throw new Error("canvas indisponible");
+  }
+
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+  const webp = canvas.toDataURL("image/webp", 0.85);
+
+  return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.85);
+}

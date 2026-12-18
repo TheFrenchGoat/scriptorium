@@ -230,6 +230,8 @@ export interface EditorController {
   updateWbField(itemId: string, fieldKey: string, value: string): void;
   setWbIcon(itemId: string, icon: string): void;
   setWbIconImage(itemId: string, image: string | undefined): void;
+  /** Portrait de la fiche (lot I4) ; undefined le retire. */
+  setWbImage(itemId: string, image: string | undefined): void;
   setWbColor(itemId: string, color: string): void;
   setWbAliases(itemId: string, aliases: string[]): boolean;
   setWbTags(itemId: string, tags: string[]): void;

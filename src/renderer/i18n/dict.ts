@@ -330,6 +330,16 @@ export const fr = {
   wbReadModeTitle:
     'Basculer en mode lecture (fige la fiche contre les modifications accidentelles)',
   wbReadModeLabel: 'Mode lecture',
+  wbSheetFold: "Replier la section",
+  wbSheetUnfold: "D" + String.fromCharCode(233) + "plier la section",
+  wbSheetFieldsLabel: "Champs",
+  wbPortraitLabel: "Portrait",
+  wbPortraitNone: "Aucun portrait pour le moment.",
+  wbPortraitChoose: "Choisir un portrait" + String.fromCharCode(8230),
+  wbPortraitChange: "Changer le portrait" + String.fromCharCode(8230),
+  wbPortraitRemove: "Retirer le portrait",
+  wbPortraitError: "Image illisible : choisissez un fichier PNG, JPEG, WebP ou GIF.",
+  wbHistItemPortrait: "portrait modifi" + String.fromCharCode(233),
 
   wbAliasesLabel: 'Alias',
   wbAliasesPlaceholder:
@@ -1688,6 +1698,16 @@ export const en: Record<TranslationKey, string> = {
   wbReadModeTitle:
     'Switch to read mode (locks the sheet against accidental edits)',
   wbReadModeLabel: 'Read mode',
+  wbSheetFold: "Collapse section",
+  wbSheetUnfold: "Expand section",
+  wbSheetFieldsLabel: "Fields",
+  wbPortraitLabel: "Portrait",
+  wbPortraitNone: "No portrait yet.",
+  wbPortraitChoose: "Choose a portrait" + String.fromCharCode(8230),
+  wbPortraitChange: "Change portrait" + String.fromCharCode(8230),
+  wbPortraitRemove: "Remove portrait",
+  wbPortraitError: "Unreadable image: choose a PNG, JPEG, WebP or GIF file.",
+  wbHistItemPortrait: "portrait changed",
 
   wbAliasesLabel: 'Aliases',
   wbAliasesPlaceholder:

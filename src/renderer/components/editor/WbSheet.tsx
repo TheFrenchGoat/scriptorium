@@ -30,6 +30,7 @@ import { Icon } from '../common/Icon';
 import { SearchSelect, type SearchSelectOption } from "../common/SearchSelect";
 import { WbIconContent } from "../common/WbItemIcon";
 import { pickText, WB_RELATION_KIND_LABELS } from "../../lib/wb-config";
+import { fileToPortraitImage } from "../../lib/icon-image";
 import { openWbPanel } from './WbSidePanel';
 import { toggleWbWorkspace } from "../../lib/wb-workspace";
 import type { EditorController } from './useEditorController';
@@ -90,6 +91,26 @@ interface ReferenceChoice {
   label: string;
 }
 
+// Lot I3 : sections repliees de la fiche, memorisees (liste de noms).
+const FOLDED_KEY = "scriptorium.wbSheet.folded";
+
+function readFoldedSections(): string[] {
+  try {
+    const raw = window.localStorage.getItem(FOLDED_KEY) || "";
+    return raw.split(",").filter((part) => part !== "");
+  } catch {
+    return [];
+  }
+}
+
+function writeFoldedSections(list: string[]): void {
+  try {
+    window.localStorage.setItem(FOLDED_KEY, list.join(","));
+  } catch {
+    // Stockage indisponible : les sections seront ouvertes au prochain lancement.
+  }
+}
+
 export function WbSheet({ controller, name, compact = false }: WbSheetProps): React.ReactElement | null {
   const { t } = useI18n();
   const itemId = name;
@@ -103,6 +124,9 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
   const [relTargetDraft, setRelTargetDraft] = useState('');
   const [relError, setRelError] = useState('');
   const [relAddOpen, setRelAddOpen] = useState(false);
+  const [folded, setFolded] = useState<string[]>(readFoldedSections);
+  const [portraitError, setPortraitError] = useState("");
+  const portraitInputRef = useRef<HTMLInputElement | null>(null);
 
   // Le mode lecture est propre à chaque fiche : on le lit directement sur
   // elle, que la fiche soit affichée dans un onglet ou dans le panneau.
@@ -141,11 +165,36 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
 
   if (!data) return null;
 
+  // Lot I3 : replier ou deplier une section ; bouton place devant son titre.
+  const isFolded = (key: string): boolean => folded.includes(key);
+  const toggleFold = (key: string) => {
+    const next = folded.includes(key) ? folded.filter((entry) => entry !== key) : folded.concat([key]);
+    setFolded(next);
+    writeFoldedSections(next);
+  };
+  const foldClass = (key: string, flat: boolean): string =>
+    "wb-sheet-foldable" + (flat ? " wb-sheet-foldable-flat" : "") + (isFolded(key) ? " is-folded" : "");
+  const foldButton = (key: string): React.ReactElement => (
+    <button
+      type="button"
+      className="wb-sheet-fold"
+      data-fold={key}
+      aria-expanded={!isFolded(key)}
+      title={isFolded(key) ? t("wbSheetUnfold") : t("wbSheetFold")}
+      aria-label={isFolded(key) ? t("wbSheetUnfold") : t("wbSheetFold")}
+      onClick={() => toggleFold(key)}
+    >
+      <Icon name={isFolded(key) ? "chevronRight" : "chevronDown"} size={14} />
+    </button>
+  );
+
   const registry = controller.registry;
   const template = registry.templateFor(data.wbType);
   const category = registry.categoryFor(data.wbType);
   const isCustomType = registry.isCustomType(data.wbType);
   const color = registry.colorFor(data);
+  // Lot I3 : nombre de champs remplis.
+  const filledFields = template.fields.filter((field) => (data.content[field.key] || "").trim() !== "").length;
   const chaptersWithMention = controller.chaptersContaining(itemId);
   const scenesWithMention = controller.scenesContaining(itemId);
 
@@ -632,11 +681,62 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         </button>
       </div>
 
-      <div id={`wbAliasesSection${idSuffix}`}>
+      <div id={"wbPortraitSection" + idSuffix} className={foldClass("portrait", false)}>
         <div className="wb-form-group">
-          <label className="wb-label" htmlFor={`wbAliasesInput${idSuffix}`}>
-            {t('wbAliasesLabel')}
-          </label>
+          <div className="wb-sheet-section-head">
+            {foldButton("portrait")}
+            <span className="wb-label">{t("wbPortraitLabel")}</span>
+          </div>
+          <div className="wb-portrait">
+            {data.image ? (
+              <img className="wb-portrait-img" src={data.image} alt="" draggable={false} />
+            ) : (
+              <div className="wb-portrait-empty">{t("wbPortraitNone")}</div>
+            )}
+            {!readMode && (
+              <div className="wb-portrait-actions">
+                <input
+                  ref={portraitInputRef}
+                  type="file"
+                  id={"wbPortraitInput" + idSuffix}
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const file = e.target.files ? e.target.files[0] : undefined;
+                    e.target.value = "";
+                    if (!file) return;
+                    setPortraitError("");
+                    void fileToPortraitImage(file)
+                      .then((image) => controller.setWbImage(itemId, image))
+                      .catch((error: unknown) => {
+                        console.error("[portrait]", error);
+                        setPortraitError(t("wbPortraitError"));
+                      });
+                  }}
+                />
+                <button type="button" className="wb-sheet-rel-open" onClick={() => portraitInputRef.current?.click()}>
+                  <Icon name="importFile" size={14} /> {data.image ? t("wbPortraitChange") : t("wbPortraitChoose")}
+                </button>
+                {data.image && (
+                  <button type="button" className="wb-sheet-rel-open wb-portrait-remove" onClick={() => controller.setWbImage(itemId, undefined)}>
+                    <Icon name="trash" size={14} /> {t("wbPortraitRemove")}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          {portraitError !== "" && <div className="wb-sheet-rel-error">{portraitError}</div>}
+        </div>
+      </div>
+
+      <div id={"wbAliasesSection" + idSuffix} className={foldClass("aliases", false)}>
+        <div className="wb-form-group">
+          <div className="wb-sheet-section-head">
+            {foldButton("aliases")}
+            <label className="wb-label" htmlFor={"wbAliasesInput" + idSuffix}>
+              {t("wbAliasesLabel")}
+            </label>
+          </div>
           <input
             type="text"
             id={`wbAliasesInput${idSuffix}`}
@@ -659,11 +759,14 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         </div>
       </div>
 
-      <div id={'wbTagsSection' + idSuffix}>
+      <div id={"wbTagsSection" + idSuffix} className={foldClass("tags", false)}>
         <div className="wb-form-group">
-          <label className="wb-label" htmlFor={'wbTagsInput' + idSuffix}>
-            {t('wbTagsLabel')}
-          </label>
+          <div className="wb-sheet-section-head">
+            {foldButton("tags")}
+            <label className="wb-label" htmlFor={"wbTagsInput" + idSuffix}>
+              {t("wbTagsLabel")}
+            </label>
+          </div>
           <div className="wb-tags">
             {currentTags.map((tag, index) => (
               <span key={tag} className="wb-tag-chip">
@@ -705,7 +808,19 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         </div>
       </div>
 
-      <div id={`wbFormFields${idSuffix}`}>
+      <div id={"wbFormFields" + idSuffix} className={foldClass("fields", true)}>
+        {template.fields.length > 0 && (
+          <div className="wb-sheet-section-head wb-sheet-fields-head">
+            {foldButton("fields")}
+            <span className="wb-label">{t("wbSheetFieldsLabel")}</span>
+            <span
+              className={"wb-sheet-section-count" + (filledFields === template.fields.length ? " is-complete" : "")}
+              title={t("wbCardsFilledTitle")}
+            >
+              {String(filledFields) + "/" + String(template.fields.length)}
+            </span>
+          </div>
+        )}
         {template.fields.map((field) => {
           const inputId = `wbField_${field.key}${idSuffix}`;
           return (
@@ -719,9 +834,10 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         })}
       </div>
 
-      <div id={"wbRelationsSection" + idSuffix} className="wb-sheet-section">
+      <div id={"wbRelationsSection" + idSuffix} className={"wb-sheet-section " + foldClass("relations", false)}>
         <div className="wb-form-group">
           <div className="wb-sheet-section-head">
+            {foldButton("relations")}
             <label className="wb-label">{t("wbSheetRelLabel")}</label>
             {sheetRelations.length > 0 && <span className="wb-sheet-section-count">{sheetRelations.length}</span>}
           </div>
@@ -832,9 +948,10 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         </div>
       </div>
 
-      <div id={"wbTimelineSection" + idSuffix} className="wb-sheet-section">
+      <div id={"wbTimelineSection" + idSuffix} className={"wb-sheet-section " + foldClass("timeline", false)}>
         <div className="wb-form-group">
           <div className="wb-sheet-section-head">
+            {foldButton("timeline")}
             <label className="wb-label">{t("wbSheetTlLabel")}</label>
             {sheetEvents.length > 0 && <span className="wb-sheet-section-count">{sheetEvents.length}</span>}
           </div>
@@ -856,9 +973,12 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         </div>
       </div>
 
-      <div id={"wbMentionsSection" + idSuffix} className="wb-sheet-section">
+      <div id={"wbMentionsSection" + idSuffix} className={"wb-sheet-section " + foldClass("mentions", false)}>
         <div className="wb-form-group">
-          <label className="wb-label">{t("wbMentionedInLabel")}</label>
+          <div className="wb-sheet-section-head">
+            {foldButton("mentions")}
+            <label className="wb-label">{t("wbMentionedInLabel")}</label>
+          </div>
           {chaptersWithMention.length === 0 && scenesWithMention.length === 0 ? (
             <div className="wb-sheet-rel-empty">{t(controller.isScreenplayProject() ? "wbMentionedInNoneScenes" : "wbMentionedInNone")}</div>
           ) : (

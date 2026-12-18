@@ -56,6 +56,7 @@ export type WorldbuildingActions = Pick<
   | 'updateWbField'
   | 'setWbIcon'
   | 'setWbIconImage'
+  | 'setWbImage'
   | 'setWbColor'
   | 'setWbAliases'
   | 'setWbTags'
@@ -157,6 +158,29 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
       recordWbItemChange('wbHistItemIcon', itemId, wbBefore);
 
       setSaveStatus('pending');
+
+      void saveAll();
+      bump();
+    },
+
+    // Lot I4 : portrait de la fiche (cartes, survol, export).
+    setWbImage(itemId, image) {
+      const item = s.projectData.world[itemId];
+
+      if (!item) {
+        return;
+      }
+
+      const wbBefore = cloneWbData(item);
+
+      if (image) { item.image = image; } else { delete item.image; }
+      touchWbItem(item);
+
+      recordWbItemChange("wbHistItemPortrait", itemId, wbBefore);
+
+      s.hasUnsavedChangesSinceLastBackup = true;
+
+      setSaveStatus("pending");
 
       void saveAll();
       bump();

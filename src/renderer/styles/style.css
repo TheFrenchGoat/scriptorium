@@ -2258,3 +2258,22 @@ button.typo-restore-btn:disabled,
 .wb-sheet-tl-title { color: var(--text-main); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-container-compact .wb-sheet-tl-row { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 6px 8px; }
 
+/* Lot I3 : sections repliables et champs remplis */
+.wb-sheet-fold { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0 0 0 -4px; padding: 0; border: none; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer; flex-shrink: 0; }
+.wb-sheet-fold:hover { background: var(--bg-hover); color: var(--accent); }
+.wb-sheet-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wb-sheet-foldable.is-folded > .wb-form-group > :not(.wb-sheet-section-head) { display: none; }
+.wb-sheet-foldable-flat.is-folded > :not(.wb-sheet-section-head) { display: none; }
+.wb-sheet-foldable.is-folded > .wb-form-group { margin-bottom: 12px; }
+.wb-sheet-foldable.is-folded .wb-sheet-section-head { margin-bottom: 0; }
+.wb-sheet-fields-head { margin: 4px 0 12px; }
+.wb-sheet-section-count.is-complete { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+
+/* Lot I4 : portrait de la fiche */
+.wb-portrait { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.wb-portrait-img { display: block; max-width: 220px; max-height: 260px; border: 1px solid var(--border); border-radius: var(--radius); object-fit: cover; }
+.wb-portrait-empty { padding: 18px 16px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--text-muted); font-size: 13px; }
+.wb-portrait-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.wb-container-compact .wb-portrait-img { max-width: 100%; max-height: 200px; }
+.wb-container-compact .wb-sheet-fold { width: 20px; height: 20px; }
+
