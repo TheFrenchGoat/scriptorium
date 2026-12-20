@@ -9,6 +9,29 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: '1.6.0',
+    fr: [
+      'Fiches : nouvelle section Portrait, sections repliables et nombre de champs remplis.',
+      'Nouveaux champs : date, case à cocher et plusieurs fiches ; menus de choix aux couleurs du thème, avec recherche.',
+      'Étiquettes : ajoutez-les dans la fiche, puis filtrez et recherchez-les dans les cartes et le panneau.',
+      'Relations visibles et modifiables directement dans la fiche.',
+      'Mentionné dans : nombre de mentions par chapitre, première et dernière apparition, et clic vers le passage.',
+      'Frise : elle suit le renommage des chapitres, propose les scènes d’un scénario, et chaque fiche affiche ses événements. Fenêtre d’événement redessinée.',
+      'Graphe des relations : les positions sont enregistrées dans le projet (sauvegardes, autre PC).',
+      'Panneau des fiches : bouton Dupliquer ; icônes à la place des symboles ; étiquettes dans l’export de la bible.'
+    ],
+    en: [
+      'Sheets: new Portrait section, collapsible sections and number of filled fields.',
+      'New fields: date, checkbox and multiple sheets; theme-colored choice menus with search.',
+      'Tags: add them in the sheet, then filter and search them in the cards and the panel.',
+      'Relationships shown and editable directly in the sheet.',
+      'Mentioned in: number of mentions per chapter, first and last appearance, and a click to jump to the passage.',
+      'Timeline: follows renamed chapters, offers the scenes of a screenplay, and each sheet shows its events. Redesigned event window.',
+      'Relationship graph: positions are saved in the project (backups, other PC).',
+      'Sheets panel: Duplicate button; icons instead of symbols; tags in the world bible export.'
+    ]
+  },
+  {
     version: '1.5.5',
     fr: [
       'Typographie des scénarios : bouton Ignorer pour ne plus signaler un cas.',
