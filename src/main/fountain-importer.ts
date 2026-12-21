@@ -28,7 +28,17 @@ export async function importFountainProject(filePath: string): Promise<FountainI
     throw new Error(mainMessage('importFileTooLarge'));
   }
 
-  const parsed = parseFountain(decodeTextFile(await fs.promises.readFile(filePath)), () => randomUUID());
+  return importFountainBytes(await fs.promises.readFile(filePath), filePath);
+}
+
+// Importe un scenario Fountain deja lu en memoire (octets du fichier).
+// fileName sert seulement au nom de projet par defaut.
+export async function importFountainBytes(bytes: Uint8Array, fileName: string): Promise<FountainImportResult> {
+  if (bytes.length > MAX_FILE_BYTES) {
+    throw new Error(mainMessage('importFileTooLarge'));
+  }
+
+  const parsed = parseFountain(decodeTextFile(bytes), () => randomUUID());
 
   const titlePage = parsed.titlePage ?? {
     enabled: false,
@@ -43,7 +53,7 @@ export async function importFountainProject(filePath: string): Promise<FountainI
   const name = parsed.title.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX_LENGTH);
 
   return {
-    projectName: name || projectNameFromFilePath(filePath),
+    projectName: name || projectNameFromFilePath(fileName),
     projectData: {
       projectType: 'screenplay',
       chapters: {},

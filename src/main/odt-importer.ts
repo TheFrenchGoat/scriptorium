@@ -15,7 +15,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import AdmZip from 'adm-zip';
+import { readZipArchive, type ZipArchive } from '../shared/zip-read';
+import { decodeUtf8 } from '../shared/text-decode';
 import {
   getExplicitChapterTitle,
   normalizeVisibleText,
@@ -779,12 +780,9 @@ export async function importOdtProject(
 ): Promise<ImportedProject> {
   if (
     typeof filePath !== 'string' ||
-    path.extname(filePath).toLowerCase() !==
-      '.odt'
+    path.extname(filePath).toLowerCase() !== '.odt'
   ) {
-    throw new Error(
-      mainMessage('importOdtInvalid')
-    );
+    throw new Error(mainMessage('importOdtInvalid'));
   }
 
   let fileData: Buffer;
@@ -793,65 +791,52 @@ export async function importOdtProject(
     fileData = await fs.promises.readFile(filePath);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      throw new Error(
- mainMessage('importOdtNotFound')
-      );
+      throw new Error(mainMessage('importOdtNotFound'));
     }
-    throw new Error(
-      mainMessage('importOdtOpenFailed')
-    );
+    throw new Error(mainMessage('importOdtOpenFailed'));
   }
 
-  let archive: AdmZip;
+  return importOdtBytes(fileData, filePath);
+}
+
+// Importe un document ODT deja lu en memoire (octets du fichier), sans
+// Node.js : servira a l interface sous Tauri. fileName sert seulement au nom
+// de projet par defaut.
+export async function importOdtBytes(bytes: Uint8Array, fileName: string): Promise<ImportedProject> {
+  let archive: ZipArchive;
 
   try {
-    archive = new AdmZip(fileData);
+    archive = readZipArchive(bytes);
   } catch {
-    throw new Error(
-      mainMessage('importOdtOpenFailed')
-    );
+    throw new Error(mainMessage('importOdtOpenFailed'));
   }
 
-  const contentEntry =
-    archive.getEntry('content.xml');
-
-  if (!contentEntry) {
-    throw new Error(
-      mainMessage('importOdtMissingContent')
-    );
+  if (!archive.has('content.xml')) {
+    throw new Error(mainMessage('importOdtMissingContent'));
   }
 
-  const contentXml =
-    contentEntry.getData().toString('utf-8');
+  let contentXml: string;
+  let stylesXml: string;
 
-  const stylesEntry =
-    archive.getEntry('styles.xml');
+  // Fichier abime dans l archive : meme message qu une archive illisible.
+  try {
+    contentXml = decodeUtf8(await archive.read('content.xml'));
+    stylesXml = archive.has('styles.xml') ? decodeUtf8(await archive.read('styles.xml')) : '';
+  } catch {
+    throw new Error(mainMessage('importOdtOpenFailed'));
+  }
 
-  const stylesXml = stylesEntry
-    ? stylesEntry.getData().toString('utf-8')
-    : '';
-
-  const styles = parseStyles(
-    stylesXml,
-    contentXml
-  );
+  const styles = parseStyles(stylesXml, contentXml);
 
   markOdtSuperscripts(styles, stylesXml, contentXml);
 
-  const blocks = parseBlocks(
-    removeIgnoredOdtContent(contentXml),
-    styles
-  );
+  const blocks = parseBlocks(removeIgnoredOdtContent(contentXml), styles);
 
   if (blocks.length === 0) {
-    throw new Error(
-      mainMessage('importOdtNoText')
-    );
+    throw new Error(mainMessage('importOdtNoText'));
   }
 
-  const split = splitDocument(
-    blocks
-  );
+  const split = splitDocument(blocks);
 
   const projectData: ProjectData = {
     chapters: split.chapters,
@@ -862,9 +847,7 @@ export async function importOdtProject(
   };
 
   return {
-    projectName:
-      split.bookTitle ||
-      projectNameFromFilePath(filePath),
+    projectName: split.bookTitle || projectNameFromFilePath(fileName),
     projectData
   };
 }

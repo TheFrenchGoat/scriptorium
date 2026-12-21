@@ -17,7 +17,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import AdmZip from 'adm-zip';
+import { readZipArchive, type ZipArchive } from '../shared/zip-read';
+import { decodeUtf8 } from '../shared/text-decode';
 import {
   getExplicitChapterTitle,
   normalizeVisibleText,
@@ -691,17 +692,22 @@ export async function importDocxProject(filePath: string): Promise<ImportedProje
     throw new Error(mainMessage('importDocxOpenFailed'));
   }
 
-  let archive: AdmZip;
+  return importDocxBytes(fileData, filePath);
+}
+
+// Importe un document Word deja lu en memoire (octets du fichier), sans
+// Node.js : servira a l interface sous Tauri. fileName sert seulement au nom
+// de projet par defaut.
+export async function importDocxBytes(bytes: Uint8Array, fileName: string): Promise<ImportedProject> {
+  let archive: ZipArchive;
 
   try {
-    archive = new AdmZip(fileData);
+    archive = readZipArchive(bytes);
   } catch {
     throw new Error(mainMessage('importDocxOpenFailed'));
   }
 
-  const documentEntry = archive.getEntry('word/document.xml');
-
-  if (!documentEntry) {
+  if (!archive.has('word/document.xml')) {
     throw new Error(mainMessage('importDocxMissingDocument'));
   }
 
@@ -709,9 +715,8 @@ export async function importDocxProject(filePath: string): Promise<ImportedProje
   let stylesXml: string;
 
   try {
-    documentXml = documentEntry.getData().toString('utf-8');
-    const stylesEntry = archive.getEntry('word/styles.xml');
-    stylesXml = stylesEntry ? stylesEntry.getData().toString('utf-8') : '';
+    documentXml = decodeUtf8(await archive.read('word/document.xml'));
+    stylesXml = archive.has('word/styles.xml') ? decodeUtf8(await archive.read('word/styles.xml')) : '';
   } catch {
     throw new Error(mainMessage('importDocxReadFailed'));
   }
@@ -733,7 +738,7 @@ export async function importDocxProject(filePath: string): Promise<ImportedProje
   };
 
   return {
-    projectName: split.bookTitle || projectNameFromFilePath(filePath),
+    projectName: split.bookTitle || projectNameFromFilePath(fileName),
     projectData
   };
 }

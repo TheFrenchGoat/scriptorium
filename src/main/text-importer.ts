@@ -34,6 +34,7 @@ import {
 import { escapeHtml, projectNameFromFilePath, type RenderedInline } from './import-html';
 import type { ImportedProject, ProjectData } from '../shared/types';
 import { mainMessage } from './main-texts';
+import { decodeTextBytes } from '../shared/text-decode';
 
 /** Taille maximale acceptée (50 Mo). */
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -53,58 +54,17 @@ const LAYOUT_TITLE_MIN_COUNT = 2;
 /** Retour à la ligne forcé dans un paragraphe Markdown (absent du texte lu). */
 const HARD_BREAK = '\u0000';
 
-/** Caractères 0x80 à 0x9F de Windows-1252. */
-const WINDOWS_1252_HIGH = [
-  0x20ac, 0x0081, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021,
-  0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008d, 0x017d, 0x008f,
-  0x0090, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014,
-  0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x009d, 0x017e, 0x0178
-];
-
 // -----------------------------------------------------------------------------
 // Lecture du fichier
 // -----------------------------------------------------------------------------
 
-function decodeWindows1252(buffer: Buffer): string {
-  const parts: string[] = [];
-  let codes: number[] = [];
+// Le decodage (UTF-8, UTF-16, Windows-1252) est fait par src/shared/text-decode.ts,
+// sans Buffer, pour servir aussi a l interface sous Tauri. Resultat identique a
+// l ancienne lecture (verifie par tests/e2e/lecture-partagee.spec.ts).
 
-  for (let index = 0; index < buffer.length; index++) {
-    const byte = buffer[index] ?? 0;
-    codes.push(byte >= 0x80 && byte <= 0x9f ? WINDOWS_1252_HIGH[byte - 0x80] ?? byte : byte);
-
-    if (codes.length >= 8192) {
-      parts.push(String.fromCharCode(...codes));
-      codes = [];
-    }
-  }
-
-  parts.push(String.fromCharCode(...codes));
-  return parts.join('');
-}
-
-/** UTF-8 (avec ou sans BOM), UTF-16 (avec BOM), sinon Windows-1252. */
-export function decodeTextFile(buffer: Buffer): string {
-  if (buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) {
-    return buffer.subarray(3).toString('utf8');
-  }
-
-  if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
-    return buffer.subarray(2).toString('utf16le');
-  }
-
-  if (buffer.length >= 2 && buffer[0] === 0xfe && buffer[1] === 0xff) {
-    const evenLength = (buffer.length - 2) - ((buffer.length - 2) % 2);
-    return Buffer.from(buffer.subarray(2, 2 + evenLength)).swap16().toString('utf16le');
-  }
-
-  const utf8 = buffer.toString('utf8');
-
-  if (!utf8.includes('\uFFFD') || Buffer.from(utf8, 'utf8').equals(buffer)) {
-    return utf8;
-  }
-
-  return decodeWindows1252(buffer);
+// UTF-8 (avec ou sans BOM), UTF-16 (avec BOM), sinon Windows-1252.
+export function decodeTextFile(buffer: Uint8Array): string {
+  return decodeTextBytes(buffer);
 }
 
 function splitLines(text: string): string[] {
@@ -1061,12 +1021,7 @@ function importMarkdownText(text: string): SplitDocumentResult {
 
 /** Importe un fichier texte (.txt) ou Markdown (.md) en projet Scriptorium. */
 export async function importTextProject(filePath: string, rejoinLines?: boolean): Promise<ImportedProject> {
-  const extension = typeof filePath === 'string' ? path.extname(filePath).toLowerCase() : '';
-  const markdown = extension === '.md' || extension === '.markdown';
-
-  if (!markdown && extension !== '.txt') {
-    throw new Error(mainMessage('importNotTextFile'));
-  }
+  checkTextFileName(filePath);
 
   const stats = await fs.promises.stat(filePath);
 
@@ -1074,15 +1029,42 @@ export async function importTextProject(filePath: string, rejoinLines?: boolean)
     throw new Error(mainMessage('importFileTooLarge'));
   }
 
-  const buffer = await fs.promises.readFile(filePath);
+  return importTextBytes(await fs.promises.readFile(filePath), filePath, rejoinLines);
+}
 
-  if (buffer.length === 0) {
+// Verifie l extension (.txt, .md ou .markdown). Renvoie vrai pour le Markdown.
+function checkTextFileName(fileName: string): boolean {
+  const extension = typeof fileName === 'string' ? path.extname(fileName).toLowerCase() : '';
+  const markdown = extension === '.md' || extension === '.markdown';
+
+  if (!markdown && extension !== '.txt') {
+    throw new Error(mainMessage('importNotTextFile'));
+  }
+
+  return markdown;
+}
+
+// Importe un fichier texte ou Markdown deja lu en memoire (octets du fichier),
+// sans Node.js pour la lecture. fileName donne le format (extension) et le nom
+// de projet par defaut.
+export async function importTextBytes(
+  bytes: Uint8Array,
+  fileName: string,
+  rejoinLines?: boolean
+): Promise<ImportedProject> {
+  const markdown = checkTextFileName(fileName);
+
+  if (bytes.length > MAX_FILE_BYTES) {
+    throw new Error(mainMessage('importFileTooLarge'));
+  }
+
+  if (bytes.length === 0) {
     throw new Error(mainMessage('importFileEmpty'));
   }
 
-  const text = decodeTextFile(buffer);
+  const text = decodeTextFile(bytes);
 
-  if (text.includes('\u0000')) {
+  if (text.includes(String.fromCharCode(0))) {
     throw new Error(mainMessage('importFileUnreadable'));
   }
 
@@ -1099,7 +1081,7 @@ export async function importTextProject(filePath: string, rejoinLines?: boolean)
   };
 
   return {
-    projectName: split.bookTitle || projectNameFromFilePath(filePath),
+    projectName: split.bookTitle || projectNameFromFilePath(fileName),
     projectData,
     format: markdown ? 'md' : 'txt',
     rejoinSuggested,
