@@ -530,7 +530,7 @@ function buildMeta(doc: ExportDocument): string {
   );
 }
 
-export async function generateExportOdt(filePath: string, doc: ExportDocument): Promise<void> {
+export async function buildExportOdtBytes(doc: ExportDocument): Promise<Uint8Array> {
   const pictures: OdtPicture[] = [];
   const content = buildContent(doc, pictures);
 
@@ -543,5 +543,11 @@ export async function generateExportOdt(filePath: string, doc: ExportDocument): 
     ...pictures.map((picture) => ({ name: picture.name, data: picture.data }))
   ]);
 
-  await fs.promises.writeFile(filePath, archive);
+  // Lot T4c : octets du fichier, sans ecriture sur le disque.
+  return archive;
+}
+
+// Ecrit le fichier ODT (Electron) avec les octets de buildExportOdtBytes.
+export async function generateExportOdt(filePath: string, doc: ExportDocument): Promise<void> {
+  await fs.promises.writeFile(filePath, await buildExportOdtBytes(doc));
 }

@@ -144,7 +144,7 @@ function makeBlock(block: ExportBlock, doc: ExportDocument, base: BaseStyle): Pa
   });
 }
 
-export async function generateExportDocx(filePath: string, doc: ExportDocument): Promise<void> {
+export async function buildExportDocxBytes(doc: ExportDocument): Promise<Uint8Array> {
   const layout = doc.layout;
   const base: BaseStyle = {
     font: layout.fontFamily,
@@ -277,6 +277,13 @@ export async function generateExportDocx(filePath: string, doc: ExportDocument):
     sections: [section]
   });
 
-  const buffer = await Packer.toBuffer(wordDocument);
-  await fs.promises.writeFile(filePath, buffer);
+  // Lot T4c : octets du fichier, sans ecriture sur le disque.
+  // Packer.toBlob fonctionne aussi dans le navigateur (interface Tauri).
+  const blob = await Packer.toBlob(wordDocument);
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+// Ecrit le fichier Word (Electron) avec les octets de buildExportDocxBytes.
+export async function generateExportDocx(filePath: string, doc: ExportDocument): Promise<void> {
+  await fs.promises.writeFile(filePath, await buildExportDocxBytes(doc));
 }

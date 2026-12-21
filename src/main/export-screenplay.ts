@@ -291,10 +291,9 @@ function docxScenes(doc: ScreenplayExportDocument, g: PageGeometry): Paragraph[]
   return out;
 }
 
-export async function generateScreenplayDocx(
-  filePath: string,
+export async function buildScreenplayDocxBytes(
   doc: ScreenplayExportDocument
-): Promise<void> {
+): Promise<Uint8Array> {
   const g = getGeometry(doc);
 
   const page = {
@@ -347,8 +346,18 @@ export async function generateScreenplayDocx(
     sections
   });
 
-  const buffer = await Packer.toBuffer(wordDocument);
-  await fs.promises.writeFile(filePath, buffer);
+  // Lot T4c : octets du fichier, sans ecriture sur le disque.
+  // Packer.toBlob fonctionne aussi dans le navigateur (interface Tauri).
+  const blob = await Packer.toBlob(wordDocument);
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+// Ecrit le scenario Word (Electron) avec les octets de buildScreenplayDocxBytes.
+export async function generateScreenplayDocx(
+  filePath: string,
+  doc: ScreenplayExportDocument
+): Promise<void> {
+  await fs.promises.writeFile(filePath, await buildScreenplayDocxBytes(doc));
 }
 
 // ----------------------------------------------------------------------------
@@ -641,10 +650,9 @@ function buildOdtMeta(doc: ScreenplayExportDocument): string {
   );
 }
 
-export async function generateScreenplayOdt(
-  filePath: string,
+export async function buildScreenplayOdtBytes(
   doc: ScreenplayExportDocument
-): Promise<void> {
+): Promise<Uint8Array> {
   const g = getGeometry(doc);
   const title = doc.titlePage ? getTitleLayout(doc.titlePage, g) : null;
 
@@ -656,5 +664,14 @@ export async function generateScreenplayOdt(
     { name: 'meta.xml', data: buildOdtMeta(doc) }
   ]);
 
-  await fs.promises.writeFile(filePath, archive);
+  // Lot T4c : octets du fichier, sans ecriture sur le disque.
+  return archive;
+}
+
+// Ecrit le scenario ODT (Electron) avec les octets de buildScreenplayOdtBytes.
+export async function generateScreenplayOdt(
+  filePath: string,
+  doc: ScreenplayExportDocument
+): Promise<void> {
+  await fs.promises.writeFile(filePath, await buildScreenplayOdtBytes(doc));
 }

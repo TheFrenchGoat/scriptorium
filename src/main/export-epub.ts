@@ -73,7 +73,7 @@ interface EpubImage {
   mediaType: string;
 }
 
-interface EpubCover {
+export interface EpubCover {
   href: string;
   data: Buffer;
   mediaType: string;
@@ -232,11 +232,11 @@ function modifiedDate(): string {
   return new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 }
 
-export async function generateExportEpub(
-  filePath: string,
+export async function buildExportEpubBytes(
   doc: ExportDocument,
-  options: EpubExportOptions
-): Promise<EpubExportResult> {
+  options: EpubExportOptions,
+  cover: EpubCover | null
+): Promise<Uint8Array> {
   if (doc.chapters.length === 0) {
     throw new Error(mainMessage('epubNoChapters'));
   }
@@ -249,8 +249,7 @@ export async function generateExportEpub(
   const identifier = `urn:uuid:${options.identifier}`;
   const modified = modifiedDate();
 
-  const cover = await readCover(options.coverPath);
-  const coverMissing = options.coverPath !== '' && cover === null;
+  // Lot T4c : la couverture (deja lue et verifiee) est fournie par l appelant.
 
   // Chapitres (et portraits de la bible).
   const images: EpubImage[] = [];
@@ -405,7 +404,20 @@ export async function generateExportEpub(
     ...media
   ];
 
-  await fs.promises.writeFile(filePath, await buildZip(entries));
+  // Lot T4c : octets du livre, sans ecriture sur le disque.
+  return buildZip(entries);
+}
+
+// Ecrit le livre ePub (Electron) : lit la couverture, puis enregistre les octets.
+export async function generateExportEpub(
+  filePath: string,
+  doc: ExportDocument,
+  options: EpubExportOptions
+): Promise<EpubExportResult> {
+  const cover = await readCover(options.coverPath);
+  const coverMissing = options.coverPath !== '' && cover === null;
+
+  await fs.promises.writeFile(filePath, await buildExportEpubBytes(doc, options, cover));
 
   return { coverMissing };
 }
