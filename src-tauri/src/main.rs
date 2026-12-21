@@ -1,23 +1,46 @@
-// Scriptorium : point d entree Tauri (lot T2, squelette).
-// Pour l instant, la fenetre affiche l interface actuelle (dist/renderer) ;
-// les commandes qui remplaceront window.api arrivent dans les lots suivants.
+// Scriptorium : point d entree Tauri.
+// Lot T2 : la fenetre affiche l interface actuelle (dist/renderer).
+// Lot T3 : la fenetre est creee ici (et non par tauri.conf.json) pour que les
+// tests automatiques puissent, dans la version de developpement seulement,
+// ranger la memoire du navigateur dans leur dossier temporaire et ouvrir un
+// port de debogage sur lequel Playwright se branche.
 // Aucune ecriture sur le disque dans ce lot.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::path::PathBuf;
+use tauri::{Manager, WebviewWindowBuilder};
 
-// Dossier des donnees : le meme que la version Electron (%APPDATA%\scriptorium),
+// Reglages par defaut de WebView2 dans Tauri, gardes quand on en ajoute un.
+const WEBVIEW_DEFAULT_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
+
+// Dossier de test (version de developpement seulement) : SCRIPTORIUM_USER_DATA.
+fn test_data_dir() -> Option<PathBuf> {
+    if !cfg!(debug_assertions) {
+        return None;
+    }
+    let dir = std::env::var("SCRIPTORIUM_USER_DATA").ok()?;
+    let path = PathBuf::from(dir);
+    if path.is_absolute() {
+        Some(path)
+    } else {
+        None
+    }
+}
+
+// Port de debogage des tests (version de developpement seulement).
+fn test_debug_port() -> Option<u16> {
+    if !cfg!(debug_assertions) {
+        return None;
+    }
+    std::env::var("SCRIPTORIUM_DEBUG_PORT").ok()?.trim().parse::<u16>().ok()
+}
+
+// Dossier des donnees : le meme que la version Electron (%APPDATA%/scriptorium),
 // pour que projets, sauvegardes et reglages restent a leur place.
-// Tests automatiques : SCRIPTORIUM_USER_DATA (version de developpement seulement).
 fn user_data_dir() -> PathBuf {
-    if cfg!(debug_assertions) {
-        if let Ok(dir) = std::env::var("SCRIPTORIUM_USER_DATA") {
-            let path = PathBuf::from(dir);
-            if path.is_absolute() {
-                return path;
-            }
-        }
+    if let Some(dir) = test_data_dir() {
+        return dir;
     }
     let base = std::env::var("APPDATA").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("."));
     base.join("scriptorium")
@@ -36,6 +59,27 @@ fn app_version(app: tauri::AppHandle) -> String {
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![user_data_path, app_version])
+        .setup(|app| {
+            let config = app
+                .config()
+                .app
+                .windows
+                .first()
+                .cloned()
+                .ok_or("fenetre absente de tauri.conf.json")?;
+            let mut builder = WebviewWindowBuilder::from_config(app.handle(), &config)?;
+            if let Some(dir) = test_data_dir() {
+                builder = builder.data_directory(dir.join("webview"));
+            }
+            if let Some(port) = test_debug_port() {
+                builder = builder.additional_browser_args(&format!(
+                    "{} --remote-debugging-port={}",
+                    WEBVIEW_DEFAULT_ARGS, port
+                ));
+            }
+            builder.build()?;
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("Scriptorium : demarrage impossible");
 }
