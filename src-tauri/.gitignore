@@ -1,0 +1,3 @@
+# Dossiers produits par la compilation Rust et Tauri : jamais suivis par git.
+/target
+/gen
