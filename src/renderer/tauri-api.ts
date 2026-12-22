@@ -37,6 +37,9 @@ export function installTauriApi(): void {
     return true;
   };
 
+  // Taches a terminer avant la fermeture (lot T5d).
+  const handlers = new Set<() => Promise<void> | void>();
+
   const done: Partial<ScriptoriumApi> = {
     getProjects: () => projects.getAllProjects(),
     saveProjects: async (all: ProjectsMap) => {
@@ -82,9 +85,34 @@ export function installTauriApi(): void {
     },
     getAppVersion: async () => (await invoke("app_version")) as string,
     getPendingUpdate: async () => null,
-    // Plein ecran (lot T9) et enregistrement a la fermeture (lot T5d).
+    // Plein ecran : lot T9.
     setFullScreen: async () => undefined,
-    onBeforeClose: () => () => undefined
+    onBeforeClose: (handler: () => Promise<void> | void) => {
+      handlers.add(handler);
+      return () => {
+        handlers.delete(handler);
+      };
+    }
+  };
+
+  // Rust appelle cette fonction quand la fenetre doit se fermer.
+  (window as unknown as { __scriptoriumBeforeClose: () => Promise<void> }).__scriptoriumBeforeClose = async () => {
+    const tasks = Array.from(handlers, (handler) =>
+      Promise.resolve()
+        .then(handler)
+        .catch((error: unknown) => {
+          console.error("[fermeture]", error);
+        })
+    );
+    try {
+      await Promise.race([Promise.all(tasks), new Promise((resolve) => setTimeout(resolve, 5000))]);
+      await projects.waitForWrites(10000);
+      // La lecture passe apres les ecritures de reglages en attente.
+      await settings.get("language");
+    } catch (error) {
+      console.error("[fermeture]", error);
+    }
+    await invoke("close_ready");
   };
 
   window.api = new Proxy(done, {

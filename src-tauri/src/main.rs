@@ -9,7 +9,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::path::PathBuf;
-use tauri::WebviewWindowBuilder;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread;
+use std::time::Duration;
+use tauri::{Manager, WebviewWindowBuilder, WindowEvent};
 
 mod disk;
 
@@ -58,6 +61,44 @@ fn app_version(app: tauri::AppHandle) -> String {
     app.package_info().version.to_string()
 }
 
+// Lot T5d: la fenetre se ferme apres l enregistrement.
+static CLOSING: AtomicBool = AtomicBool::new(false);
+// Delai maximal si l interface ne repond pas.
+const CLOSE_TIMEOUT: Duration = Duration::from_secs(16);
+
+#[tauri::command]
+fn close_ready(window: tauri::WebviewWindow) {
+    let _ = window.destroy();
+}
+
+// Demande de fermeture pour les tests (version de developpement seulement).
+#[tauri::command]
+fn test_close(window: tauri::WebviewWindow) {
+    if cfg!(debug_assertions) {
+        let _ = window.close();
+    }
+}
+
+fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
+    if let WindowEvent::CloseRequested { api, .. } = event {
+        api.prevent_close();
+        if CLOSING.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        if let Some(view) = window.app_handle().get_webview_window(window.label()) {
+            if view.eval("window.__scriptoriumBeforeClose && window.__scriptoriumBeforeClose()").is_err() {
+                let _ = view.destroy();
+                return;
+            }
+        }
+        let target = window.clone();
+        thread::spawn(move || {
+            thread::sleep(CLOSE_TIMEOUT);
+            let _ = target.destroy();
+        });
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -68,8 +109,11 @@ fn main() {
             disk::data_list,
             disk::data_exists,
             disk::data_mkdir,
-            disk::data_rename
+            disk::data_rename,
+            close_ready,
+            test_close
         ])
+        .on_window_event(on_window_event)
         .setup(|app| {
             let config = app
                 .config()
