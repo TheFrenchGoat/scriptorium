@@ -9,7 +9,7 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
-    version: "1.6.1",
+    version: '1.6.1',
     fr: [
       "Préparation de la prochaine version : vos réglages d’affichage sont recopiés avec vos données, pour les retrouver après la mise à jour."
     ],
