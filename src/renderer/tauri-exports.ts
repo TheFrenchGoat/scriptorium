@@ -70,6 +70,10 @@ export function createExportApi(invoke: Invoke): Partial<ScriptoriumApi> {
       const filePath = (await invoke("pick_open", { options })) as string | null;
       return filePath ? { canceled: false, filePaths: [filePath] } : { canceled: true, filePaths: [] };
     },
+    exportPdf: async (filePath, htmlContent) => {
+      await invoke("export_pdf", { path: filePath, html: htmlContent });
+      return true;
+    },
     exportTxt: async (filePath, text) => {
       await writeText(filePath, text);
       return true;

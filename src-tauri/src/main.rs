@@ -16,6 +16,7 @@ use tauri::{Manager, WebviewWindowBuilder, WindowEvent};
 
 mod disk;
 mod files;
+mod pdf;
 
 // Reglages par defaut de WebView2 dans Tauri, gardes quand on en ajoute un.
 const WEBVIEW_DEFAULT_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
@@ -100,6 +101,23 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
     }
 }
 
+// Reglages communs a toutes les fenetres : WebView2 exige les memes pour
+// la fenetre principale et la fenetre cachee du PDF (lot T8).
+fn configure<'a, R: tauri::Runtime, M: Manager<R>>(
+    mut builder: WebviewWindowBuilder<'a, R, M>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    if let Some(dir) = test_data_dir() {
+        builder = builder.data_directory(dir.join("webview"));
+    }
+    if let Some(port) = test_debug_port() {
+        builder = builder.additional_browser_args(&format!(
+            "{} --remote-debugging-port={}",
+            WEBVIEW_DEFAULT_ARGS, port
+        ));
+    }
+    builder
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -118,6 +136,7 @@ fn main() {
             files::export_write,
             files::read_cover,
             files::import_read,
+            pdf::export_pdf,
             close_ready,
             test_close
         ])
@@ -130,17 +149,7 @@ fn main() {
                 .first()
                 .cloned()
                 .ok_or("fenetre absente de tauri.conf.json")?;
-            let mut builder = WebviewWindowBuilder::from_config(app.handle(), &config)?;
-            if let Some(dir) = test_data_dir() {
-                builder = builder.data_directory(dir.join("webview"));
-            }
-            if let Some(port) = test_debug_port() {
-                builder = builder.additional_browser_args(&format!(
-                    "{} --remote-debugging-port={}",
-                    WEBVIEW_DEFAULT_ARGS, port
-                ));
-            }
-            builder.build()?;
+            configure(WebviewWindowBuilder::from_config(app.handle(), &config)?).build()?;
             Ok(())
         })
         .run(tauri::generate_context!())
