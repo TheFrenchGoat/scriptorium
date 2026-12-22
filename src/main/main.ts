@@ -10,6 +10,7 @@ import { registerBackupIpc } from './ipc/backups';
 import { registerGrammarIpc, stopGrammarServer } from './ipc/grammar';
 import { checkForUpdates, setupAutoUpdater, FOUR_HOURS_MS } from './updater';
 import { mainMessage, mainText, setMainLanguageSource } from './main-texts';
+import { registerInterfaceSettingsIpc } from "./interface-settings";
 import {
   hasPendingProjectWrites,
   PROJECT_WRITES_TIMEOUT_MS,
@@ -394,6 +395,7 @@ registerPersistenceIpc(getWindow);
 registerFileIpc();
 registerBackupIpc();
 registerGrammarIpc(getWindow);
+registerInterfaceSettingsIpc();
 
 void app.whenReady().then(() => {
   // Pas de menu d'application : le menu par défaut d'Electron, même caché,

@@ -9,6 +9,15 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: "1.6.1",
+    fr: [
+      "Préparation de la prochaine version : vos réglages d’affichage sont recopiés avec vos données, pour les retrouver après la mise à jour."
+    ],
+    en: [
+      "Preparing the next version: your display settings are copied next to your data, so that you keep them after updating."
+    ]
+  },
+  {
     version: '1.6.0',
     fr: [
       'Fiches : nouvelle section Portrait, sections repliables et nombre de champs remplis.',

@@ -1205,6 +1205,9 @@ export interface OpenDialogResult {
 // ============================================================================
 
 export interface ScriptoriumApi {
+  // Lot 1.6.1 : recopie des reglages de l interface (Electron seulement).
+  saveInterfaceSettings?(values: Record<string, string>): Promise<void>;
+
   // ------------------------------------------------------------------------
   // Persistance des projets
   // ------------------------------------------------------------------------

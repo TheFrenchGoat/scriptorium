@@ -11,8 +11,10 @@
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles/style.css';
+import { startInterfaceSettingsMirror } from "./lib/interface-settings";
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Élément #root introuvable dans index.html');
 
 createRoot(container).render(<App />);
+startInterfaceSettingsMirror();

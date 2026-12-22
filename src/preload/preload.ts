@@ -53,6 +53,10 @@ ipcRenderer.on('app:before-close', () => {
 });
 
 const api: ScriptoriumApi = {
+  // Lot 1.6.1 : reglages de l interface recopies dans un fichier (pour la 1.7).
+  saveInterfaceSettings: (values: Record<string, string>) =>
+    ipcRenderer.invoke("interface:save-settings", values) as Promise<void>,
+
   // -----------------------------------------------------------------------
   // PERSISTANCE DES PROJETS
   // -----------------------------------------------------------------------
