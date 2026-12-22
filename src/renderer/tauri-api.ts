@@ -7,6 +7,7 @@ import { createSettingsStore } from "../shared/settings-store";
 import { createBackupStorage } from "../shared/backup-storage";
 import { setMainLanguageSource } from "../shared/main-texts";
 import { sanitizeChapterHtml } from "../shared/sanitize";
+import { createExportApi } from "./tauri-exports";
 import type { ProjectData } from "../shared/types";
 import type { EditorPrefs, GrammarPrefs, LanguageCode, LegacyData, ProjectsMap, ScriptoriumApi, ThemeName, UiState, WritingStats } from "../shared/types";
 
@@ -57,6 +58,7 @@ export function installTauriApi(): void {
   const handlers = new Set<() => Promise<void> | void>();
 
   const done: Partial<ScriptoriumApi> = {
+    ...createExportApi(invoke),
     getProjects: () => projects.getAllProjects(),
     saveProjects: async (all: ProjectsMap) => {
       await projects.saveAllProjects(all);

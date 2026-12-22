@@ -15,6 +15,7 @@ use std::time::Duration;
 use tauri::{Manager, WebviewWindowBuilder, WindowEvent};
 
 mod disk;
+mod files;
 
 // Reglages par defaut de WebView2 dans Tauri, gardes quand on en ajoute un.
 const WEBVIEW_DEFAULT_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
@@ -112,6 +113,10 @@ fn main() {
             disk::data_rename,
             disk::data_delete_backup,
             disk::data_remove_backup_dir,
+            files::pick_save,
+            files::pick_open,
+            files::export_write,
+            files::read_cover,
             close_ready,
             test_close
         ])
