@@ -113,8 +113,13 @@ export function installTauriApi(): void {
     sanitizeHtml: async (html: string) => sanitizeChapterHtml(html),
     getAppVersion: async () => (await invoke("app_version")) as string,
     getPendingUpdate: async () => null,
-    // Plein ecran : lot T9.
-    setFullScreen: async () => undefined,
+    // Lot T9a : plein ecran et liens externes.
+    setFullScreen: async (enabled: boolean) => {
+      await invoke("set_full_screen", { enabled });
+    },
+    openExternalLink: async (url: string) => {
+      await invoke("open_external", { url });
+    },
     onBeforeClose: (handler: () => Promise<void> | void) => {
       handlers.add(handler);
       return () => {

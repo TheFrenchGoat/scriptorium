@@ -17,6 +17,7 @@ use tauri::{Manager, WebviewWindowBuilder, WindowEvent};
 mod disk;
 mod files;
 mod pdf;
+mod system;
 
 // Reglages par defaut de WebView2 dans Tauri, gardes quand on en ajoute un.
 const WEBVIEW_DEFAULT_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
@@ -137,6 +138,8 @@ fn main() {
             files::read_cover,
             files::import_read,
             pdf::export_pdf,
+            system::set_full_screen,
+            system::open_external,
             close_ready,
             test_close
         ])
