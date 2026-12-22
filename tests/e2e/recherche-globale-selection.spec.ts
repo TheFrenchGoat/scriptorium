@@ -48,7 +48,10 @@ test('Recherche globale : le resultat ouvre le chapitre et selectionne le passag
 });
 
 test('Export Word : auteur aussi dans Derniere modification par', () => {
-  const file = path.resolve(__dirname, '..', '..', 'src', 'main', 'export-docx.ts');
+  // Lot T4e : le traitement peut etre dans src/shared (sans Node.js).
+  const partage = path.resolve(__dirname, '..', '..', 'src', 'shared', 'export-docx.ts');
+  const principal = path.resolve(__dirname, '..', '..', 'src', 'main', 'export-docx.ts');
+  const file = fs.existsSync(partage) ? partage : principal;
   const source = fs.readFileSync(file, 'utf8');
   expect(source).toContain("creator: doc.author || 'Scriptorium'");
   expect(source).toContain("lastModifiedBy: doc.author || 'Scriptorium'");
