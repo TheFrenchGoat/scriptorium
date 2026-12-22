@@ -5,7 +5,7 @@
 import { createProjectStorage, type ProjectDisk } from "../shared/project-storage";
 import { createSettingsStore } from "../shared/settings-store";
 import { createBackupStorage } from "../shared/backup-storage";
-import { setMainLanguageSource } from "../shared/main-texts";
+import { mainText, setMainLanguageSource } from "../shared/main-texts";
 import { sanitizeChapterHtml } from "../shared/sanitize";
 import { createExportApi } from "./tauri-exports";
 import { createImportApi } from "./tauri-imports";
@@ -55,6 +55,34 @@ export function installTauriApi(): void {
     return true;
   };
 
+  // Lot T9b : libelle du menu et correcteur natif.
+  const useLanguage = async (value: LanguageCode): Promise<LanguageCode> => {
+    language = value;
+    await invoke("set_comment_label", { label: mainText("ctxAddComment", value) });
+    return value;
+  };
+  let spellOn = true;
+  const turnOff = (element: Element): void => {
+    if (!(element instanceof HTMLElement) || !element.spellcheck) return;
+    element.setAttribute("data-spell-off", "1");
+    element.spellcheck = false;
+  };
+  const applySpell = (enabled: boolean): boolean => {
+    spellOn = enabled;
+    if (enabled) {
+      document.querySelectorAll<HTMLElement>("[data-spell-off]").forEach((element) => {
+        element.removeAttribute("data-spell-off");
+        element.spellcheck = true;
+      });
+    } else if (document.activeElement) {
+      turnOff(document.activeElement);
+    }
+    return enabled;
+  };
+  document.addEventListener("focusin", (event) => {
+    if (!spellOn && event.target instanceof Element) turnOff(event.target);
+  });
+
   // Taches a terminer avant la fermeture (lot T5d).
   const handlers = new Set<() => Promise<void> | void>();
 
@@ -74,15 +102,16 @@ export function installTauriApi(): void {
     saveUiState: (value: UiState) => write("uiState", value),
     getTheme: () => read<ThemeName>("theme"),
     saveTheme: (value: ThemeName) => write("theme", value),
-    getLanguage: async () => (language = await read<LanguageCode>("language")),
-    saveLanguage: (value: LanguageCode) => write("language", (language = value)),
+    getLanguage: async () => useLanguage(await read<LanguageCode>("language")),
+    saveLanguage: async (value: LanguageCode) => write("language", await useLanguage(value)),
     getEditorPrefs: () => read<EditorPrefs>("editorPrefs"),
     saveEditorPrefs: (value: EditorPrefs) => write("editorPrefs", value),
     getWritingStats: () => read<WritingStats>("writingStats"),
     saveWritingStats: (value: WritingStats) => write("writingStats", value),
-    getNativeSpellcheck: () => read<boolean>("nativeSpellcheckEnabled"),
+    getNativeSpellcheck: async () => applySpell(await read<boolean>("nativeSpellcheckEnabled")),
     setNativeSpellcheck: async (enabled: boolean) => {
       await write("nativeSpellcheckEnabled", enabled);
+      applySpell(enabled);
       return enabled;
     },
     getCurrentProject: () => read<string | null>("currentProject"),
@@ -119,6 +148,18 @@ export function installTauriApi(): void {
     },
     openExternalLink: async (url: string) => {
       await invoke("open_external", { url });
+    },
+    onAddCommentRequest: (callback: () => void) => {
+      const target = window as unknown as { __scriptoriumAddComment?: () => void };
+      const listener = (): void => {
+        const active = document.activeElement;
+        if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) return;
+        callback();
+      };
+      target.__scriptoriumAddComment = listener;
+      return () => {
+        if (target.__scriptoriumAddComment === listener) delete target.__scriptoriumAddComment;
+      };
     },
     onBeforeClose: (handler: () => Promise<void> | void) => {
       handlers.add(handler);

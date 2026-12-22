@@ -16,6 +16,7 @@ use tauri::{Manager, WebviewWindowBuilder, WindowEvent};
 
 mod disk;
 mod files;
+mod menu;
 mod pdf;
 mod system;
 
@@ -140,6 +141,7 @@ fn main() {
             pdf::export_pdf,
             system::set_full_screen,
             system::open_external,
+            menu::set_comment_label,
             close_ready,
             test_close
         ])
@@ -152,7 +154,8 @@ fn main() {
                 .first()
                 .cloned()
                 .ok_or("fenetre absente de tauri.conf.json")?;
-            configure(WebviewWindowBuilder::from_config(app.handle(), &config)?).build()?;
+            let view = configure(WebviewWindowBuilder::from_config(app.handle(), &config)?).build()?;
+            menu::install(&view)?;
             Ok(())
         })
         .run(tauri::generate_context!())
