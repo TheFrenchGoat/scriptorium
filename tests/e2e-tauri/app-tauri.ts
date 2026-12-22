@@ -135,6 +135,8 @@ export async function launchTauri(config?: Record<string, unknown>, options?: Ta
     browser = await connect(port, child);
     const page = await mainPage(browser);
     await page.waitForLoadState("domcontentloaded");
+    // Lot T7a : window.api est installe apres le chargement du module Tauri.
+    await page.waitForFunction(() => "api" in window);
     const userData = await invokeTauri(page, "user_data_path");
     if (typeof userData !== "string" || path.resolve(userData).toLowerCase() !== path.resolve(dataDir).toLowerCase()) {
       throw new Error("Dossier de donnees inattendu : " + String(userData));
