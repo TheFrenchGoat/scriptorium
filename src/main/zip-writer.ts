@@ -13,7 +13,7 @@ import { mainMessage } from "./main-texts";
 export interface ZipEntry {
   // Chemin dans l archive, avec des barres obliques (ex. META-INF/manifest.xml).
   name: string;
-  data: Buffer | string;
+  data: Uint8Array | string;
   // true : stocke sans compression (obligatoire pour mimetype).
   store?: boolean;
 }
