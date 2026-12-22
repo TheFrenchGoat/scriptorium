@@ -19,6 +19,7 @@ mod files;
 mod menu;
 mod pdf;
 mod system;
+mod grammar;
 
 // Reglages par defaut de WebView2 dans Tauri, gardes quand on en ajoute un.
 const WEBVIEW_DEFAULT_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
@@ -141,6 +142,11 @@ fn main() {
             pdf::export_pdf,
             system::set_full_screen,
             system::open_external,
+            grammar::lt_java,
+            grammar::lt_start,
+            grammar::lt_check,
+            grammar::lt_pick_folder,
+            grammar::lt_install,
             menu::set_comment_label,
             close_ready,
             test_close
@@ -158,6 +164,12 @@ fn main() {
             menu::install(&view)?;
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("Scriptorium : demarrage impossible");
+        .build(tauri::generate_context!())
+        .expect("Scriptorium : demarrage impossible")
+        // Lot T10 : le serveur Java est arrete avec le programme.
+        .run(|_app, event| {
+            if let tauri::RunEvent::Exit = event {
+                grammar::stop();
+            }
+        });
 }
