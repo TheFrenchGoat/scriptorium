@@ -12,6 +12,8 @@
   "scripts": {
     "dev": "concurrently -k \"npm:dev:renderer\" \"npm:dev:electron\"",
     "dev:renderer": "vite",
+    "essai": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/essai-tauri.ps1",
+    "essai:copie": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/essai-tauri.ps1 -Copie",
     "dev:electron": "tsc -p tsconfig.main.json && cross-env SCRIPTORIUM_DEV_SERVER=http://localhost:5173 electron .",
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "build:main": "tsc -p tsconfig.main.json",

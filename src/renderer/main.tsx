@@ -20,6 +20,9 @@ async function start(root: HTMLElement): Promise<void> {
   if ("__TAURI_INTERNALS__" in window) {
     const { installTauriApi } = await import("./tauri-api");
     installTauriApi();
+    // Lot T11a : reglages recopies par la version 1.6.1.
+    const { importInterfaceSettings } = await import("./tauri-settings-import");
+    await importInterfaceSettings();
   }
   createRoot(root).render(<App />);
 }
