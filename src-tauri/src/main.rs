@@ -4,12 +4,14 @@
 // tests automatiques puissent, dans la version de developpement seulement,
 // ranger la memoire du navigateur dans leur dossier temporaire et ouvrir un
 // port de debogage sur lequel Playwright se branche.
-// Aucune ecriture sur le disque dans ce lot.
+// Lot T5a : lecture et ecriture dans le dossier de donnees (voir disk.rs).
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::path::PathBuf;
 use tauri::WebviewWindowBuilder;
+
+mod disk;
 
 // Reglages par defaut de WebView2 dans Tauri, gardes quand on en ajoute un.
 const WEBVIEW_DEFAULT_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
@@ -58,7 +60,16 @@ fn app_version(app: tauri::AppHandle) -> String {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![user_data_path, app_version])
+        .invoke_handler(tauri::generate_handler![
+            user_data_path,
+            app_version,
+            disk::data_read_text,
+            disk::data_write_text,
+            disk::data_list,
+            disk::data_exists,
+            disk::data_mkdir,
+            disk::data_rename
+        ])
         .setup(|app| {
             let config = app
                 .config()
