@@ -4,6 +4,10 @@
 
 import { createProjectStorage, type ProjectDisk } from "../shared/project-storage";
 import { createSettingsStore } from "../shared/settings-store";
+import { createBackupStorage } from "../shared/backup-storage";
+import { setMainLanguageSource } from "../shared/main-texts";
+import { sanitizeChapterHtml } from "../shared/sanitize";
+import type { ProjectData } from "../shared/types";
 import type { EditorPrefs, GrammarPrefs, LanguageCode, LegacyData, ProjectsMap, ScriptoriumApi, ThemeName, UiState, WritingStats } from "../shared/types";
 
 type Invoke = (command: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -31,6 +35,18 @@ const disk: ProjectDisk = {
 export function installTauriApi(): void {
   const settings = createSettingsStore(disk);
   const projects = createProjectStorage(disk, settings);
+  const backups = createBackupStorage({
+    ...disk,
+    deleteFile: async (path) => {
+      await invoke("data_delete_backup", { path });
+    },
+    removeDir: async (path) => {
+      await invoke("data_remove_backup_dir", { path });
+    }
+  });
+  // Langue des messages d erreur.
+  let language: LanguageCode = "fr";
+  setMainLanguageSource(() => language);
   const read = async <T>(key: string): Promise<T> => (await settings.get(key)) as T;
   const write = async (key: string, value: unknown): Promise<boolean> => {
     await settings.set({ [key]: value });
@@ -54,8 +70,8 @@ export function installTauriApi(): void {
     saveUiState: (value: UiState) => write("uiState", value),
     getTheme: () => read<ThemeName>("theme"),
     saveTheme: (value: ThemeName) => write("theme", value),
-    getLanguage: () => read<LanguageCode>("language"),
-    saveLanguage: (value: LanguageCode) => write("language", value),
+    getLanguage: async () => (language = await read<LanguageCode>("language")),
+    saveLanguage: (value: LanguageCode) => write("language", (language = value)),
     getEditorPrefs: () => read<EditorPrefs>("editorPrefs"),
     saveEditorPrefs: (value: EditorPrefs) => write("editorPrefs", value),
     getWritingStats: () => read<WritingStats>("writingStats"),
@@ -83,6 +99,14 @@ export function installTauriApi(): void {
       if (legacy.currentProject) await write("currentProject", legacy.currentProject);
       return true;
     },
+    createBackup: (name: string, data: ProjectData) => backups.create(name, data),
+    createNamedVersion: (name: string, data: ProjectData, label: string) => backups.createVersion(name, data, label),
+    listBackups: (name: string) => backups.list(name),
+    restoreBackup: (name: string, fileName: string) => backups.read(name, fileName),
+    readBackup: (name: string, fileName: string) => backups.read(name, fileName),
+    deleteNamedVersion: (name: string, fileName: string) => backups.deleteVersion(name, fileName),
+    renameProjectBackups: (oldName: string, newName: string) => backups.renameProject(oldName, newName),
+    sanitizeHtml: async (html: string) => sanitizeChapterHtml(html),
     getAppVersion: async () => (await invoke("app_version")) as string,
     getPendingUpdate: async () => null,
     // Plein ecran : lot T9.

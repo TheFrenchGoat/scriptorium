@@ -1,7 +1,8 @@
 // src-tauri/src/disk.rs
 // Lot T5a : acces au disque pour l interface, limite au dossier de donnees.
-// Les chemins sont relatifs a ce dossier. Aucune commande n efface de fichier.
+// Les chemins sont relatifs a ce dossier. Seules les sauvegardes peuvent etre effacees.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::io::{self, ErrorKind, Write};
 use std::path::{Component, Path, PathBuf};
@@ -134,4 +135,31 @@ pub fn data_rename(from: String, to: String) -> Result<(), String> {
         return Err(format!("destination deja presente: {}", to));
     }
     retry(|| fs::rename(&source, &destination)).map_err(|error| message("renommage", error))
+}
+
+// Lot T6 : effacement limite au dossier backups.
+fn backup_path(relative: &str, parts: usize) -> Result<PathBuf, String> {
+    let mut components = Path::new(relative).components();
+    let first = components.next();
+    if first != Some(Component::Normal(OsStr::new("backups"))) || components.count() + 1 != parts {
+        return Err(format!("chemin refuse: {}", relative));
+    }
+    resolve(relative)
+}
+
+// Un fichier backups/projet/nom.json seulement.
+#[tauri::command(async)]
+pub fn data_delete_backup(path: String) -> Result<(), String> {
+    if !path.ends_with(".json") {
+        return Err(format!("chemin refuse: {}", path));
+    }
+    let target = backup_path(&path, 3)?;
+    retry(|| fs::remove_file(&target)).map_err(|error| message("suppression", error))
+}
+
+// Un dossier backups/projet vide seulement.
+#[tauri::command(async)]
+pub fn data_remove_backup_dir(path: String) -> Result<(), String> {
+    let target = backup_path(&path, 2)?;
+    fs::remove_dir(&target).map_err(|error| message("suppression", error))
 }

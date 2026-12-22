@@ -110,6 +110,8 @@ fn main() {
             disk::data_exists,
             disk::data_mkdir,
             disk::data_rename,
+            disk::data_delete_backup,
+            disk::data_remove_backup_dir,
             close_ready,
             test_close
         ])
