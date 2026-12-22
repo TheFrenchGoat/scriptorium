@@ -1,0 +1,99 @@
+// src/renderer/tauri-api.ts
+// Lot T5c : window.api sous Tauri (projets et reglages). Les fonctions pas
+// encore converties sont refusees avec un message clair.
+
+import { createProjectStorage, type ProjectDisk } from "../shared/project-storage";
+import { createSettingsStore } from "../shared/settings-store";
+import type { EditorPrefs, GrammarPrefs, LanguageCode, LegacyData, ProjectsMap, ScriptoriumApi, ThemeName, UiState, WritingStats } from "../shared/types";
+
+type Invoke = (command: string, args?: Record<string, unknown>) => Promise<unknown>;
+
+function invoke(command: string, args?: Record<string, unknown>): Promise<unknown> {
+  const internals = (window as unknown as { __TAURI_INTERNALS__: { invoke: Invoke } }).__TAURI_INTERNALS__;
+  return internals.invoke(command, args);
+}
+
+const disk: ProjectDisk = {
+  readText: async (path) => (await invoke("data_read_text", { path })) as string | null,
+  writeText: async (path, content) => {
+    await invoke("data_write_text", { path, content });
+  },
+  list: async (path) => (await invoke("data_list", { path })) as { name: string; isFile: boolean }[],
+  exists: async (path) => (await invoke("data_exists", { path })) as boolean,
+  mkdir: async (path) => {
+    await invoke("data_mkdir", { path });
+  },
+  rename: async (from, to) => {
+    await invoke("data_rename", { from, to });
+  }
+};
+
+export function installTauriApi(): void {
+  const settings = createSettingsStore(disk);
+  const projects = createProjectStorage(disk, settings);
+  const read = async <T>(key: string): Promise<T> => (await settings.get(key)) as T;
+  const write = async (key: string, value: unknown): Promise<boolean> => {
+    await settings.set({ [key]: value });
+    return true;
+  };
+
+  const done: Partial<ScriptoriumApi> = {
+    getProjects: () => projects.getAllProjects(),
+    saveProjects: async (all: ProjectsMap) => {
+      await projects.saveAllProjects(all);
+      return true;
+    },
+    saveProjectChapter: async (name: string, chapter: string, html: string) => {
+      await projects.saveProjectChapter(name, chapter, html);
+      return true;
+    },
+    getUiState: () => read<UiState>("uiState"),
+    saveUiState: (value: UiState) => write("uiState", value),
+    getTheme: () => read<ThemeName>("theme"),
+    saveTheme: (value: ThemeName) => write("theme", value),
+    getLanguage: () => read<LanguageCode>("language"),
+    saveLanguage: (value: LanguageCode) => write("language", value),
+    getEditorPrefs: () => read<EditorPrefs>("editorPrefs"),
+    saveEditorPrefs: (value: EditorPrefs) => write("editorPrefs", value),
+    getWritingStats: () => read<WritingStats>("writingStats"),
+    saveWritingStats: (value: WritingStats) => write("writingStats", value),
+    getNativeSpellcheck: () => read<boolean>("nativeSpellcheckEnabled"),
+    setNativeSpellcheck: async (enabled: boolean) => {
+      await write("nativeSpellcheckEnabled", enabled);
+      return enabled;
+    },
+    getCurrentProject: () => read<string | null>("currentProject"),
+    setCurrentProject: (name: string) => write("currentProject", name),
+    clearCurrentProject: () => write("currentProject", null),
+    getGrammarPrefs: () => read<GrammarPrefs>("grammarPrefs"),
+    saveGrammarPrefs: async (prefs: Partial<GrammarPrefs>) => {
+      const next = { ...(await read<GrammarPrefs>("grammarPrefs")), ...prefs };
+      await write("grammarPrefs", next);
+      return next;
+    },
+    migrateFromLocalStorage: async (legacy: LegacyData) => {
+      const existing = await projects.getAllProjects();
+      if (Object.keys(existing).length > 0 || !legacy || !legacy.projects) return false;
+      await projects.saveAllProjects(legacy.projects);
+      if (legacy.uiState) await write("uiState", legacy.uiState);
+      if (legacy.theme) await write("theme", legacy.theme);
+      if (legacy.currentProject) await write("currentProject", legacy.currentProject);
+      return true;
+    },
+    getAppVersion: async () => (await invoke("app_version")) as string,
+    getPendingUpdate: async () => null,
+    // Plein ecran (lot T9) et enregistrement a la fermeture (lot T5d).
+    setFullScreen: async () => undefined,
+    onBeforeClose: () => () => undefined
+  };
+
+  window.api = new Proxy(done, {
+    get(target, name) {
+      const known: unknown = Reflect.get(target, name);
+      if (known !== undefined) return known;
+      // Abonnements a des evenements : rien a ecouter pour le moment.
+      if (String(name).startsWith("on")) return () => () => undefined;
+      return () => Promise.reject(new Error("Pas encore disponible dans la version Tauri : " + String(name)));
+    }
+  }) as unknown as ScriptoriumApi;
+}

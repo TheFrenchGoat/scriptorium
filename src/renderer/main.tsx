@@ -15,4 +15,13 @@ import './styles/style.css';
 const container = document.getElementById('root');
 if (!container) throw new Error('Élément #root introuvable dans index.html');
 
-createRoot(container).render(<App />);
+// Sous Tauri (lot T5c), window.api est installe avant l affichage.
+async function start(root: HTMLElement): Promise<void> {
+  if ("__TAURI_INTERNALS__" in window) {
+    const { installTauriApi } = await import("./tauri-api");
+    installTauriApi();
+  }
+  createRoot(root).render(<App />);
+}
+
+void start(container);
