@@ -114,3 +114,21 @@ pub fn read_cover(path: String) -> tauri::ipc::Response {
     }
     tauri::ipc::Response::new(data)
 }
+
+// Lot T7b : contenu d un fichier choisi par l utilisateur (import).
+const MAX_IMPORT_BYTES: u64 = 200 * 1024 * 1024;
+
+#[tauri::command(async)]
+pub fn import_read(path: String) -> Result<tauri::ipc::Response, String> {
+    let source = PathBuf::from(&path);
+    let allowed = APPROVED.lock().map(|list| list.contains(&source)).unwrap_or(false);
+    if !allowed {
+        return Err(format!("chemin non choisi par l utilisateur: {}", path));
+    }
+    let meta = fs::metadata(&source).map_err(|error| format!("lecture: {}", error))?;
+    if !meta.is_file() || meta.len() > MAX_IMPORT_BYTES {
+        return Err("fichier trop volumineux ou illisible".to_string());
+    }
+    let data = fs::read(&source).map_err(|error| format!("lecture: {}", error))?;
+    Ok(tauri::ipc::Response::new(data))
+}

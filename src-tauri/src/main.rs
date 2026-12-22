@@ -117,6 +117,7 @@ fn main() {
             files::pick_open,
             files::export_write,
             files::read_cover,
+            files::import_read,
             close_ready,
             test_close
         ])
