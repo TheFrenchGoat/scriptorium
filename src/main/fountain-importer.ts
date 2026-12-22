@@ -5,7 +5,7 @@
 // défaut, identifiants uniques).
 
 import fs from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { randomUUID } from '../shared/unique-id';
 import { parseFountain } from '../shared/fountain';
 import { decodeTextFile } from './text-importer';
 import { projectNameFromFilePath } from './import-html';

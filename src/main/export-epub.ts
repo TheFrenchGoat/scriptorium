@@ -15,7 +15,7 @@
 // souligné sont repris.
 
 import fs from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { randomUUID } from '../shared/unique-id';
 
 import type { ExportBlock, ExportDocument, ExportRun } from '../shared/export-document';
 import { hasTableOfContents } from '../shared/export-document';
