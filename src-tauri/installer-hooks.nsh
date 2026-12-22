@@ -9,12 +9,23 @@
   Push $R1
 
   ; Un Scriptorium ouvert ne doit jamais etre ferme de force (texte en cours).
+  ; Lot T11c : la 1.6.1 lance l installateur pendant qu elle se ferme,
+  ; on attend donc jusqu a 30 secondes avant de demander quoi que ce soit.
+  StrCpy $R0 0
   scriptorium_verifier:
   nsExec::Exec '"$SYSDIR\cmd.exe" /c "$SYSDIR\tasklist.exe /NH /FI "IMAGENAME eq Scriptorium.exe" | $SYSDIR\find.exe /I "Scriptorium.exe""'
   Pop $R1
   ${If} $R1 == 0
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Fermez Scriptorium, puis cliquez sur Recommencer." /SD IDCANCEL IDRETRY scriptorium_verifier
+    IntOp $R0 $R0 + 1
+    ${If} $R0 < 30
+      Sleep 1000
+      Goto scriptorium_verifier
+    ${EndIf}
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Fermez Scriptorium, puis cliquez sur Recommencer." /SD IDCANCEL IDRETRY scriptorium_reessayer
     Abort
+    scriptorium_reessayer:
+    StrCpy $R0 0
+    Goto scriptorium_verifier
   ${EndIf}
 
   ReadRegStr $R0 HKCU "Software\${SCRIPTORIUM_OLD_KEY}" "InstallLocation"
