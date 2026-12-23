@@ -227,6 +227,12 @@ export interface EditorController {
   deleteItem(key: string, type: ItemType): Promise<void>;
   renameItem(key: string, newName: string, type: ItemType): Promise<boolean>;
   reorderSidebar(type: ItemType, newOrder: string[]): void;
+  /** Dossiers de fiches : un niveau, propre a un type de fiche. */
+  createWbFolder(name: string, category: WbType): string | null;
+  renameWbFolder(folderId: string, name: string): boolean;
+  deleteWbFolder(folderId: string): void;
+  toggleWbFolder(folderId: string): void;
+  setWbItemFolder(itemId: string, folderId: string | null): void;
   updateWbField(itemId: string, fieldKey: string, value: string): void;
   setWbIcon(itemId: string, icon: string): void;
   setWbIconImage(itemId: string, image: string | undefined): void;

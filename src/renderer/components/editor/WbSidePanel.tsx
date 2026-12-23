@@ -20,6 +20,8 @@
 import { WbIconContent } from '../common/WbItemIcon';
 import { Select } from '../common/Select';
 import { Icon } from '../common/Icon';
+import { Modal } from "../common/Modal";
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { useI18n } from '../../i18n';
 import type { BuiltinWbType, WbCategoryDef, WbItem, WbType } from '../../../shared/types';
@@ -141,6 +143,17 @@ export function WbSidePanel({
   // Glisser-déposer : fiche déplacée et fiche survolée.
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+
+  // Fenetre des dossiers : creation, renommage, suppression, rangement.
+  interface FolderDialog {
+    mode: "new" | "rename" | "delete" | "move";
+    folderId: string;
+    itemId: string;
+    name: string;
+    category: string;
+    error: boolean;
+  }
+  const [folderDialog, setFolderDialog] = useState<FolderDialog | null>(null);
 
   // -------------------------------------------------------------------------
   // Données
@@ -392,6 +405,131 @@ export function WbSidePanel({
     );
   }
 
+  function openFolderDialog(mode: FolderDialog["mode"], values: Partial<FolderDialog>): void {
+    setFolderDialog({ mode, folderId: "", itemId: "", name: "", category: "character", error: false, ...values });
+  }
+
+  function confirmFolderDialog(): void {
+    const dialog = folderDialog;
+    if (!dialog || dialog.mode === "move") return;
+    if (dialog.mode === "delete") {
+      controller.deleteWbFolder(dialog.folderId);
+    } else {
+      const done = dialog.mode === "new"
+        ? controller.createWbFolder(dialog.name, dialog.category) !== null
+        : controller.renameWbFolder(dialog.folderId, dialog.name);
+      if (!done) {
+        setFolderDialog({ ...dialog, error: dialog.name.trim() !== "" });
+        return;
+      }
+    }
+    setFolderDialog(null);
+  }
+
+  function folderRows(ids: string[], renderRow: (id: string) => ReactNode): ReactNode[] {
+    const filtering = needle !== "" || activeTag !== FILTER_ALL;
+    const folders = (data.wbFolders ?? []).filter(
+      (folder) => activeFilter === FILTER_ALL || folder.category === activeFilter
+    );
+    const placed = new Set<string>();
+    const rows: ReactNode[] = [];
+    for (const folder of folders) {
+      const members = ids.filter((id) => world[id]?.folderId === folder.id && world[id]?.wbType === folder.category);
+      if (filtering && members.length === 0) continue;
+      members.forEach((id) => placed.add(id));
+      const open = filtering || !folder.collapsed;
+      rows.push(
+        <li key={folder.id} className="wb-folder-row">
+          <div
+            className="wb-folder-head"
+            onDragOver={(event) => {
+              if (draggedId && world[draggedId]?.wbType === folder.category) event.preventDefault();
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              if (draggedId) controller.setWbItemFolder(draggedId, folder.id);
+              resetDrag();
+            }}
+          >
+            <button type="button" className="wb-folder-toggle" aria-expanded={open} onClick={() => controller.toggleWbFolder(folder.id)}>
+              <Icon name={open ? "chevronDown" : "chevronRight"} size={12} />
+              <Icon name="wbFolder" size={14} />
+              <span className="wb-folder-name">{folder.name}</span>
+              <span className="wb-side-panel-count">{members.length}</span>
+            </button>
+            <button type="button" className="wb-side-panel-row-btn wb-folder-rename" title={t("wbFolderRename")} aria-label={t("wbFolderRename")}
+              onClick={() => openFolderDialog("rename", { folderId: folder.id, name: folder.name, category: folder.category })}>
+              <Icon name="pencil" size={14} />
+            </button>
+            <button type="button" className="wb-side-panel-row-btn wb-folder-delete" title={t("wbFolderDelete")} aria-label={t("wbFolderDelete")}
+              onClick={() => openFolderDialog("delete", { folderId: folder.id, name: folder.name })}>
+              <Icon name="trash" size={14} />
+            </button>
+          </div>
+          {open && <ul className="wb-folder-list">{members.map((id) => renderRow(id))}</ul>}
+        </li>
+      );
+    }
+    ids.filter((id) => !placed.has(id)).forEach((id) => rows.push(renderRow(id)));
+    return rows;
+  }
+
+  function renderFolderDialog() {
+    const dialog = folderDialog;
+    const item = dialog ? world[dialog.itemId] : undefined;
+    const titles = { new: "wbFolderNew", rename: "wbFolderRename", delete: "wbFolderDelete", move: "wbFolderMove" } as const;
+    const move = (folderId: string | null): void => {
+      if (dialog) controller.setWbItemFolder(dialog.itemId, folderId);
+      setFolderDialog(null);
+    };
+    return (
+      <Modal
+        open={dialog !== null}
+        title={dialog ? t(titles[dialog.mode]) : ""}
+        onCancel={() => setFolderDialog(null)}
+        onPrimary={confirmFolderDialog}
+        footer={
+          <>
+            <button type="button" onClick={() => setFolderDialog(null)}>{t("cancel")}</button>
+            {dialog && dialog.mode !== "move" && (
+              <button type="button" id="wbFolderConfirm" className="btn-primary" onClick={confirmFolderDialog}>
+                {dialog.mode === "new" ? t("create") : dialog.mode === "rename" ? t("rename") : t("wbFolderDelete")}
+              </button>
+            )}
+          </>
+        }
+      >
+        {dialog && (dialog.mode === "new" || dialog.mode === "rename") && (
+          <div className="wb-folder-form">
+            <input type="text" id="wbFolderNameInput" autoFocus maxLength={80} placeholder={t("wbFolderName")}
+              aria-label={t("wbFolderName")} value={dialog.name}
+              onChange={(event) => setFolderDialog({ ...dialog, name: event.target.value, error: false })} />
+            {dialog.mode === "new" && (
+              <Select block ariaLabel={t("wbFolderType")} value={dialog.category}
+                onChange={(value) => setFolderDialog({ ...dialog, category: value, error: false })}
+                options={typeSlugs.map((slug) => ({ value: slug, label: categoryLabel(slug), icon: categories[slug]?.icon || undefined }))} />
+            )}
+            {dialog.error && <div className="wb-sheet-rel-error">{t("wbFolderExists")}</div>}
+          </div>
+        )}
+        {dialog && dialog.mode === "delete" && <p><strong>{dialog.name}</strong> : {t("wbFolderDeleteText")}</p>}
+        {dialog && dialog.mode === "move" && item && (
+          <div className="wb-folder-form">
+            <button type="button" className="wb-folder-choice" aria-pressed={!item.folderId} onClick={() => move(null)}>{t("wbFolderNone")}</button>
+            {(data.wbFolders ?? []).filter((folder) => folder.category === item.wbType).map((folder) => (
+              <button type="button" key={folder.id} className="wb-folder-choice" aria-pressed={item.folderId === folder.id} onClick={() => move(folder.id)}>
+                <Icon name="wbFolder" size={14} /> {folder.name}
+              </button>
+            ))}
+            <button type="button" className="wb-folder-choice wb-folder-choice-new" onClick={() => openFolderDialog("new", { category: item.wbType })}>
+              <Icon name="plus" size={14} /> {t("wbFolderNew")}
+            </button>
+          </div>
+        )}
+      </Modal>
+    );
+  }
+
   function renderList() {
     if (allCount === 0) {
       return (
@@ -410,6 +548,10 @@ export function WbSidePanel({
       <>
         <div className="wb-side-panel-list-tools">
           {renderCreateButton()}
+          <button type="button" className="wb-side-panel-create-btn wb-folder-new"
+            onClick={() => openFolderDialog("new", { category: activeFilter === FILTER_ALL ? typeSlugs[0] ?? "character" : activeFilter })}>
+            <Icon name="wbFolder" size={14} /> {t("wbFolderNew")}
+          </button>
           <input
             type="search"
             className="wb-side-panel-search"
@@ -454,13 +596,13 @@ export function WbSidePanel({
           )}
         </div>
 
-        {visibleIds.length === 0 ? (
+        {visibleIds.length === 0 && (needle !== "" || (data.wbFolders ?? []).length === 0) ? (
           <div className="wb-side-panel-empty">
             {t('wbPanelNoResults')}
           </div>
         ) : (
           <ul className="wb-side-panel-list">
-            {visibleIds.map((id) => {
+            {folderRows(visibleIds, (id) => {
               const item = world[id];
               if (!item) return null;
               const alias = matchedAlias(item);
@@ -528,6 +670,18 @@ export function WbSidePanel({
                     )}
                     <button
                       type="button"
+                      className="wb-side-panel-row-btn wb-folder-move"
+                      title={t("wbFolderMove")}
+                      aria-label={t("wbFolderMove")}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        openFolderDialog("move", { itemId: id });
+                      }}
+                    >
+                      <Icon name="wbFolder" size={14} />
+                    </button>
+                    <button
+                      type="button"
                       className="wb-side-panel-row-btn wb-side-panel-duplicate"
                       title={t("wbDuplicateTitle")}
                       aria-label={t("wbDuplicateTitle")}
@@ -557,6 +711,8 @@ export function WbSidePanel({
             })}
           </ul>
         )}
+
+        {renderFolderDialog()}
 
         <div className="wb-side-panel-hint">
           {t('wbPanelEmpty')}

@@ -54,6 +54,11 @@ export interface WorldbuildingActionsContext {
 export type WorldbuildingActions = Pick<
   EditorController,
   | 'updateWbField'
+  | "createWbFolder"
+  | "renameWbFolder"
+  | "deleteWbFolder"
+  | "toggleWbFolder"
+  | "setWbItemFolder"
   | 'setWbIcon'
   | 'setWbIconImage'
   | 'setWbImage'
@@ -93,7 +98,75 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
     ctrl,
   } = ctx;
 
+  const saveFolders = (): void => {
+    s.hasUnsavedChangesSinceLastBackup = true;
+    setSaveStatus("pending");
+    void saveAll();
+    bump();
+  };
+
+  // Nom deja pris par un autre dossier du meme type (casse ignoree).
+  const folderNameTaken = (name: string, category: string, exceptId: string): boolean =>
+    (s.projectData.wbFolders ?? []).some(
+      (folder) => folder.id !== exceptId && folder.category === category &&
+        folder.name.toLocaleLowerCase() === name.toLocaleLowerCase()
+    );
+
   return {
+    createWbFolder(name, category) {
+      const trimmed = name.trim().slice(0, 80);
+      if (!trimmed || folderNameTaken(trimmed, category, "")) return null;
+      const wbBefore = takeWbSnapshot();
+      const id = createWbId("wbf");
+      s.projectData.wbFolders = (s.projectData.wbFolders ?? []).concat([{ id, name: trimmed, category, parentId: null }]);
+      recordWbChange("wbHistFolderCreate", wbBefore);
+      saveFolders();
+      return id;
+    },
+
+    renameWbFolder(folderId, name) {
+      const trimmed = name.trim().slice(0, 80);
+      const current = (s.projectData.wbFolders ?? []).find((folder) => folder.id === folderId);
+      if (!current || !trimmed || folderNameTaken(trimmed, current.category, folderId)) return false;
+      const wbBefore = takeWbSnapshot();
+      s.projectData.wbFolders = (s.projectData.wbFolders ?? []).map((folder) =>
+        folder.id === folderId ? { ...folder, name: trimmed } : folder
+      );
+      recordWbChange("wbHistFolderRename", wbBefore);
+      saveFolders();
+      return true;
+    },
+
+    // Les fiches du dossier sont gardees : elles reviennent dans la liste.
+    deleteWbFolder(folderId) {
+      const wbBefore = takeWbSnapshot();
+      s.projectData.wbFolders = (s.projectData.wbFolders ?? []).filter((folder) => folder.id !== folderId);
+      Object.values(s.projectData.world).forEach((item) => {
+        if (item.folderId === folderId) item.folderId = null;
+      });
+      recordWbChange("wbHistFolderDelete", wbBefore);
+      saveFolders();
+    },
+
+    toggleWbFolder(folderId) {
+      s.projectData.wbFolders = (s.projectData.wbFolders ?? []).map((folder) =>
+        folder.id === folderId ? { ...folder, collapsed: !folder.collapsed } : folder
+      );
+      saveFolders();
+    },
+
+    setWbItemFolder(itemId, folderId) {
+      const item = s.projectData.world[itemId];
+      if (!item || item.folderId === folderId) return;
+      const folder = (s.projectData.wbFolders ?? []).find((entry) => entry.id === folderId);
+      if (folderId !== null && (!folder || folder.category !== item.wbType)) return;
+      const wbBefore = takeWbSnapshot();
+      item.folderId = folderId;
+      touchWbItem(item);
+      recordWbChange("wbHistFolderMove", wbBefore);
+      saveFolders();
+    },
+
     updateWbField(itemId, fieldKey, value) {
       const item = s.projectData.world[itemId];
 

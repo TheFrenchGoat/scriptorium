@@ -381,3 +381,13 @@ body.resizing-panel.resizing-row,
 body.resizing-panel.resizing-row * {
   cursor: row-resize !important;
 }
+
+/* Dossiers de fiches (1.8) */
+.wb-folder-head { display: flex; align-items: center; gap: 2px; border-radius: 5px; }
+.wb-folder-head:hover { background-color: var(--bg-hover); }
+.wb-folder-toggle { display: flex; flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0; padding: 5px 6px; border: none; background: transparent; color: var(--text-main); font-family: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.wb-folder-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-folder-list { list-style: none; margin: 0 0 0 10px; padding: 0 0 0 6px; border-left: 1px solid var(--border); }
+.wb-folder-form { display: flex; flex-direction: column; gap: 8px; }
+.wb-folder-choice { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
+.wb-folder-choice[aria-pressed="true"] { border: 1px solid var(--accent); }

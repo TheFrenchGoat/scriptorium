@@ -399,6 +399,19 @@ export const fr = {
   // PANNEAU DES FICHES
   // -------------------------------------------------------------------------
 
+  wbFolderNew: "Nouveau dossier",
+  wbFolderRename: "Renommer le dossier",
+  wbFolderDelete: "Supprimer le dossier",
+  wbFolderDeleteText: "Les fiches de ce dossier sont gard\u00e9es et reviennent dans la liste.",
+  wbFolderName: "Nom du dossier",
+  wbFolderType: "Type de fiches",
+  wbFolderExists: "Ce nom de dossier existe d\u00e9j\u00e0.",
+  wbFolderMove: "Ranger dans un dossier",
+  wbFolderNone: "Aucun dossier",
+  wbHistFolderCreate: "Cr\u00e9ation d\u2019un dossier",
+  wbHistFolderRename: "Renommage d\u2019un dossier",
+  wbHistFolderDelete: "Suppression d\u2019un dossier",
+  wbHistFolderMove: "Rangement d\u2019une fiche",
   wbPanelTitle: 'Fiches',
   wbPanelEmpty:
     'Cliquez sur un nom surligné dans le texte pour afficher sa fiche ici. Ctrl+clic l’ouvre dans un onglet.',
@@ -1768,6 +1781,19 @@ export const en: Record<TranslationKey, string> = {
   // SHEETS PANEL
   // -------------------------------------------------------------------------
 
+  wbFolderNew: "New folder",
+  wbFolderRename: "Rename folder",
+  wbFolderDelete: "Delete folder",
+  wbFolderDeleteText: "The sheets in this folder are kept and go back to the list.",
+  wbFolderName: "Folder name",
+  wbFolderType: "Sheet type",
+  wbFolderExists: "This folder name already exists.",
+  wbFolderMove: "Move to a folder",
+  wbFolderNone: "No folder",
+  wbHistFolderCreate: "Folder created",
+  wbHistFolderRename: "Folder renamed",
+  wbHistFolderDelete: "Folder deleted",
+  wbHistFolderMove: "Sheet moved",
   wbPanelTitle: 'Sheets',
   wbPanelEmpty:
     'Click a highlighted name in the text to show its sheet here. Ctrl+click opens it in a tab.',
