@@ -103,6 +103,7 @@ export function readConfig(dataDir: string): unknown {
  * options.dataDir : dossier de donnees a reutiliser (garde a la fermeture).
  */
 export async function launchApp(config?: Record<string, unknown>, options?: LaunchOptions): Promise<LaunchedApp> {
+  if (process.env.SCRIPTORIUM_TEST_TAURI) return launchTauriAsApp(config, options);
   const mainFile = path.join(ROOT, 'dist', 'main', 'main.js');
   if (!fs.existsSync(mainFile)) throw new Error('dist/main/main.js absent : lancez npm run build.');
   const keepDir = options?.dataDir !== undefined;
@@ -162,4 +163,56 @@ export async function launchApp(config?: Record<string, unknown>, options?: Laun
     cleanup();
     throw error;
   }
+}
+
+
+// Les memes tests sur la version Tauri (variable SCRIPTORIUM_TEST_TAURI).
+// app.evaluate est imite : choix de fichier et avertissement de projet.
+async function launchTauriAsApp(config?: Record<string, unknown>, options?: LaunchOptions): Promise<LaunchedApp> {
+  const tauri = require("../e2e-tauri/app-tauri") as typeof import("../e2e-tauri/app-tauri");
+  const launched = await tauri.launchTauri(config, options);
+  const dataDir = launched.dataDir;
+  const fake = {
+    evaluate: async (fn: (electron: unknown, arg: unknown) => unknown, arg?: unknown): Promise<unknown> => {
+      const warning = path.join(dataDir, "test-warning.txt");
+      const text = fs.existsSync(warning) ? fs.readFileSync(warning, "utf8") : undefined;
+      Reflect.set(globalThis, "scriptoriumProjectWarning", text);
+      const dialog: Record<string, unknown> = {};
+      const result = await fn({ dialog }, arg);
+      const choose = (dialog.showSaveDialog ?? dialog.showOpenDialog) as
+        | undefined
+        | (() => Promise<{ filePath?: string; filePaths?: string[] }>);
+      if (choose) {
+        const chosen = await choose();
+        const file = chosen.filePath ?? chosen.filePaths?.[0] ?? "";
+        fs.writeFileSync(path.join(dataDir, "test-dialog.txt"), file, "utf8");
+      }
+      return result;
+    }
+  };
+  // Fermeture normale : la fenetre enregistre avant de se fermer.
+  const quit = async (): Promise<void> => {
+    const gone = launched.page.waitForEvent("close", { timeout: 20000 }).catch(() => undefined);
+    await launched.page
+      .evaluate(() => {
+        type Bridge = { __TAURI_INTERNALS__: { invoke: (name: string) => Promise<unknown> } };
+        void (window as unknown as Bridge).__TAURI_INTERNALS__.invoke("test_close");
+      })
+      .catch(() => undefined);
+    await gone;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  };
+  return {
+    app: fake as unknown as ElectronApplication,
+    page: launched.page,
+    dataDir,
+    close: async () => {
+      await quit();
+      await launched.close();
+    },
+    closeAndRead: async () => {
+      await quit();
+      return launched.closeAndRead();
+    }
+  };
 }

@@ -141,6 +141,7 @@ fn main() {
             files::export_write,
             files::read_cover,
             files::import_read,
+            files::warn_user,
             pdf::export_pdf,
             system::set_full_screen,
             system::open_external,

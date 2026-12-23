@@ -5,7 +5,7 @@
 import { createProjectStorage, type ProjectDisk } from "../shared/project-storage";
 import { createSettingsStore } from "../shared/settings-store";
 import { createBackupStorage } from "../shared/backup-storage";
-import { mainText, setMainLanguageSource } from "../shared/main-texts";
+import { mainMessage, mainText, setMainLanguageSource } from "../shared/main-texts";
 import { sanitizeChapterHtml } from "../shared/sanitize";
 import { createExportApi } from "./tauri-exports";
 import { createImportApi } from "./tauri-imports";
@@ -202,6 +202,19 @@ export function installTauriApi(): void {
     }
     await invoke("close_ready");
   };
+
+  // Projets abimes ou illisibles : prevenir, comme la version Electron.
+  void projects
+    .start()
+    .then(async (report) => {
+      if (!report.unavailable && report.damaged.length === 0) return;
+      language = await read<LanguageCode>("language");
+      const message = report.unavailable
+        ? mainMessage("projectFilesUnavailable")
+        : mainMessage("projectFilesDamaged", { files: report.damaged.join(", ") });
+      await invoke("warn_user", { message });
+    })
+    .catch((error: unknown) => console.error("[projets]", error));
 
   window.api = new Proxy(done, {
     get(target, name) {

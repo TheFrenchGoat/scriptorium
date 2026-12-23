@@ -132,3 +132,20 @@ pub fn import_read(path: String) -> Result<tauri::ipc::Response, String> {
     let data = fs::read(&source).map_err(|error| format!("lecture: {}", error))?;
     Ok(tauri::ipc::Response::new(data))
 }
+
+
+// Avertissement au demarrage (projet abime ou illisible). Dans les tests,
+// le message est note dans test-warning.txt, sans ouvrir de fenetre.
+#[tauri::command(async)]
+pub fn warn_user(window: tauri::WebviewWindow, message: String) {
+    if let Some(dir) = crate::test_data_dir() {
+        let _ = fs::write(dir.join("test-warning.txt"), message);
+        return;
+    }
+    rfd::MessageDialog::new()
+        .set_parent(&window)
+        .set_level(rfd::MessageLevel::Warning)
+        .set_title("Scriptorium")
+        .set_description(message)
+        .show();
+}
