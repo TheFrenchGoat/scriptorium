@@ -2152,7 +2152,7 @@ export function StatsModal({
           className="btn-primary"
           onClick={openNewGoal}
         >
-          {t('goalNew')}
+          <span><Icon name="plus" size={14} /> {t('goalNew')}</span>
         </button>
       </div>
 

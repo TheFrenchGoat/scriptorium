@@ -1197,7 +1197,7 @@ export function ProjectsPage({
                 openNewProjectModal
               }
             >
-              {t('newProject')}
+              <span><Icon name="plus" size={14} /> {t('newProject')}</span>
             </button>
           </div>
         </header>
@@ -1224,7 +1224,7 @@ export function ProjectsPage({
                   openNewProjectModal
                 }
               >
-                {t('newProject')}
+                <span><Icon name="plus" size={14} /> {t('newProject')}</span>
               </button>
             </div>
           ) : (

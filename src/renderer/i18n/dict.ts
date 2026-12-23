@@ -30,7 +30,7 @@ export const fr = {
   // -------------------------------------------------------------------------
 
   importProject: 'Importer',
-  newProject: '+ Nouveau Projet',
+  newProject: 'Nouveau Projet',
   noProjects: 'Aucun projet pour le moment. Créez-en un !',
   noProjectsHint:
     'Commencez à écrire votre prochaine histoire dès maintenant.',
@@ -881,7 +881,7 @@ export const fr = {
   // -------------------------------------------------------------------------
 
   goalsTitle: 'Objectifs du projet',
-  goalNew: '+ Nouvel objectif',
+  goalNew: 'Nouvel objectif',
   goalEdit: 'Modifier l’objectif',
   goalName: 'Nom de l’objectif',
   goalNamePlaceholder: 'ex : Premier jet',
@@ -1195,7 +1195,7 @@ export const fr = {
   autoRepTo: 'Remplacé par',
   autoRepFromPlaceholder: 'ex : tjrs',
   autoRepToPlaceholder: 'ex : toujours',
-  autoRepAdd: '+ Ajouter',
+  autoRepAdd: 'Ajouter',
   autoRepDelete: 'Supprimer',
   autoRepEmpty: 'Aucun remplacement pour le moment.',
   autoRepWarnWord: 'Un seul mot, sans espace ni ponctuation : sinon il ne sera jamais remplacé.',
@@ -1210,7 +1210,7 @@ export const fr = {
   notesChapterHint: 'Enregistrée automatiquement. Jamais exportée.',
   notesPanelEmpty: 'Ouvrez un chapitre pour voir sa note.',
   commentsLabel: 'Commentaires',
-  commentAddBtn: '+ Commenter la sélection',
+  commentAddBtn: 'Commenter la sélection',
   commentAddTitle: 'Sélectionnez un passage du chapitre, puis cliquez ici (ou Ctrl+Alt+M)',
   commentHideResolved: 'Masquer les résolus',
   commentPlaceholder: 'Votre commentaire… (Ctrl+Entrée pour enregistrer)',
@@ -1394,7 +1394,7 @@ export const en: Record<TranslationKey, string> = {
   // -------------------------------------------------------------------------
 
   importProject: 'Import',
-  newProject: '+ New Project',
+  newProject: 'New Project',
   noProjects: 'No projects yet. Create one!',
   noProjectsHint:
     'Start writing your next story right now.',
@@ -2116,7 +2116,7 @@ export const en: Record<TranslationKey, string> = {
   // -------------------------------------------------------------------------
 
   goalsTitle: 'Project goals',
-  goalNew: '+ New goal',
+  goalNew: 'New goal',
   goalEdit: 'Edit goal',
   goalName: 'Goal name',
   goalNamePlaceholder: 'e.g. First draft',
@@ -2422,7 +2422,7 @@ export const en: Record<TranslationKey, string> = {
   autoRepTo: 'Replaced with',
   autoRepFromPlaceholder: 'e.g. btw',
   autoRepToPlaceholder: 'e.g. by the way',
-  autoRepAdd: '+ Add',
+  autoRepAdd: 'Add',
   autoRepDelete: 'Delete',
   autoRepEmpty: 'No replacements yet.',
   autoRepWarnWord: 'A single word, without spaces or punctuation: otherwise it will never be replaced.',
@@ -2437,7 +2437,7 @@ export const en: Record<TranslationKey, string> = {
   notesChapterHint: 'Saved automatically. Never exported.',
   notesPanelEmpty: 'Open a chapter to see its note.',
   commentsLabel: 'Comments',
-  commentAddBtn: '+ Comment on selection',
+  commentAddBtn: 'Comment on selection',
   commentAddTitle: 'Select a passage of the chapter, then click here (or Ctrl+Alt+M)',
   commentHideResolved: 'Hide resolved',
   commentPlaceholder: 'Your comment… (Ctrl+Enter to save)',

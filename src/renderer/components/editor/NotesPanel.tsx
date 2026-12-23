@@ -379,7 +379,7 @@ export function NotesPanel({
                 onMouseDown={(event) => { event.preventDefault(); }}
                 onClick={() => { applyCapture(captureCommentSelection()); }}
               >
-                {t('commentAddBtn')}
+                <span><Icon name="plus" size={14} /> {t('commentAddBtn')}</span>
               </button>
             )}
 

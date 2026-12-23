@@ -6,6 +6,7 @@
 //   appliquee pendant la frappe (voir lib/auto-replace.ts) ;
 // - Typographie : reglages du livre, analyse du chapitre ou du livre,
 //   corrections une a une ou en une fois (voir controller/typography-actions.ts).
+import { Icon } from '../../common/Icon';
 import React, { useEffect, useState } from 'react';
 import { useI18n } from '../../../i18n';
 import { Modal } from '../../common/Modal';
@@ -1034,7 +1035,7 @@ checked={autoEnabled}
    )}
 
           <button type="button" className="autorep-add" onClick={addRule}>
-     {t('autoRepAdd')}
+     <span><Icon name="plus" size={14} /> {t('autoRepAdd')}</span>
           </button>
         </div>
       )}
