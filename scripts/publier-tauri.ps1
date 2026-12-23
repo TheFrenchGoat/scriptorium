@@ -98,11 +98,11 @@ try {
   } else {
     $branche = (Lancer "git" @("rev-parse", "--abbrev-ref", "HEAD"))[0]
     if ($branche -ne "main") { throw ("Branche " + $branche + " : il faut etre sur main") }
-    if (@(Lancer "git" @("status", "--porcelain")).Count -gt 0) { throw "Des modifications ne sont pas enregistrees" }
+    if ((Lancer "git" @("status", "--porcelain")).Count -gt 0) { throw "Des modifications ne sont pas enregistrees" }
     Lancer "git" @("fetch", "-q", "origin") | Out-Null
     if ([int](Lancer "git" @("rev-list", "--count", "HEAD..origin/main"))[0] -ne 0) { throw "Ce PC est en retard sur GitHub" }
-    if (@(Lancer "git" @("tag", "-l", $tag)).Count -gt 0) { throw ("Le tag " + $tag + " existe deja") }
-    if (@(Lancer "git" @("ls-remote", "--tags", "origin", ("refs/tags/" + $tag))).Count -gt 0) { throw ("Le tag " + $tag + " existe deja sur GitHub") }
+    if ((Lancer "git" @("tag", "-l", $tag)).Count -gt 0) { throw ("Le tag " + $tag + " existe deja") }
+    if ((Lancer "git" @("ls-remote", "--tags", "origin", ("refs/tags/" + $tag))).Count -gt 0) { throw ("Le tag " + $tag + " existe deja sur GitHub") }
     $cle = Join-Path $env:USERPROFILE ".tauri\scriptorium.key"
     if (-not (Test-Path -LiteralPath $cle)) { throw ("Cle privee absente : " + $cle) }
     $publique = [string]$conf.plugins.updater.pubkey
