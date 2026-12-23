@@ -1,7 +1,7 @@
 # Dépendances (régénérées via `npm install`, ne jamais committer)
 node_modules/
 
-# Sorties de build (tsc, vite, electron-builder)
+# Sorties de build (vite, cargo)
 dist/
 release/
 

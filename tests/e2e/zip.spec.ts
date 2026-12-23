@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
 import zlib from 'node:zlib';
-import { createRequire } from 'node:module';
+import { buildZipBytes, deflateRawWeb } from '../../src/shared/zip-build';
 
 /* Verifie le module de compression ZIP (EPUB, ODT) construit dans dist/main :
    chaque fichier doit se relire a l identique, avec des CRC corrects. */
@@ -12,8 +11,10 @@ interface EntreeZip {
   store?: boolean;
 }
 
-interface ModuleZip {
-  buildZip: (entries: readonly EntreeZip[], date?: Date) => Promise<Buffer>;
+
+async function buildZip(entries: readonly EntreeZip[], date?: Date): Promise<Buffer> {
+  const messages = { tooManyFiles: "trop de fichiers", tooLarge: "archive trop grande" };
+  return Buffer.from(await buildZipBytes([...entries], { deflateRaw: deflateRawWeb, date, messages }));
 }
 
 interface EntreeLue {
@@ -27,10 +28,6 @@ interface EntreeLue {
   donnees: Buffer;
 }
 
-function chargerModuleZip(): ModuleZip {
-  const charger = createRequire(path.resolve(process.cwd(), 'package.json'));
-  return charger('./dist/main/zip-writer.js') as ModuleZip;
-}
 
 function donneesBinaires(taille: number): Buffer {
   const resultat = Buffer.alloc(taille);
@@ -84,7 +81,6 @@ function lireArchive(archive: Buffer): EntreeLue[] {
 }
 
 test('archive ZIP : contenu, CRC et compression', async () => {
-  const { buildZip } = chargerModuleZip();
   const e = String.fromCharCode(233);
   const oe = String.fromCharCode(339);
   const tiret = String.fromCharCode(8212);

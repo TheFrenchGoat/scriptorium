@@ -8,8 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 import { test, expect } from '@playwright/test';
-import { importDocxProject } from '../../src/main/docx-importer';
-import { importOdtProject } from '../../src/main/odt-importer';
+import { importDocxBytes } from '../../src/shared/docx-importer';
+import { importOdtBytes } from '../../src/shared/odt-importer';
 
 const INTRO = 'Ceci est un texte ordinaire pour le test des exposants, sans aucun titre.';
 
@@ -60,7 +60,7 @@ test('exposants importes depuis un fichier Word', async () => {
       '<w:p>' + docxRun('H') + docxRun('2', 'subscript') + docxRun('O et 3') + docxRun('4', 'baseline') + '</w:p>' +
       '</w:body></w:document>';
     const filePath = writeZip(dir, 'exposants.docx', 'word/document.xml', documentXml);
-    const flat = flatten(await importDocxProject(filePath));
+    const flat = flatten(await importDocxBytes(new Uint8Array(fs.readFileSync(filePath)), filePath));
     expect(flat).toContain('Le XIX<sup>e</sup> siecle commence.');
     expect(flat).toContain('Le 1<sup>er</sup> mai.');
     expect(flat).toContain('H2O et 34');
@@ -93,7 +93,7 @@ test('exposants importes depuis un fichier LibreOffice', async () => {
       '<text:p>H' + odtSpan('T3', '2') + 'O et 3' + odtSpan('T4', '4') + '</text:p>' +
       '</office:text></office:body></office:document-content>';
     const filePath = writeZip(dir, 'exposants.odt', 'content.xml', contentXml);
-    const flat = flatten(await importOdtProject(filePath));
+    const flat = flatten(await importOdtBytes(new Uint8Array(fs.readFileSync(filePath)), filePath));
     expect(flat).toContain('Le XIX<sup>e</sup> siecle commence.');
     expect(flat).toContain('Le 1<sup>er</sup> mai.');
     expect(flat).toContain('H2O et 34');

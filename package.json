@@ -2,7 +2,6 @@
   "name": "scriptorium",
   "version": "1.7.0",
   "description": "Éditeur d'écriture moderne",
-  "main": "dist/main/main.js",
   "author": "",
   "license": "ISC",
   "repository": {
@@ -10,53 +9,18 @@
     "url": "https://github.com/TheFrenchGoat/scriptorium.git"
   },
   "scripts": {
-    "dev": "concurrently -k \"npm:dev:renderer\" \"npm:dev:electron\"",
     "dev:renderer": "vite",
     "essai": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/essai-tauri.ps1",
     "essai:copie": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/essai-tauri.ps1 -Copie",
-    "dev:electron": "tsc -p tsconfig.main.json && cross-env SCRIPTORIUM_DEV_SERVER=http://localhost:5173 electron .",
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
-    "build:main": "tsc -p tsconfig.main.json",
     "build:renderer": "vite build",
-    "build": "npm run clean && npm run build:main && npm run build:renderer",
-    "start": "npm run build && electron .",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.main.json --noEmit",
-    "test:e2e": "npm run build && playwright test",
-    "dist": "npm run build && electron-builder",
-    "release": "npm run build && electron-builder --publish always"
-  },
-  "build": {
-    "appId": "com.scriptorium.app",
-    "productName": "Scriptorium",
-    "asar": true,
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "package.json"
-    ],
-    "win": {
-      "target": "nsis",
-      "icon": "icon.ico"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
-    },
-    "publish": {
-      "provider": "github",
-      "owner": "TheFrenchGoat",
-      "repo": "scriptorium",
-      "releaseType": "draft"
-    }
+    "build": "npm run clean && npm run build:renderer",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:e2e": "npm run build && cargo build --manifest-path src-tauri/Cargo.toml && playwright test",
+    "test:tauri": "playwright test --config playwright.tauri.config.ts"
   },
   "dependencies": {
-    "adm-zip": "^0.6.0",
     "docx": "^9.16.2",
-    "electron-store": "^12.0.0",
-    "electron-updater": "^6.8.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sanitize-html": "^2.18.2"
@@ -69,10 +33,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/sanitize-html": "^2.16.2",
     "@vitejs/plugin-react": "^6.3.1",
-    "concurrently": "^9.2.5",
-    "cross-env": "^7.0.3",
-    "electron": "^45.6.1",
-    "electron-builder": "^26.15.3",
+    "adm-zip": "^0.6.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   }

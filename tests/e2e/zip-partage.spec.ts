@@ -7,8 +7,6 @@
 
 import { expect, test } from "@playwright/test";
 import zlib from "node:zlib";
-import { buildZip, type ZipEntry } from "../../src/main/zip-writer";
-import { decodeImageDataUrl } from "../../src/main/export-images";
 import { buildZipBytes, crc32Table, deflateRawWeb, type ZipBuildEntry } from "../../src/shared/zip-build";
 import { decodeImageDataUrlBytes } from "../../src/shared/image-data-url";
 
@@ -82,14 +80,6 @@ function readZip(data: Uint8Array): Map<string, ReadEntry> {
 
 test("ZIP partage : meme archive que la version precedente, lisible avec la compression du navigateur", async () => {
   const entries = sampleEntries();
-  const mainEntries: ZipEntry[] = entries.map((entry) => ({
-    name: entry.name,
-    data: typeof entry.data === "string" ? entry.data : Buffer.from(entry.data),
-    store: entry.store
-  }));
-  const viaMain = await buildZip(mainEntries, DATE);
-  const viaShared = await buildZipBytes(entries, { deflateRaw: nodeDeflate, date: DATE, messages: MESSAGES });
-  expect(Buffer.from(viaShared).equals(viaMain), "meme archive octet pour octet").toBe(true);
 
   const binary = sampleBinary();
   expect(crc32Table(binary)).toBe(zlib.crc32(binary) >>> 0);
@@ -121,9 +111,6 @@ test("Images des exports : data URL decodees comme avant, entrees invalides refu
     expect(shared).not.toBeNull();
     expect(Buffer.from(shared?.data ?? new Uint8Array(0)).equals(bytes)).toBe(true);
     expect(shared?.extension).toBe(kind === "png" ? "png" : "jpg");
-    const viaMain = decodeImageDataUrl(url);
-    expect(viaMain?.data.equals(bytes)).toBe(true);
-    expect(viaMain?.mediaType).toBe("image/" + kind);
   }
   const invalid = [
     "data:image/gif;base64,AAAA",
@@ -135,6 +122,5 @@ test("Images des exports : data URL decodees comme avant, entrees invalides refu
   ];
   for (const url of invalid) {
     expect(decodeImageDataUrlBytes(url), url).toBeNull();
-    expect(decodeImageDataUrl(url), url).toBeNull();
   }
 });

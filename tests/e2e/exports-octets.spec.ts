@@ -3,25 +3,12 @@
 // fichier sans l ecrire. Les fonctions qui recoivent un chemin ecrivent ces
 // octets : le fichier obtenu doit contenir les memes elements.
 
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { test, expect } from "@playwright/test";
 import AdmZip from "adm-zip";
-import { buildExportDocxBytes, generateExportDocx } from "../../src/main/export-docx";
-import { buildExportOdtBytes, generateExportOdt } from "../../src/main/export-odt";
-import {
-  buildExportEpubBytes,
-  generateExportEpub,
-  normalizeEpubExportOptions,
-  type EpubCover
-} from "../../src/main/export-epub";
-import {
-  buildScreenplayDocxBytes,
-  buildScreenplayOdtBytes,
-  generateScreenplayDocx,
-  generateScreenplayOdt
-} from "../../src/main/export-screenplay";
+import { buildExportDocxBytes } from "../../src/shared/export-docx";
+import { buildExportOdtBytes } from "../../src/shared/export-odt";
+import { buildExportEpubBytes, normalizeEpubExportOptions, type EpubCover } from "../../src/shared/export-epub";
+import { buildScreenplayDocxBytes, buildScreenplayOdtBytes } from "../../src/shared/export-screenplay";
 import { normalizeScreenplayExportDocument } from "../../src/shared/screenplay-export";
 import { normalizeExportSettings } from "../../src/shared/export-settings";
 import type { ExportDocument } from "../../src/shared/export-document";
@@ -104,14 +91,6 @@ function expectZipBytes(bytes: Uint8Array): void {
   expect(bytes[1]).toBe(0x4b);
 }
 
-async function inTempDir(work: (dir: string) => Promise<void>): Promise<void> {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scriptorium-t4c-"));
-  try {
-    await work(dir);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-}
 
 test("Roman : export Word en octets, fichier ecrit equivalent", async () => {
   const doc = documentRoman();
@@ -123,13 +102,6 @@ test("Roman : export Word en octets, fichier ecrit equivalent", async () => {
   expect(xml).toContain("Chapitre 2");
   expect(xml).toContain("Texte en gras");
 
-  await inTempDir(async (dir) => {
-    const file = path.join(dir, "roman.docx");
-    await generateExportDocx(file, doc);
-    const written = archive(fs.readFileSync(file));
-    expect(names(written)).toEqual(names(zip));
-    expect(entryText(written, "word/document.xml")).toContain("Premier paragraphe du chapitre.");
-  });
 });
 
 test("Roman : export ODT en octets, fichier ecrit identique (hors date)", async () => {
@@ -143,14 +115,6 @@ test("Roman : export ODT en octets, fichier ecrit identique (hors date)", async 
   expect(content).toContain("Premier paragraphe du chapitre.");
   expect(content).toContain("Chapitre 2");
 
-  await inTempDir(async (dir) => {
-    const file = path.join(dir, "roman.odt");
-    await generateExportOdt(file, doc);
-    const written = archive(fs.readFileSync(file));
-    expect(names(written)).toEqual(names(zip));
-    expect(entryText(written, "content.xml")).toBe(content);
-    expect(entryText(written, "styles.xml")).toBe(entryText(zip, "styles.xml"));
-  });
 });
 
 test("Roman : export ePub en octets, avec et sans couverture", async () => {
@@ -171,28 +135,6 @@ test("Roman : export ePub en octets, avec et sans couverture", async () => {
   expect(names(withCover)).toContain("OEBPS/images/cover.png");
   expect(entryText(withCover, "OEBPS/content.opf")).toContain("cover-image");
 
-  await inTempDir(async (dir) => {
-    const missing = path.join(dir, "absente.png");
-    const fileWithout = path.join(dir, "sans.epub");
-    const resultWithout = await generateExportEpub(
-      fileWithout,
-      doc,
-      normalizeEpubExportOptions({ identifier: IDENTIFIANT, coverPath: missing })
-    );
-    expect(resultWithout.coverMissing).toBe(true);
-    expect(names(archive(fs.readFileSync(fileWithout)))).toEqual(names(zip));
-
-    const coverFile = path.join(dir, "couverture.png");
-    fs.writeFileSync(coverFile, png);
-    const fileWith = path.join(dir, "avec.epub");
-    const resultWith = await generateExportEpub(
-      fileWith,
-      doc,
-      normalizeEpubExportOptions({ identifier: IDENTIFIANT, coverPath: coverFile })
-    );
-    expect(resultWith.coverMissing).toBe(false);
-    expect(names(archive(fs.readFileSync(fileWith)))).toEqual(names(withCover));
-  });
 });
 
 test("Scenario : exports Word et ODT en octets, fichiers ecrits equivalents", async () => {
@@ -209,15 +151,4 @@ test("Scenario : exports Word et ODT en octets, fichiers ecrits equivalents", as
   expect(entryText(odtZip, "meta.xml")).toContain("Scriptorium");
   const content = entryText(odtZip, "content.xml");
 
-  await inTempDir(async (dir) => {
-    const docxFile = path.join(dir, "scenario.docx");
-    await generateScreenplayDocx(docxFile, doc);
-    expect(names(archive(fs.readFileSync(docxFile)))).toEqual(names(docxZip));
-
-    const odtFile = path.join(dir, "scenario.odt");
-    await generateScreenplayOdt(odtFile, doc);
-    const writtenOdt = archive(fs.readFileSync(odtFile));
-    expect(names(writtenOdt)).toEqual(names(odtZip));
-    expect(entryText(writtenOdt, "content.xml")).toBe(content);
-  });
 });

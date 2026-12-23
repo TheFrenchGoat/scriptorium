@@ -4,7 +4,7 @@
 // Fonctions pures : l application n est pas lancee.
 
 import { test, expect } from '@playwright/test';
-import { sanitizeChapterHtml, sanitizeScreenplayHtml } from '../../src/main/sanitize';
+import { sanitizeChapterHtml, sanitizeScreenplayHtml } from '../../src/shared/sanitize';
 
 test('exposant garde dans un chapitre', () => {
   expect(sanitizeChapterHtml('<p>Le XIX<sup>e</sup> siecle</p>')).toBe('<p>Le XIX<sup>e</sup> siecle</p>');

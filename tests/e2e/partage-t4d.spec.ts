@@ -4,13 +4,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect } from "@playwright/test";
-import * as ancienSanitize from "../../src/main/sanitize";
 import * as nouveauSanitize from "../../src/shared/sanitize";
-import * as ancienTextes from "../../src/main/main-texts";
 import * as nouveauTextes from "../../src/shared/main-texts";
-import * as ancienChapitres from "../../src/main/import-chapters";
 import * as nouveauChapitres from "../../src/shared/import-chapters";
-import * as ancienHtml from "../../src/main/import-html";
 import * as nouveauHtml from "../../src/shared/import-html";
 import { randomUUID } from "../../src/shared/unique-id";
 
@@ -58,16 +54,6 @@ test("src/shared: aucun import de Node.js ni d Electron", () => {
   expect(fautes).toEqual([]);
 });
 
-test("anciens chemins de src/main: memes fonctions que src/shared", () => {
-  expect(ancienSanitize.sanitizeProjectData).toBe(nouveauSanitize.sanitizeProjectData);
-  expect(ancienSanitize.sanitizeChapterHtml).toBe(nouveauSanitize.sanitizeChapterHtml);
-  expect(ancienSanitize.CHAPTER_HTML_SANITIZE_OPTIONS).toBe(nouveauSanitize.CHAPTER_HTML_SANITIZE_OPTIONS);
-  expect(ancienTextes.mainMessage).toBe(nouveauTextes.mainMessage);
-  expect(ancienTextes.setMainLanguageSource).toBe(nouveauTextes.setMainLanguageSource);
-  expect(ancienChapitres.splitDocument).toBe(nouveauChapitres.splitDocument);
-  expect(ancienHtml.projectNameFromFilePath).toBe(nouveauHtml.projectNameFromFilePath);
-  expect(ancienHtml.escapeHtml).toBe(nouveauHtml.escapeHtml);
-});
 
 test("identifiants uniques sans node:crypto, doublons remplaces", () => {
   const vus = new Set<string>();

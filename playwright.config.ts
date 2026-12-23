@@ -1,8 +1,10 @@
 // playwright.config.ts
-// Tests automatiques de Scriptorium (Electron), un test a la fois.
+// Tests automatiques de l interface de Scriptorium (Tauri), un test a la fois.
 // Lancement : npm run test:e2e (construit l'application puis lance les tests).
 
 import { defineConfig } from '@playwright/test';
+
+process.env.SCRIPTORIUM_TEST_TAURI = '1';
 
 export default defineConfig({
   testDir: './tests/e2e',

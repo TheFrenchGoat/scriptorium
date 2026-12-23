@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
 
-// Le renderer est chargé en file:// par Electron en production : base './'
+// Le renderer est chargé depuis les fichiers de l application : base './'
 // est indispensable pour que les assets soient résolus relativement.
 export default defineConfig({
   root: path.resolve(__dirname, 'src/renderer'),

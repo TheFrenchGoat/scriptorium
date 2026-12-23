@@ -12,11 +12,11 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { decodeTextBytes, decodeUtf8 } from '../../src/shared/text-decode';
 import { inflateRawWeb, readZipArchive, zipCrc32 } from '../../src/shared/zip-read';
-import { importDocxBytes, importDocxProject } from '../../src/main/docx-importer';
-import { importOdtBytes, importOdtProject } from '../../src/main/odt-importer';
-import { importTextBytes, importTextProject } from '../../src/main/text-importer';
-import { importFountainBytes } from '../../src/main/fountain-importer';
-import { mainMessage } from '../../src/main/main-texts';
+import { importDocxBytes } from '../../src/shared/docx-importer';
+import { importOdtBytes } from '../../src/shared/odt-importer';
+import { importTextBytes } from '../../src/shared/text-importer';
+import { importFountainBytes } from '../../src/shared/fountain-importer';
+import { mainMessage } from '../../src/shared/main-texts';
 
 const REPLACEMENT = String.fromCharCode(0xfffd);
 const E_ACUTE = String.fromCharCode(0xe9);
@@ -210,7 +210,6 @@ test('Imports DOCX et ODT a partir des octets du fichier', async () => {
     expect(Object.keys(docxChapters)).toEqual(['Chapitre 1', 'Chapitre 2']);
     expect(docxChapters['Chapitre 1'] ?? '').toContain('Texte un.');
     expect(docxResult.projectName).toBe('Mon livre');
-    expect(await importDocxProject(docxPath)).toEqual(docxResult);
 
     const odt = new AdmZip();
     odt.addFile('content.xml', Buffer.from(ODT_XML, 'utf8'));
@@ -223,7 +222,6 @@ test('Imports DOCX et ODT a partir des octets du fichier', async () => {
     expect(Object.keys(odtChapters)).toEqual(['Chapitre 1', 'Chapitre 2']);
     expect(odtChapters['Chapitre 2'] ?? '').toContain('Texte deux.');
     expect(odtResult.projectName).toBe('Mon livre');
-    expect(await importOdtProject(odtPath)).toEqual(odtResult);
 
     // Erreurs : memes messages qu avant.
     const other = new AdmZip();
@@ -257,7 +255,6 @@ test('Imports texte, Markdown et Fountain a partir des octets du fichier', async
     expect(Object.keys(textChapters)).toEqual(['Chapitre 1', 'Chapitre 2']);
     expect(textChapters['Chapitre 1'] ?? '').toContain('Caf' + E_ACUTE);
     expect(textResult.format).toBe('txt');
-    expect(await importTextProject(textPath)).toEqual(textResult);
 
     const markdown = ['# Chapitre 1', '', 'Un **mot**.', '', '# Chapitre 2', '', 'Fin.'].join(lf);
     const markdownResult = await importTextBytes(new Uint8Array(Buffer.from(markdown, 'utf8')), 'essai.md');
