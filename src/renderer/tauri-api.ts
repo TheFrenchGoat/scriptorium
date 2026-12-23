@@ -10,6 +10,7 @@ import { sanitizeChapterHtml } from "../shared/sanitize";
 import { createExportApi } from "./tauri-exports";
 import { createImportApi } from "./tauri-imports";
 import { createGrammarApi } from "./tauri-grammar";
+import { createUpdateApi } from "./tauri-updates";
 import type { ProjectData } from "../shared/types";
 import type { EditorPrefs, GrammarPrefs, LanguageCode, LegacyData, ProjectsMap, ScriptoriumApi, ThemeName, UiState, WritingStats } from "../shared/types";
 
@@ -87,7 +88,19 @@ export function installTauriApi(): void {
   // Taches a terminer avant la fermeture (lot T5d).
   const handlers = new Set<() => Promise<void> | void>();
 
+  // Lot T11c2: tout est enregistre avant d installer une mise a jour.
+  // En cas de doute, l installation est refusee.
+  const saveBeforeInstall = async (): Promise<void> => {
+    const tasks = Array.from(handlers, (handler) => Promise.resolve().then(handler));
+    const late = new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error("enregistrement trop long")), 10000));
+    await Promise.race([Promise.all(tasks), late]);
+    await projects.waitForWrites(10000);
+    if (projects.hasPendingWrites()) throw new Error("enregistrement non termine");
+    await settings.get("language");
+  };
+
   const done: Partial<ScriptoriumApi> = {
+    ...createUpdateApi(invoke, saveBeforeInstall),
     ...createExportApi(invoke),
     ...createImportApi(invoke),
     ...createGrammarApi(invoke, settings),
@@ -143,7 +156,6 @@ export function installTauriApi(): void {
     renameProjectBackups: (oldName: string, newName: string) => backups.renameProject(oldName, newName),
     sanitizeHtml: async (html: string) => sanitizeChapterHtml(html),
     getAppVersion: async () => (await invoke("app_version")) as string,
-    getPendingUpdate: async () => null,
     // Lot T9a : plein ecran et liens externes.
     setFullScreen: async (enabled: boolean) => {
       await invoke("set_full_screen", { enabled });

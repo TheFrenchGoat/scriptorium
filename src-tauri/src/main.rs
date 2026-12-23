@@ -20,6 +20,7 @@ mod menu;
 mod pdf;
 mod system;
 mod grammar;
+mod update;
 
 // Reglages par defaut de WebView2 dans Tauri, gardes quand on en ajoute un.
 const WEBVIEW_DEFAULT_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
@@ -123,6 +124,7 @@ fn configure<'a, R: tauri::Runtime, M: Manager<R>>(
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             user_data_path,
             app_version,
@@ -147,6 +149,10 @@ fn main() {
             grammar::lt_check,
             grammar::lt_pick_folder,
             grammar::lt_install,
+            update::update_check,
+            update::update_download,
+            update::update_progress,
+            update::update_install,
             menu::set_comment_label,
             close_ready,
             test_close
