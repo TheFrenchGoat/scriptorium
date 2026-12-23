@@ -1489,6 +1489,8 @@ function sanitizeChapterMeta(value: unknown, chapters: Record<string, string>): 
     if (typeof color === 'string' && CHAPTER_COLOR_PATTERN.test(color)) {
       meta.color = color.toLowerCase();
     }
+    const summary = raw["summary"];
+    if (typeof summary === "string" && summary.trim().length > 0) meta.summary = summary.slice(0, 2000);
     const target = raw['targetWords'];
     if (typeof target === 'number' && Number.isFinite(target) && target >= 1) {
       meta.targetWords = Math.min(Math.floor(target), CHAPTER_TARGET_MAX);

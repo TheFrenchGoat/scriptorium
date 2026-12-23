@@ -695,6 +695,8 @@ export interface ChapterMeta {
   color?: string;
   /** Objectif de mots du chapitre (entier positif). */
   targetWords?: number;
+  /** Resume libre du chapitre (plan du livre). */
+  summary?: string;
 }
 
 /** Modification partielle des réglages d’un chapitre : null efface la valeur. */

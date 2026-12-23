@@ -64,6 +64,12 @@ export function applyChapterMetaPatch(current: ChapterMeta | undefined, patch: C
     const normalized = normalizeChapterColor(color);
     if (normalized) next.color = normalized;
   }
+  const summary = patch.summary;
+  if (summary === null) delete next.summary;
+  else if (typeof summary === "string") {
+    if (summary.trim()) next.summary = summary.slice(0, 2000);
+    else delete next.summary;
+  }
   const target = patch.targetWords;
   if (target === null) delete next.targetWords;
   else if (typeof target === 'number' && Number.isFinite(target)) {

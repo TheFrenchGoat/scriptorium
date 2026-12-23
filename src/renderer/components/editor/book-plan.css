@@ -1,0 +1,17 @@
+/* Plan du livre (1.8) */
+.book-plan { position: absolute; inset: 0; z-index: 41; display: flex; flex-direction: column; background: var(--bg-app); color: var(--text-main); font-family: var(--ui-font-family); }
+.book-plan-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: var(--bg-panel); border-bottom: 1px solid var(--border); }
+.book-plan-heading { font-weight: 600; }
+.book-plan-close, .book-plan-move { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: none; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.book-plan-close:hover, .book-plan-move:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-main); }
+.book-plan-move:disabled { opacity: 0.3; cursor: default; }
+.book-plan-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 16px; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; align-content: start; }
+.book-plan-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--bg-panel); border: 1px solid var(--border); border-top: 3px solid var(--border); border-radius: var(--radius); }
+.book-plan-card-head { display: flex; align-items: center; gap: 4px; cursor: grab; }
+.book-plan-number { color: var(--text-muted); font-size: 12px; font-weight: 700; }
+.book-plan-title { flex: 1 1 auto; min-width: 0; padding: 2px 4px; border: none; background: transparent; color: var(--text-main); font: inherit; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.book-plan-title:hover { color: var(--accent); }
+.book-plan-info { color: var(--text-muted); font-size: 12px; }
+.book-plan-summary { min-height: 90px; resize: vertical; padding: 6px 8px; background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border); border-radius: var(--radius); font: inherit; font-size: 13px; }
+.book-plan-cast { display: flex; flex-wrap: wrap; gap: 4px; }
+.book-plan-chip { padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; font-size: 12px; }
