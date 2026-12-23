@@ -170,6 +170,12 @@ export async function launchApp(config?: Record<string, unknown>, options?: Laun
 // app.evaluate est imite : choix de fichier et avertissement de projet.
 async function launchTauriAsApp(config?: Record<string, unknown>, options?: LaunchOptions): Promise<LaunchedApp> {
   const tauri = require("../e2e-tauri/app-tauri") as typeof import("../e2e-tauri/app-tauri");
+  // Comme sous Electron, rien ne reste d un lancement a l autre.
+  if (options?.dataDir) {
+    for (const name of ["test-warning.txt", "test-dialog.txt"]) {
+      fs.rmSync(path.join(options.dataDir, name), { force: true });
+    }
+  }
   const launched = await tauri.launchTauri(config, options);
   const dataDir = launched.dataDir;
   const fake = {
