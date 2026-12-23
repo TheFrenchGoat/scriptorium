@@ -9,6 +9,28 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: '1.7.0',
+    fr: [
+      'Nouveau moteur : Scriptorium est bien plus léger à télécharger et à installer.',
+      'Vos projets, réglages et sauvegardes sont repris tels quels.',
+      'Dans le menu du clic droit, Copier, Coller et le correcteur suivent désormais la langue de Windows.'
+    ],
+    en: [
+      'New engine: Scriptorium is much lighter to download and install.',
+      'Your projects, settings and backups are kept as they are.',
+      'In the right-click menu, Copy, Paste and spelling suggestions now follow the Windows language.'
+    ]
+  },
+  {
+    version: '1.6.1',
+    fr: [
+      'Préparation de la prochaine version : vos réglages d’affichage sont recopiés avec vos données, pour les retrouver après la mise à jour.'
+    ],
+    en: [
+      'Preparing the next version: your display settings are copied next to your data, so that you keep them after updating.'
+    ]
+  },
+  {
     version: '1.6.0',
     fr: [
       'Fiches : nouvelle section Portrait, sections repliables et nombre de champs remplis.',
