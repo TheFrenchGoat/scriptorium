@@ -111,6 +111,35 @@ function writeFoldedSections(list: string[]): void {
   }
 }
 
+const SHEET_TAB_KEY = "scriptorium.wbSheet.tab";
+const SHEET_TAB_EVENT = "scriptorium:wb-sheet-tab";
+const SHEET_TABS = [
+  { id: "profile", label: "wbSheetTabProfile" },
+  { id: "history", label: "wbSheetTabHistory" },
+  { id: "relations", label: "wbSheetTabRelations" },
+  { id: "mentions", label: "wbSheetTabMentions" },
+  { id: "all", label: "wbSheetTabAll" }
+] as const;
+const HISTORY_FIELDS = ["background", "history"];
+
+function readSheetTab(): string {
+  try {
+    const saved = window.localStorage.getItem(SHEET_TAB_KEY);
+    return SHEET_TABS.some((tab) => tab.id === saved) ? String(saved) : "profile";
+  } catch {
+    return "profile";
+  }
+}
+
+function saveSheetTab(id: string): void {
+  try {
+    window.localStorage.setItem(SHEET_TAB_KEY, id);
+  } catch {
+    // Stockage indisponible : onglet non memorise.
+  }
+  window.dispatchEvent(new CustomEvent(SHEET_TAB_EVENT));
+}
+
 export function WbSheet({ controller, name, compact = false }: WbSheetProps): React.ReactElement | null {
   const { t } = useI18n();
   const itemId = name;
@@ -127,6 +156,13 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
   const [folded, setFolded] = useState<string[]>(readFoldedSections);
   const [portraitError, setPortraitError] = useState("");
   const portraitInputRef = useRef<HTMLInputElement | null>(null);
+  const [sheetTab, setSheetTab] = useState<string>(readSheetTab);
+  // Toutes les fiches affichees suivent le meme onglet.
+  useEffect(() => {
+    const sync = (): void => setSheetTab(readSheetTab());
+    window.addEventListener(SHEET_TAB_EVENT, sync);
+    return () => window.removeEventListener(SHEET_TAB_EVENT, sync);
+  }, []);
 
   // Le mode lecture est propre à chaque fiche : on le lit directement sur
   // elle, que la fiche soit affichée dans un onglet ou dans le panneau.
@@ -187,6 +223,12 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
       <Icon name={isFolded(key) ? "chevronRight" : "chevronDown"} size={14} />
     </button>
   );
+
+  const hiddenStyle: React.CSSProperties = { display: "none" };
+  const tabStyle = (tab: string): React.CSSProperties | undefined =>
+    sheetTab === "all" || sheetTab === tab ? undefined : hiddenStyle;
+  const fieldStyle = (key: string): React.CSSProperties | undefined =>
+    tabStyle(HISTORY_FIELDS.includes(key) ? "history" : "profile");
 
   const registry = controller.registry;
   const template = registry.templateFor(data.wbType);
@@ -362,7 +404,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
     if (isCustomType) return field.label;
     const key = `wbField_${field.key}`;
     const translated = t(key as never);
-    if ((!translated || translated === key) && field.label) return field.label;
+    if (!translated || translated === key) return registry.fieldLabel(data.wbType, field);
     return translated;
   };
 
@@ -681,7 +723,23 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         </button>
       </div>
 
-      <div id={"wbPortraitSection" + idSuffix} className={foldClass("portrait", false)}>
+      <div className="wb-sheet-tabs" role="tablist">
+        {SHEET_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            data-sheet-tab={tab.id}
+            aria-selected={sheetTab === tab.id}
+            className={"wb-sheet-tab" + (sheetTab === tab.id ? " is-active" : "")}
+            onClick={() => saveSheetTab(tab.id)}
+          >
+            {t(tab.label)}
+          </button>
+        ))}
+      </div>
+
+      <div id={"wbPortraitSection" + idSuffix} className={foldClass("portrait", false)} style={tabStyle("profile")}>
         <div className="wb-form-group">
           <div className="wb-sheet-section-head">
             {foldButton("portrait")}
@@ -729,7 +787,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         </div>
       </div>
 
-      <div id={"wbAliasesSection" + idSuffix} className={foldClass("aliases", false)}>
+      <div id={"wbAliasesSection" + idSuffix} className={foldClass("aliases", false)} style={tabStyle("profile")}>
         <div className="wb-form-group">
           <div className="wb-sheet-section-head">
             {foldButton("aliases")}
@@ -759,7 +817,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         </div>
       </div>
 
-      <div id={"wbTagsSection" + idSuffix} className={foldClass("tags", false)}>
+      <div id={"wbTagsSection" + idSuffix} className={foldClass("tags", false)} style={tabStyle("profile")}>
         <div className="wb-form-group">
           <div className="wb-sheet-section-head">
             {foldButton("tags")}
@@ -808,8 +866,12 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         </div>
       </div>
 
-      <div id={"wbFormFields" + idSuffix} className={foldClass("fields", true)}>
-        {template.fields.length > 0 && (
+      <div
+        id={"wbFormFields" + idSuffix}
+        className={sheetTab === "history" ? "wb-sheet-foldable wb-sheet-foldable-flat" : foldClass("fields", true)}
+        style={sheetTab === "relations" || sheetTab === "mentions" ? hiddenStyle : undefined}
+      >
+        {template.fields.length > 0 && sheetTab !== "history" && (
           <div className="wb-sheet-section-head wb-sheet-fields-head">
             {foldButton("fields")}
             <span className="wb-label">{t("wbSheetFieldsLabel")}</span>
@@ -824,7 +886,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         {template.fields.map((field) => {
           const inputId = `wbField_${field.key}${idSuffix}`;
           return (
-            <div className="wb-form-group" key={field.key}>
+            <div className="wb-form-group" key={field.key} style={fieldStyle(field.key)}>
               <label className="wb-label" htmlFor={inputId}>
                 {fieldLabel(field)}
               </label>
@@ -834,7 +896,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         })}
       </div>
 
-      <div id={"wbRelationsSection" + idSuffix} className={"wb-sheet-section " + foldClass("relations", false)}>
+      <div id={"wbRelationsSection" + idSuffix} className={"wb-sheet-section " + foldClass("relations", false)} style={tabStyle("relations")}>
         <div className="wb-form-group">
           <div className="wb-sheet-section-head">
             {foldButton("relations")}
@@ -948,7 +1010,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         </div>
       </div>
 
-      <div id={"wbTimelineSection" + idSuffix} className={"wb-sheet-section " + foldClass("timeline", false)}>
+      <div id={"wbTimelineSection" + idSuffix} className={"wb-sheet-section " + foldClass("timeline", false)} style={tabStyle("history")}>
         <div className="wb-form-group">
           <div className="wb-sheet-section-head">
             {foldButton("timeline")}
@@ -973,7 +1035,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
         </div>
       </div>
 
-      <div id={"wbMentionsSection" + idSuffix} className={"wb-sheet-section " + foldClass("mentions", false)}>
+      <div id={"wbMentionsSection" + idSuffix} className={"wb-sheet-section " + foldClass("mentions", false)} style={tabStyle("mentions")}>
         <div className="wb-form-group">
           <div className="wb-sheet-section-head">
             {foldButton("mentions")}

@@ -100,7 +100,7 @@ export function readConfig(dataDir: string): unknown {
  * Lance Scriptorium (Tauri). config : contenu initial du fichier de reglages.
  * options.dataDir : dossier de donnees a reutiliser (garde a la fermeture).
  */
-export async function launchApp(config?: Record<string, unknown>, options?: LaunchOptions): Promise<LaunchedApp> {
+async function launchAppBase(config?: Record<string, unknown>, options?: LaunchOptions): Promise<LaunchedApp> {
   const tauri = require("../e2e-tauri/app-tauri") as typeof import("../e2e-tauri/app-tauri");
   // Rien ne reste d un lancement a l autre.
   if (options?.dataDir) {
@@ -153,4 +153,14 @@ export async function launchApp(config?: Record<string, unknown>, options?: Laun
       return launched.closeAndRead();
     }
   };
+}
+
+// Les tests des fiches voient toutes les sections (onglet Tout).
+export async function launchApp(config?: Record<string, unknown>, options?: LaunchOptions): Promise<LaunchedApp> {
+  const launched = await launchAppBase(config, options);
+  await launched.page.evaluate(() => {
+    window.localStorage.setItem("scriptorium.wbSheet.tab", "all");
+    window.dispatchEvent(new CustomEvent("scriptorium:wb-sheet-tab"));
+  });
+  return launched;
 }

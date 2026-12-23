@@ -416,6 +416,15 @@ export const fr = {
   wbPanelEmpty:
     'Cliquez sur un nom surligné dans le texte pour afficher sa fiche ici. Ctrl+clic l’ouvre dans un onglet.',
   wbPanelOpenInTab: 'Ouvrir en onglet',
+  wbSheetTabProfile: "Profil",
+  wbSheetTabHistory: "Histoire",
+  wbSheetTabRelations: "Relations",
+  wbSheetTabMentions: "Apparitions",
+  wbSheetTabAll: "Tout",
+  wbField_birthdate: "Date de naissance",
+  wbField_deathdate: "Date de d" + String.fromCharCode(233) + "c" + String.fromCharCode(232) + "s",
+  wbField_founded: "Date de fondation",
+  wbField_created: "Date de cr" + String.fromCharCode(233) + "ation",
   wbPanelBackToList: 'Toutes les fiches',
   wbPanelSearchPlaceholder:
     'Rechercher une fiche (nom ou alias)…',
@@ -1798,6 +1807,15 @@ export const en: Record<TranslationKey, string> = {
   wbPanelEmpty:
     'Click a highlighted name in the text to show its sheet here. Ctrl+click opens it in a tab.',
   wbPanelOpenInTab: 'Open in a tab',
+  wbSheetTabProfile: "Profile",
+  wbSheetTabHistory: "History",
+  wbSheetTabRelations: "Relations",
+  wbSheetTabMentions: "Appearances",
+  wbSheetTabAll: "All",
+  wbField_birthdate: "Date of birth",
+  wbField_deathdate: "Date of death",
+  wbField_founded: "Founded",
+  wbField_created: "Created",
   wbPanelBackToList: 'All sheets',
   wbPanelSearchPlaceholder:
     'Search a sheet (name or alias)…',

@@ -20,6 +20,7 @@ import {
   WB_FALLBACK_COLOR,
   WB_FALLBACK_ICON,
   createDefaultCategories,
+  WB_BUILTIN_FIELDS,
   relationLabelFrom,
   resolveCategoryLabel,
   resolveFieldLabel,
@@ -148,6 +149,32 @@ function defaultCategoryFor(slug: string): WbCategoryDef | undefined {
   return hasOwn(defaults, slug) ? defaults[slug] : undefined;
 }
 
+// Champs ajoutes en 1.8 : les projets existants les recoivent a l affichage.
+const ADDED_FIELD_KEYS: Record<string, string[]> = {
+  character: ["birthdate", "deathdate"],
+  animal: ["birthdate"],
+  place: ["founded"],
+  object: ["created"]
+};
+
+function withAddedFields(def: WbCategoryDef): WbField[] {
+  const fields = Array.isArray(def.fields) ? def.fields : [];
+  const builtin = def.builtin;
+  if (!builtin) return fields;
+  const missing = (ADDED_FIELD_KEYS[builtin] ?? []).filter((key) => !fields.some((field) => field.key === key));
+  if (missing.length === 0) return fields;
+  const order = WB_BUILTIN_FIELDS[builtin].map((field) => field.key);
+  const result: WbField[] = fields.slice();
+  for (const key of missing) {
+    const position = order.indexOf(key);
+    const next = result.findIndex((other) => order.indexOf(other.key) > position);
+    const added: WbField = { key, label: "", type: "text" };
+    if (next < 0) result.push(added);
+    else result.splice(next, 0, added);
+  }
+  return result;
+}
+
 function buildCategoryInfo(
   slug: string,
   def: WbCategoryDef,
@@ -171,7 +198,7 @@ function buildCategoryInfo(
     label: isFilled(label) ? label : slug || '?',
     icon,
     color,
-    fields: Array.isArray(def.fields) ? def.fields : [],
+    fields: withAddedFields(def),
     builtin: Boolean(def.builtin),
     presetId: isFilled(def.presetId) ? def.presetId : undefined,
     known,

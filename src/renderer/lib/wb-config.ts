@@ -101,6 +101,8 @@ export const WB_BUILTIN_FIELDS: Record<BuiltinWbType, WbBuiltinFieldDef[]> = {
     { key: 'firstname', type: 'text', label: { fr: 'Prénom', en: 'First name' } },
     { key: 'lastname', type: 'text', label: { fr: 'Nom', en: 'Last name' } },
     { key: 'age', type: 'text', label: { fr: 'Âge', en: 'Age' } },
+    { key: "birthdate", type: "text", label: { fr: "Date de naissance", en: "Date of birth" } },
+    { key: "deathdate", type: "text", label: { fr: "Date de d" + String.fromCharCode(233) + "c" + String.fromCharCode(232) + "s", en: "Date of death" } },
     { key: 'home', type: 'text', label: { fr: 'Habitation', en: 'Residence' } },
     { key: 'family', type: 'textarea', label: { fr: 'Famille', en: 'Family' } },
     { key: 'physical', type: 'textarea', label: { fr: 'Physique', en: 'Appearance' } },
@@ -118,6 +120,7 @@ export const WB_BUILTIN_FIELDS: Record<BuiltinWbType, WbBuiltinFieldDef[]> = {
   ],
   place: [
     { key: 'type', type: 'text', label: { fr: 'Type de lieu', en: 'Place type' } },
+    { key: "founded", type: "text", label: { fr: "Date de fondation", en: "Founded" } },
     { key: 'location', type: 'text', label: { fr: 'Localisation', en: 'Location' } },
     {
       key: 'description',
@@ -139,6 +142,7 @@ export const WB_BUILTIN_FIELDS: Record<BuiltinWbType, WbBuiltinFieldDef[]> = {
   ],
   object: [
     { key: 'type', type: 'text', label: { fr: "Type d'objet", en: 'Object type' } },
+    { key: "created", type: "text", label: { fr: "Date de cr" + String.fromCharCode(233) + "ation", en: "Created" } },
     { key: 'owner', type: 'text', label: { fr: 'Propriétaire', en: 'Owner' } },
     { key: 'description', type: 'textarea', label: { fr: 'Description', en: 'Description' } },
     { key: 'power', type: 'textarea', label: { fr: 'Pouvoir / Utilité', en: 'Power / Use' } },
@@ -159,6 +163,7 @@ export const WB_BUILTIN_FIELDS: Record<BuiltinWbType, WbBuiltinFieldDef[]> = {
       label: { fr: 'Propriétaire / maître', en: 'Owner / master' },
       referenceCategory: 'character'
     },
+    { key: "birthdate", type: "text", label: { fr: "Date de naissance", en: "Date of birth" } },
     { key: 'habitat', type: 'text', label: { fr: 'Habitat', en: 'Habitat' } },
     { key: 'notes', type: 'textarea', label: { fr: 'Notes', en: 'Notes' } }
   ],
