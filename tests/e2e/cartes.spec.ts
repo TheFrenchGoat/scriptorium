@@ -103,3 +103,46 @@ test("dessin : peindre, poser un tampon, gommer et enregistrer", async () => {
     await app.close();
   }
 });
+
+test("dessin : murs et textes nettoyes et gommes", () => {
+  const wall = { x1: 0.1, y1: 0.2, x2: 0.9, y2: 0.2, w: 0.008 };
+  const text = { x: 0.5, y: 0.6, w: 0.03, s: "Salle" };
+  const drawing = cleanWbDrawings({ main: { walls: [wall, { x1: 5 }], texts: [text, { x: 0, y: 0, w: 0.1, s: "  " }] } }, [])?.main;
+  expect(drawing).toEqual({ strokes: [], stamps: [], walls: [wall], texts: [text] });
+  if (!drawing) throw new Error("dessin absent");
+  expect(eraseWbAt(drawing, 0.5, 0.2, 1)?.walls?.length).toBe(0);
+  expect(eraseWbAt(drawing, 0.5, 0.6, 1)?.texts?.length).toBe(0);
+});
+
+test("dessin : tracer un mur, ecrire un texte et enregistrer", async () => {
+  const app = await launchApp(novelConfigChapters(NAME, [["Chapitre 1", ["Debut."]]], DATA));
+  try {
+    const page = app.page;
+    await openProject(page, NAME);
+    await page.locator("#btnWbWorkspace").click();
+    await page.locator("#wb-ws-tab-map").click();
+    const map = page.locator(".wb-map");
+    await map.locator("[data-tool=wall]").click();
+    const box = await map.locator(".wb-map-stage").boundingBox();
+    if (!box) throw new Error("carte absente");
+    await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.6);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.605, { steps: 8 });
+    await page.mouse.up();
+    await expect(map.locator(".wb-draw-wall")).toHaveCount(1);
+    await map.locator("[data-tool=text]").click();
+    await map.locator("[data-text-input]").fill("Le Nord");
+    const after = await map.locator(".wb-map-stage").boundingBox();
+    if (!after) throw new Error("carte absente");
+    await page.mouse.click(after.x + after.width * 0.6, after.y + after.height * 0.8);
+    await expect(map.locator(".wb-draw-text")).toHaveText("Le Nord");
+    await expect.poll(() => {
+      const stored = readConfig(app.dataDir) as { projects?: Record<string, { wbMapDrawings?: Record<string, { walls?: { y1: number; y2: number }[]; texts?: { s: string }[] }> }> } | null;
+      const drawing = stored?.projects?.[NAME]?.wbMapDrawings?.main;
+      const wall = drawing?.walls?.[0];
+      return [wall ? wall.y1 === wall.y2 : false, drawing?.texts?.[0]?.s].join();
+    }, { timeout: 15000 }).toBe("true,Le Nord");
+  } finally {
+    await app.close();
+  }
+});

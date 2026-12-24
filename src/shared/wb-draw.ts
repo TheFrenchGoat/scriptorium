@@ -6,13 +6,32 @@ export type WbStampKind = (typeof WB_STAMPS)[number];
 
 export interface WbStroke { t: WbTerrain; w: number; p: number[] }
 export interface WbStamp { k: WbStampKind; x: number; y: number; w: number }
-export interface WbDrawing { strokes: WbStroke[]; stamps: WbStamp[] }
+export interface WbWall { x1: number; y1: number; x2: number; y2: number; w: number }
+export interface WbText { x: number; y: number; w: number; s: string }
+export interface WbDrawing { strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[] }
+
+export function wbDrawingSize(drawing: WbDrawing): number {
+  return drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0);
+}
 
 const isUnit = (value: unknown): value is number => typeof value === "number" && value >= 0 && value <= 1;
 
 function cleanDrawing(value: unknown): WbDrawing | null {
   if (!value || typeof value !== "object") return null;
-  const raw = value as { strokes?: unknown; stamps?: unknown };
+  const raw = value as { strokes?: unknown; stamps?: unknown; walls?: unknown; texts?: unknown };
+  const walls: WbWall[] = [];
+  const texts: WbText[] = [];
+  for (const entry of Array.isArray(raw.walls) ? raw.walls.slice(0, 3000) : []) {
+    const s = (entry ?? {}) as Partial<WbWall>;
+    if (!isUnit(s.x1) || !isUnit(s.y1) || !isUnit(s.x2) || !isUnit(s.y2) || !isUnit(s.w)) continue;
+    walls.push({ x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, w: s.w });
+  }
+  for (const entry of Array.isArray(raw.texts) ? raw.texts.slice(0, 1000) : []) {
+    const s = (entry ?? {}) as Partial<WbText>;
+    const label = typeof s.s === "string" ? s.s.trim().slice(0, 80) : "";
+    if (!label || !isUnit(s.x) || !isUnit(s.y) || !isUnit(s.w)) continue;
+    texts.push({ x: s.x, y: s.y, w: s.w, s: label });
+  }
   const strokes: WbStroke[] = [];
   const stamps: WbStamp[] = [];
   for (const entry of Array.isArray(raw.strokes) ? raw.strokes.slice(0, 2000) : []) {
@@ -27,7 +46,10 @@ function cleanDrawing(value: unknown): WbDrawing | null {
     if (!s.k || !WB_STAMPS.includes(s.k) || !isUnit(s.x) || !isUnit(s.y) || !isUnit(s.w)) continue;
     stamps.push({ k: s.k, x: s.x, y: s.y, w: s.w });
   }
-  return strokes.length + stamps.length > 0 ? { strokes, stamps } : null;
+  const result: WbDrawing = { strokes, stamps };
+  if (walls.length > 0) result.walls = walls;
+  if (texts.length > 0) result.texts = texts;
+  return wbDrawingSize(result) > 0 ? result : null;
 }
 
 export function cleanWbDrawings(value: unknown, mapIds: readonly string[]): Record<string, WbDrawing> | undefined {
@@ -42,7 +64,7 @@ export function cleanWbDrawings(value: unknown, mapIds: readonly string[]): Reco
 
 export function writeWbDrawing(data: { wbMapDrawings?: Record<string, WbDrawing> }, id: string, drawing: WbDrawing | undefined): void {
   const all = { ...(data.wbMapDrawings ?? {}) };
-  if (drawing && drawing.strokes.length + drawing.stamps.length > 0) all[id] = drawing;
+  if (drawing && wbDrawingSize(drawing) > 0) all[id] = drawing;
   else delete all[id];
   if (Object.keys(all).length > 0) data.wbMapDrawings = all;
   else delete data.wbMapDrawings;
@@ -59,9 +81,19 @@ export function eraseWbAt(drawing: WbDrawing, x: number, y: number, ratio: numbe
     const k = length > 0 ? Math.min(1, Math.max(0, (px * dx + py * dy) / length)) : 0;
     return Math.hypot(px - k * dx, py - k * dy);
   };
+  const texts = drawing.texts ?? [];
+  for (let i = texts.length - 1; i >= 0; i -= 1) {
+    const s = texts[i];
+    if (s && Math.abs(x - s.x) <= s.s.length * s.w * 0.3 && Math.abs(y - s.y) / ratio <= s.w / 2) return { ...drawing, texts: texts.filter((_, n) => n !== i) };
+  }
   for (let i = drawing.stamps.length - 1; i >= 0; i -= 1) {
     const s = drawing.stamps[i];
-    if (s && distance(s.x, s.y, s.x, s.y) <= s.w / 2) return { strokes: drawing.strokes, stamps: drawing.stamps.filter((_, n) => n !== i) };
+    if (s && distance(s.x, s.y, s.x, s.y) <= s.w / 2) return { ...drawing, stamps: drawing.stamps.filter((_, n) => n !== i) };
+  }
+  const walls = drawing.walls ?? [];
+  for (let i = walls.length - 1; i >= 0; i -= 1) {
+    const s = walls[i];
+    if (s && distance(s.x1, s.y1, s.x2, s.y2) <= Math.max(s.w / 2, 0.012)) return { ...drawing, walls: walls.filter((_, n) => n !== i) };
   }
   for (let i = drawing.strokes.length - 1; i >= 0; i -= 1) {
     const s = drawing.strokes[i];
@@ -69,7 +101,7 @@ export function eraseWbAt(drawing: WbDrawing, x: number, y: number, ratio: numbe
     for (let n = 0; n < s.p.length; n += 2) {
       const ax = s.p[n] ?? 0;
       const ay = s.p[n + 1] ?? 0;
-      if (distance(ax, ay, s.p[n + 2] ?? ax, s.p[n + 3] ?? ay) <= s.w / 2) return { strokes: drawing.strokes.filter((_, m) => m !== i), stamps: drawing.stamps };
+      if (distance(ax, ay, s.p[n + 2] ?? ax, s.p[n + 3] ?? ay) <= s.w / 2) return { ...drawing, strokes: drawing.strokes.filter((_, m) => m !== i) };
     }
   }
   return null;
