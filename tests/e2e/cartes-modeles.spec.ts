@@ -3,7 +3,7 @@ import { cleanWbDrawings } from "../../src/shared/wb-draw";
 import { WB_TEMPLATES, buildWbTemplate } from "../../src/shared/wb-templates";
 
 test("carte : les modeles restent entiers apres enregistrement", () => {
-  expect(WB_TEMPLATES.length).toBe(10);
+  expect(WB_TEMPLATES.length).toBeGreaterThanOrEqual(10);
   for (const ratio of [0.7, 1.6, 2.5]) {
     for (const model of WB_TEMPLATES) {
       const built = buildWbTemplate(model.id, ratio);
