@@ -404,6 +404,8 @@ export interface ProjectGoal {
   targetWords?: number | null;
   manualProgress?: number;
   targetHours?: number | null;
+  timePeriod?: "day" | "week" | "month" | null;
+  targetMinutes?: number | null;
 
   createdAt: string;
   updatedAt: string;

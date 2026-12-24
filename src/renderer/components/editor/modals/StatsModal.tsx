@@ -72,6 +72,8 @@ interface GoalDraft {
   progressMode: ProjectGoalProgressMode;
   targetWords: string;
   targetHours: string;
+  timePeriod: string;
+  targetMinutes: string;
   manualProgress: string;
 }
 
@@ -89,6 +91,8 @@ const EMPTY_GOAL_DRAFT: GoalDraft = {
   progressMode: 'words',
   targetWords: "",
   targetHours: "",
+  timePeriod: "total",
+  targetMinutes: "",
   manualProgress: "0"
 };
 
@@ -1200,6 +1204,8 @@ export function StatsModal({
       progressMode:
         goal.progressMode,
       targetHours: goal.targetHours ? String(goal.targetHours) : "",
+      timePeriod: goal.timePeriod ?? "total",
+      targetMinutes: goal.targetMinutes ? String(goal.targetMinutes) : "",
       targetWords:
         goal.targetWords !==
           undefined &&
@@ -1276,6 +1282,14 @@ export function StatsModal({
             ) &&
             parsedTargetWords > 0
               ? parsedTargetWords
+              : null,
+          timePeriod:
+            goalDraft.progressMode === "time" && goalDraft.timePeriod !== "total"
+              ? (goalDraft.timePeriod as "day" | "week" | "month")
+              : null,
+          targetMinutes:
+            goalDraft.progressMode === "time" && Number.parseInt(goalDraft.targetMinutes, 10) > 0
+              ? Number.parseInt(goalDraft.targetMinutes, 10)
               : null,
           targetHours:
             goalDraft.progressMode === "time" &&
@@ -2271,7 +2285,7 @@ manualProgress:
 
                   <div className="stats-goal-foot">
                     {goal.progressMode === "time"
-                      ? t("goalTimeProgress", {
+                      ? t(goal.timePeriod === "day" ? "goalProgressDay" : goal.timePeriod === "week" ? "goalProgressWeek" : goal.timePeriod === "month" ? "goalProgressMonth" : "goalTimeProgress", {
                           current: formatDuration(progress.currentValue),
                           target: formatDuration(progress.targetValue)
                         })
@@ -2694,18 +2708,41 @@ manualProgress:
               </div>
             </div>
 
+            {goalDraft.progressMode === "time" && (
+              <div className="wb-form-group">
+                <label className="wb-label">{t("goalTimePeriod")}</label>
+                <div className="settings-choice-row">
+                  {(["total", "day", "week", "month"] as const).map((period) => (
+                    <button
+                      key={period}
+                      type="button"
+                      data-period={period}
+                      className={goalDraft.timePeriod === period ? "settings-choice-btn active" : "settings-choice-btn"}
+                      onClick={() => setGoalDraft((current) => current ? { ...current, timePeriod: period } : current)}
+                    >
+                      {t(period === "total" ? "goalPeriodTotal" : period === "day" ? "goalPeriodDay" : period === "week" ? "goalPeriodWeek" : "goalPeriodMonth")}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {goalDraft.progressMode === "time" ? (
               <div className="wb-form-group stats-form-group-flush">
-                <label className="wb-label">{t("goalTargetHours")}</label>
+                <label className="wb-label">{t(goalDraft.timePeriod === "total" ? "goalTargetHours" : "goalTargetMinutes")}</label>
                 <input
                   type="text"
                   inputMode="decimal"
-                  placeholder={t("goalTargetHoursPlaceholder")}
-                  value={goalDraft.targetHours}
+                  placeholder={t(goalDraft.timePeriod === "total" ? "goalTargetHoursPlaceholder" : "goalTargetMinutesPlaceholder")}
+                  value={goalDraft.timePeriod === "total" ? goalDraft.targetHours : goalDraft.targetMinutes}
                   onChange={(event) => {
                     const value = event.target.value;
                     setGoalDraft((current) =>
-                      current ? { ...current, targetHours: value } : current
+                      current
+                        ? current.timePeriod === "total"
+                          ? { ...current, targetHours: value }
+                          : { ...current, targetMinutes: value.replace(/\D/g, "") }
+                        : current
                     );
                   }}
                 />

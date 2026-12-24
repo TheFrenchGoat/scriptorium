@@ -13,3 +13,21 @@ export function goalWritingSeconds(
   }
   return total;
 }
+
+// Secondes ecrites pendant le jour, la semaine (du lundi) ou le mois en cours.
+export function goalPeriodSeconds(
+  period: "day" | "week" | "month",
+  sessions: ReadonlyArray<{ startedAt: string; durationSeconds: number }> | undefined,
+  now: Date = new Date()
+): number {
+  const from = new Date(now);
+  from.setHours(0, 0, 0, 0);
+  if (period === "week") from.setDate(from.getDate() - ((from.getDay() + 6) % 7));
+  if (period === "month") from.setDate(1);
+  let total = 0;
+  for (const session of sessions || []) {
+    const at = new Date(session.startedAt).getTime();
+    if (at >= from.getTime() && at <= now.getTime()) total += Math.max(0, session.durationSeconds || 0);
+  }
+  return total;
+}
