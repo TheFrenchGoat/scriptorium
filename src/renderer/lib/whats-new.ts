@@ -9,6 +9,27 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: "1.9.0",
+    fr: [
+      "Cartes : cr\u00e9ez-en plusieurs, partez d\u2019une page vierge et dessinez terrains, routes, rivi\u00e8res, voies ferr\u00e9es, b\u00e2timents et textes.",
+      "Continents trac\u00e9s en un geste, territoires color\u00e9s et nomm\u00e9s.",
+      "Trois styles de carte : Couleurs, Parchemin et Espace.",
+      "Int\u00e9rieurs : sols, murs, meubles et mod\u00e8les tout pr\u00eats (modernes, fantasy et science-fiction), li\u00e9s \u00e0 vos lieux.",
+      "Modifiez apr\u00e8s coup : d\u00e9placer, agrandir, tourner, dupliquer. Exportez la carte en image.",
+      "\u00c9chelle et temps de trajet entre vos lieux.",
+      "Fiches \u00e9volutives plus claires et nouveau centre de coh\u00e9rence (morts, \u00e2ges, dates, lieux)."
+    ],
+    en: [
+      "Maps: create several, start from a blank page and draw terrain, roads, rivers, railways, buildings and text.",
+      "Continents drawn in one gesture, and colored, named territories.",
+      "Three map styles: Colors, Parchment and Space.",
+      "Interiors: floors, walls, furniture and ready-made templates (modern, fantasy and science fiction), linked to your places.",
+      "Edit afterwards: move, resize, rotate, duplicate. Export the map as an image.",
+      "Map scale and travel times between your places.",
+      "Clearer evolving sheets and a new consistency center (deaths, ages, dates, places)."
+    ]
+  },
+  {
     version: "1.8.0",
     fr: [
       "Atelier : l\u2019onglet Fiches fonctionne comme un explorateur (dossiers, s\u00e9lection, copier, couper, coller, glisser-d\u00e9poser).",
