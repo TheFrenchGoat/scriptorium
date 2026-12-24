@@ -9,13 +9,53 @@ export interface WbStroke { t: WbTerrain; w: number; p: number[] }
 export interface WbStamp { k: WbStampKind; x: number; y: number; w: number; r?: number }
 export interface WbWall { x1: number; y1: number; x2: number; y2: number; w: number }
 export interface WbText { x: number; y: number; w: number; s: string }
-export interface WbDrawing { style?: "parchment"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
+export interface WbLand { p: number[] }
+export type WbDecorKey = "title" | "compass";
+export interface WbDecor { title?: { x: number; y: number } | false; compass?: { x: number; y: number } | false }
+export interface WbDrawing { lands?: WbLand[]; noSea?: boolean; decor?: WbDecor; style?: "parchment"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
 
 export function wbDrawingSize(drawing: WbDrawing): number {
-  return (drawing.floors?.length ?? 0) + (drawing.items?.length ?? 0) + drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0);
+  return (drawing.lands?.length ?? 0) + (drawing.floors?.length ?? 0) + (drawing.items?.length ?? 0) + drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0);
 }
 
 const isUnit = (value: unknown): value is number => typeof value === "number" && value >= 0 && value <= 1;
+
+function cleanExtras(value: object, result: WbDrawing): void {
+  const raw = value as { lands?: unknown; noSea?: unknown; decor?: unknown };
+  const lands: WbLand[] = [];
+  for (const entry of Array.isArray(raw.lands) ? raw.lands.slice(0, 200) : []) {
+    const p = ((entry ?? {}) as Partial<WbLand>).p;
+    if (!Array.isArray(p)) continue;
+    const q = p.slice(0, 4000);
+    if (q.length < 6 || q.length % 2 !== 0 || !q.every(isUnit)) continue;
+    lands.push({ p: q });
+  }
+  if (lands.length > 0) result.lands = lands;
+  if (raw.noSea === true) result.noSea = true;
+  const source = (raw.decor && typeof raw.decor === "object" ? raw.decor : {}) as Record<string, unknown>;
+  const decor: WbDecor = {};
+  for (const key of ["title", "compass"] as const) {
+    const entry = source[key];
+    if (entry === false) decor[key] = false;
+    else if (entry && typeof entry === "object") {
+      const { x, y } = entry as { x?: unknown; y?: unknown };
+      if (isUnit(x) && isUnit(y)) decor[key] = { x, y };
+    }
+  }
+  if (Object.keys(decor).length > 0) result.decor = decor;
+}
+
+function insideWbLand(p: readonly number[], x: number, y: number): boolean {
+  let inside = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    const ax = p[i] ?? 0;
+    const ay = p[i + 1] ?? 0;
+    const bx = p[j] ?? 0;
+    const by = p[j + 1] ?? 0;
+    if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+  }
+  return inside;
+}
 
 function cleanDrawing(value: unknown): WbDrawing | null {
   if (!value || typeof value !== "object") return null;
@@ -51,6 +91,7 @@ function cleanDrawing(value: unknown): WbDrawing | null {
   if (walls.length > 0) result.walls = walls;
   if (texts.length > 0) result.texts = texts;
   if ((value as { style?: unknown }).style === "parchment") result.style = "parchment";
+  cleanExtras(value, result);
   const floors = cleanWbFloors((value as { floors?: unknown }).floors);
   if (floors.length > 0) result.floors = floors;
   const items = cleanWbFurniture((value as { items?: unknown }).items);
@@ -85,7 +126,13 @@ export function eraseWbAt(drawing: WbDrawing, x: number, y: number, ratio: numbe
   if (base) return base;
   const floors = drawing.floors ?? [];
   const floor = findWbFloor(floors, x, y);
-  return floor >= 0 ? { ...drawing, floors: floors.filter((_, n) => n !== floor) } : null;
+  if (floor >= 0) return { ...drawing, floors: floors.filter((_, n) => n !== floor) };
+  const lands = drawing.lands ?? [];
+  for (let i = lands.length - 1; i >= 0; i -= 1) {
+    const land = lands[i];
+    if (land && insideWbLand(land.p, x, y)) return { ...drawing, lands: lands.filter((_, n) => n !== i) };
+  }
+  return null;
 }
 
 function eraseWbBase(drawing: WbDrawing, x: number, y: number, ratio: number): WbDrawing | null {

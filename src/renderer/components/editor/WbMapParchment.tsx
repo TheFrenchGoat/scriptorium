@@ -1,6 +1,6 @@
 // Style parchemin des cartes : papier vieilli, encre brune, cadre et rose des vents.
 import React from "react";
-import type { WbStampKind } from "../../../shared/wb-draw";
+import type { WbDecor, WbStampKind } from "../../../shared/wb-draw";
 
 const INK = "#4a2c12";
 const PAPER = "#e6d09a";
@@ -86,24 +86,40 @@ export function parchmentStamp(kind: WbStampKind): React.ReactElement {
   return (<><path d="M-46 10 V-8 H-20 V10 Z M14 2 V-16 H42 V2 Z M-16 40 V20 H14 V40 Z" fill={PAPER} {...line} /><path d="M-52 -7 L-33 -30 L-14 -7 Z M8 -15 L28 -38 L48 -15 Z M-22 21 L-1 -4 L20 21 Z" fill="#8d4a2a" {...line} /></>);
 }
 
-export function ParchmentDecor({ height, title }: { height: number; title: string }): React.ReactElement {
+// Position du titre et de la boussole (centre, en unites du dessin). Null : masque.
+export function decorBoxes(decor: WbDecor | undefined, title: string, height: number) {
+  const width = Math.min(360, Math.max(170, title.length * 17 + 60));
+  const c = decor?.compass;
+  const t = decor?.title;
+  return {
+    compass: c === false ? null : { x: c ? c.x * 1000 : 920, y: c ? c.y * height : 92, w: 104, h: 112 },
+    title: t === false ? null : { x: t ? t.x * 1000 : 34 + width / 2, y: t ? t.y * height : height - 63, w: width, h: 58 }
+  };
+}
+
+export function ParchmentDecor({ height, title, decor }: { height: number; title: string; decor: WbDecor | undefined }): React.ReactElement {
+  const boxes = decorBoxes(decor, title, height);
   const width = Math.min(360, Math.max(170, title.length * 17 + 60));
   const spikes = [0, 45, 90, 135, 180, 225, 270, 315];
   return (
     <g className="wb-map-frame" fontFamily={OLD_FONT}>
       <rect x="6" y="6" width="988" height={Math.max(0, height - 12)} fill="none" stroke={INK} strokeWidth="6" />
       <rect x="16" y="16" width="968" height={Math.max(0, height - 32)} fill="none" stroke={INK} strokeWidth="1.5" />
-      <g transform="translate(920 92)">
-        <circle r="34" fill="none" stroke={INK} strokeWidth="2" />
-        <circle r="27" fill="none" stroke={INK} strokeWidth="0.8" />
-        {spikes.map((angle) => (<path key={angle} transform={"rotate(" + String(angle) + ")"} d={angle % 90 === 0 ? "M0 -48 L8 -9 L0 0 L-8 -9 Z" : "M0 -30 L5 -7 L0 0 L-5 -7 Z"} fill={angle % 90 === 0 ? "#7a2e14" : PAPER} stroke={INK} strokeWidth="1.2" />))}
-        <text y="-54" textAnchor="middle" fontSize="18" fontWeight="700" fill={INK}>N</text>
-      </g>
-      <g transform={"translate(34 " + String(height - 92) + ")"}>
-        <path d={"M0 6 Q14 0 14 29 Q14 58 0 52 M" + String(width) + " 6 Q" + String(width - 14) + " 0 " + String(width - 14) + " 29 Q" + String(width - 14) + " 58 " + String(width) + " 52"} fill="none" stroke={INK} strokeWidth="3" />
-        <rect x="7" y="4" width={width - 14} height="50" fill={PAPER} stroke={INK} strokeWidth="2.5" />
-        <text className="wb-map-title" x={width / 2} y="31" textAnchor="middle" dominantBaseline="middle" fontSize="27" fontStyle="italic" fontWeight="700" fill="#5a1f12">{title.length > 20 ? title.slice(0, 19) + "." : title}</text>
-      </g>
+      {boxes.compass && (
+        <g className="wb-map-compass" transform={"translate(" + String(boxes.compass.x) + " " + String(boxes.compass.y) + ")"}>
+          <circle r="34" fill="none" stroke={INK} strokeWidth="2" />
+          <circle r="27" fill="none" stroke={INK} strokeWidth="0.8" />
+          {spikes.map((angle) => (<path key={angle} transform={"rotate(" + String(angle) + ")"} d={angle % 90 === 0 ? "M0 -48 L8 -9 L0 0 L-8 -9 Z" : "M0 -30 L5 -7 L0 0 L-5 -7 Z"} fill={angle % 90 === 0 ? "#7a2e14" : PAPER} stroke={INK} strokeWidth="1.2" />))}
+          <text y="-54" textAnchor="middle" fontSize="18" fontWeight="700" fill={INK}>N</text>
+        </g>
+      )}
+      {boxes.title && (
+        <g className="wb-map-title-box" transform={"translate(" + String(boxes.title.x - width / 2) + " " + String(boxes.title.y - 29) + ")"}>
+          <path d={"M0 6 Q14 0 14 29 Q14 58 0 52 M" + String(width) + " 6 Q" + String(width - 14) + " 0 " + String(width - 14) + " 29 Q" + String(width - 14) + " 58 " + String(width) + " 52"} fill="none" stroke={INK} strokeWidth="3" />
+          <rect x="7" y="4" width={width - 14} height="50" fill={PAPER} stroke={INK} strokeWidth="2.5" />
+          <text className="wb-map-title" x={width / 2} y="31" textAnchor="middle" dominantBaseline="middle" fontSize="27" fontStyle="italic" fontWeight="700" fill="#5a1f12">{title.length > 20 ? title.slice(0, 19) + "." : title}</text>
+        </g>
+      )}
     </g>
   );
 }
