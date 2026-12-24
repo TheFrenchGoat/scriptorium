@@ -24,6 +24,7 @@ import type { BuiltinWbType, WbCategoryDef, WbField, WbItem } from '../../../sha
 import type { EditorController } from './useEditorController';
 import { openWbPanel } from './WbSidePanel';
 import "./wb-cards-folders.css";
+import { WbAlerts } from "./WbAlerts";
 import {
   closeWbWorkspace,
   useExclusiveDropdown
@@ -1081,6 +1082,7 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
         </div>
       )}
 
+      <WbAlerts controller={controller} />
       <div className="wb-cards-body">
         {renderBody()}
       </div>
