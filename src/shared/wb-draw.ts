@@ -1,7 +1,7 @@
 // Dessin des cartes : coups de pinceau et tampons, en proportion de l image.
 import { cleanWbFloors, cleanWbFurniture, findWbFloor, findWbPiece, type WbFloor, type WbPiece } from "./wb-interior";
-export const WB_TERRAINS = ["sea", "grass", "forest", "sand", "snow", "road", "river"] as const;
-export const WB_STAMPS = ["mountain", "tree", "house", "castle", "bridge", "tower", "ruins", "boat", "village"] as const;
+export const WB_TERRAINS = ["sea", "grass", "forest", "sand", "snow", "road", "river", "rail"] as const;
+export const WB_STAMPS = ["mountain", "tree", "house", "castle", "bridge", "tower", "ruins", "boat", "village", "building", "school", "hospital", "station", "factory", "airport"] as const;
 export type WbTerrain = (typeof WB_TERRAINS)[number];
 export type WbStampKind = (typeof WB_STAMPS)[number];
 
@@ -10,12 +10,14 @@ export interface WbStamp { k: WbStampKind; x: number; y: number; w: number; r?: 
 export interface WbWall { x1: number; y1: number; x2: number; y2: number; w: number }
 export interface WbText { x: number; y: number; w: number; s: string }
 export interface WbLand { p: number[] }
+// Territoire : contour, numero de couleur et nom.
+export interface WbZone { p: number[]; c: number; n?: string }
 export type WbDecorKey = "title" | "compass";
 export interface WbDecor { title?: { x: number; y: number } | false; compass?: { x: number; y: number } | false }
-export interface WbDrawing { lands?: WbLand[]; noSea?: boolean; decor?: WbDecor; style?: "parchment"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
+export interface WbDrawing { zones?: WbZone[]; lands?: WbLand[]; noSea?: boolean; decor?: WbDecor; style?: "parchment"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
 
 export function wbDrawingSize(drawing: WbDrawing): number {
-  return (drawing.lands?.length ?? 0) + (drawing.floors?.length ?? 0) + (drawing.items?.length ?? 0) + drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0);
+  return (drawing.zones?.length ?? 0) + (drawing.lands?.length ?? 0) + (drawing.floors?.length ?? 0) + (drawing.items?.length ?? 0) + drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0);
 }
 
 const isUnit = (value: unknown): value is number => typeof value === "number" && value >= 0 && value <= 1;
@@ -31,6 +33,18 @@ function cleanExtras(value: object, result: WbDrawing): void {
     lands.push({ p: q });
   }
   if (lands.length > 0) result.lands = lands;
+  const list = (value as { zones?: unknown }).zones;
+  const zones: WbZone[] = [];
+  for (const entry of Array.isArray(list) ? list.slice(0, 200) : []) {
+    const s = (entry ?? {}) as Partial<WbZone>;
+    if (!Array.isArray(s.p)) continue;
+    const q = s.p.slice(0, 4000);
+    if (q.length < 6 || q.length % 2 !== 0 || !q.every(isUnit)) continue;
+    const c = typeof s.c === "number" && [0, 1, 2, 3, 4, 5].includes(s.c) ? s.c : 0;
+    const n = typeof s.n === "string" ? s.n.trim().slice(0, 80) : "";
+    zones.push({ p: q, c, ...(n ? { n } : {}) });
+  }
+  if (zones.length > 0) result.zones = zones;
   if (raw.noSea === true) result.noSea = true;
   const source = (raw.decor && typeof raw.decor === "object" ? raw.decor : {}) as Record<string, unknown>;
   const decor: WbDecor = {};
@@ -124,6 +138,11 @@ export function eraseWbAt(drawing: WbDrawing, x: number, y: number, ratio: numbe
   if (piece >= 0) return { ...drawing, items: pieces.filter((_, n) => n !== piece) };
   const base = eraseWbBase(drawing, x, y, ratio);
   if (base) return base;
+  const zones = drawing.zones ?? [];
+  for (let i = zones.length - 1; i >= 0; i -= 1) {
+    const zone = zones[i];
+    if (zone && insideWbLand(zone.p, x, y)) return { ...drawing, zones: zones.filter((_, n) => n !== i) };
+  }
   const floors = drawing.floors ?? [];
   const floor = findWbFloor(floors, x, y);
   if (floor >= 0) return { ...drawing, floors: floors.filter((_, n) => n !== floor) };
