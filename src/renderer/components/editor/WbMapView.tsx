@@ -1,5 +1,5 @@
 // Onglet Carte de l atelier (1.8) : image importee, lieux et trajets.
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { wbRoute, type WbPoint } from "../../../shared/wb-map";
 import { fileToMapImage } from "../../lib/wb-map-image";
@@ -34,6 +34,20 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
   const data = controller.data();
   const world = data.world;
   const image = data.wbMapImage;
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [ratio, setRatio] = useState(1.5);
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (!box) return;
+    const onWheel = (event: WheelEvent): void => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setZoom((value) => Math.min(300, Math.max(25, value + (event.deltaY < 0 ? 10 : -10))));
+    };
+    box.addEventListener("wheel", onWheel, { passive: false });
+    return () => box.removeEventListener("wheel", onWheel);
+  }, [image]);
   const pins = data.wbMapPins ?? {};
   const places = Object.entries(world).filter(([, item]) => item.wbType === "place");
   const unplaced = places.filter(([id]) => !pins[id]);
@@ -124,11 +138,11 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
       {!image ? (
         <div className="wb-map-empty">{en ? "Import the image of your world, then put your places on it." : "Importez l image de votre monde, puis placez-y vos lieux."}</div>
       ) : (
-        <div className="wb-map-scroll">
+        <div className="wb-map-scroll" ref={scrollRef}>
           <div
             ref={stageRef}
             className={"wb-map-stage" + (placing ? " is-placing" : "")}
-            style={{ width: String(zoom) + "%" }}
+            style={{ width: "calc(min(100cqw, " + String(100 * ratio) + "cqh) * " + String(zoom / 100) + ")" }}
             onClick={(event) => {
               const point = placing ? locate(event.clientX, event.clientY) : null;
               if (placing && point) {
@@ -137,7 +151,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
               }
             }}
           >
-            <img src={image} alt="" draggable={false} />
+            <img src={image} alt="" draggable={false} onLoad={(event) => { const img = event.currentTarget; if (img.naturalHeight > 0) setRatio(img.naturalWidth / img.naturalHeight); }} />
             {points.length > 1 && (
               <svg className="wb-map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                 <polyline points={points.map((point) => String(point.x * 100) + "," + String(point.y * 100)).join(" ")} />

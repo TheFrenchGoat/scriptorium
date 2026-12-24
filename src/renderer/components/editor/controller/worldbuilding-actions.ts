@@ -5,6 +5,7 @@
 // du hook arrivent par le contexte et sont déstructurées au début de
 // createWorldbuildingActions pour que le code reste identique.
 
+import { pushWbHistory } from "../../../lib/wb-history";
 import type { WbItem, WbRelation } from '../../../../shared/types';
 import { getSceneDisplayTitle } from '../../../lib/screenplay';
 import { cloneWbData } from '../../../lib/wb-history';
@@ -429,11 +430,17 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
 
     // Carte (1.8) : l image n entre pas dans l historique (trop lourde).
     setWbMapImage(image) {
-      if (image) { s.projectData.wbMapImage = image; } else { delete s.projectData.wbMapImage; }
-      s.hasUnsavedChangesSinceLastBackup = true;
-      setSaveStatus("pending");
-      void saveAll();
-      bump();
+      const before = s.projectData.wbMapImage;
+      if (before === image) return;
+      const apply = (value: string | undefined): void => {
+        if (value) { s.projectData.wbMapImage = value; } else { delete s.projectData.wbMapImage; }
+        s.hasUnsavedChangesSinceLastBackup = true;
+        setSaveStatus("pending");
+        void saveAll();
+        bump();
+      };
+      apply(image);
+      pushWbHistory({ tab: "map", labelKey: "wbHistMapImage", undo: () => apply(before), redo: () => apply(image) });
     },
 
     setWbPin(itemId, point) {
