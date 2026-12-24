@@ -1,0 +1,47 @@
+// Interieurs des cartes: sols (rectangles) et mobilier, en proportion de l image.
+export const WB_FLOORS = ["wood", "stone", "tile", "rug"] as const;
+export const WB_FURNITURE = ["door", "bed", "table", "chair", "chest", "stairs"] as const;
+export type WbFloorKind = (typeof WB_FLOORS)[number];
+export type WbPieceKind = (typeof WB_FURNITURE)[number];
+export interface WbFloor { k: WbFloorKind; x: number; y: number; w: number; h: number }
+export interface WbPiece { k: WbPieceKind; x: number; y: number; w: number; r: number }
+
+const isUnit = (value: unknown): value is number => typeof value === "number" && value >= 0 && value <= 1;
+
+export function cleanWbFloors(value: unknown): WbFloor[] {
+  const floors: WbFloor[] = [];
+  for (const entry of Array.isArray(value) ? value.slice(0, 1000) : []) {
+    const s = (entry || {}) as Partial<WbFloor>;
+    if (!s.k || !WB_FLOORS.includes(s.k) || !isUnit(s.x) || !isUnit(s.y) || !isUnit(s.w) || !isUnit(s.h)) continue;
+    floors.push({ k: s.k, x: s.x, y: s.y, w: s.w, h: s.h });
+  }
+  return floors;
+}
+
+export function cleanWbFurniture(value: unknown): WbPiece[] {
+  const pieces: WbPiece[] = [];
+  for (const entry of Array.isArray(value) ? value.slice(0, 3000) : []) {
+    const s = (entry || {}) as Partial<WbPiece>;
+    if (!s.k || !WB_FURNITURE.includes(s.k) || !isUnit(s.x) || !isUnit(s.y) || !isUnit(s.w)) continue;
+    const r = typeof s.r === "number" && [0, 1, 2, 3].includes(s.r) ? s.r : 0;
+    pieces.push({ k: s.k, x: s.x, y: s.y, w: s.w, r });
+  }
+  return pieces;
+}
+
+// Position du meuble le plus haut sous le point, ou -1.
+export function findWbPiece(pieces: readonly WbPiece[], x: number, y: number, ratio: number): number {
+  for (let i = pieces.length - 1; i >= 0; i -= 1) {
+    const s = pieces[i];
+    if (s && Math.hypot(x - s.x, (y - s.y) / ratio) <= s.w / 2) return i;
+  }
+  return -1;
+}
+
+export function findWbFloor(floors: readonly WbFloor[], x: number, y: number): number {
+  for (let i = floors.length - 1; i >= 0; i -= 1) {
+    const s = floors[i];
+    if (s && x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) return i;
+  }
+  return -1;
+}

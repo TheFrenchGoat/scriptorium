@@ -39,6 +39,8 @@ export function wbRoute(states: readonly WbState[], order: readonly string[], li
 
 // Cartes supplementaires. La premiere carte reste dans wbMapImage et wbMapPins.
 export interface WbExtraMap {
+  // Fiche de lieu dont cette carte est l interieur.
+  place?: string;
   id: string;
   name: string;
   image?: string;
@@ -65,6 +67,8 @@ export function cleanWbMaps(value: unknown, itemIds: ReadonlySet<string>): WbExt
     const pins = cleanWbMapPins(entry.pins, itemIds);
     if (image) map.image = image;
     if (pins) map.pins = pins;
+    const place = (raw as { place?: unknown }).place;
+    if (typeof place === "string" && itemIds.has(place)) map.place = place;
     maps.push(map);
   }
   return maps.length > 0 ? maps : undefined;

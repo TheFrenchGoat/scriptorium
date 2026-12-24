@@ -174,5 +174,5 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, save, say }: Opt
     </svg>
   );
 
-  return { active, handlers, toolbar, layer };
+  return { active, handlers, toolbar, layer, clear: () => setTool(null) };
 }

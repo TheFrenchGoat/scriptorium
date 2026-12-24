@@ -1,4 +1,5 @@
 // Dessin des cartes : coups de pinceau et tampons, en proportion de l image.
+import { cleanWbFloors, cleanWbFurniture, findWbFloor, findWbPiece, type WbFloor, type WbPiece } from "./wb-interior";
 export const WB_TERRAINS = ["sea", "grass", "forest", "sand", "snow"] as const;
 export const WB_STAMPS = ["mountain", "tree", "house", "castle"] as const;
 export type WbTerrain = (typeof WB_TERRAINS)[number];
@@ -8,10 +9,10 @@ export interface WbStroke { t: WbTerrain; w: number; p: number[] }
 export interface WbStamp { k: WbStampKind; x: number; y: number; w: number }
 export interface WbWall { x1: number; y1: number; x2: number; y2: number; w: number }
 export interface WbText { x: number; y: number; w: number; s: string }
-export interface WbDrawing { strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[] }
+export interface WbDrawing { strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
 
 export function wbDrawingSize(drawing: WbDrawing): number {
-  return drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0);
+  return (drawing.floors?.length ?? 0) + (drawing.items?.length ?? 0) + drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0);
 }
 
 const isUnit = (value: unknown): value is number => typeof value === "number" && value >= 0 && value <= 1;
@@ -49,6 +50,10 @@ function cleanDrawing(value: unknown): WbDrawing | null {
   const result: WbDrawing = { strokes, stamps };
   if (walls.length > 0) result.walls = walls;
   if (texts.length > 0) result.texts = texts;
+  const floors = cleanWbFloors((value as { floors?: unknown }).floors);
+  if (floors.length > 0) result.floors = floors;
+  const items = cleanWbFurniture((value as { items?: unknown }).items);
+  if (items.length > 0) result.items = items;
   return wbDrawingSize(result) > 0 ? result : null;
 }
 
@@ -72,6 +77,17 @@ export function writeWbDrawing(data: { wbMapDrawings?: Record<string, WbDrawing>
 
 // Retire l element le plus haut sous le point (tampons d abord). Null si rien.
 export function eraseWbAt(drawing: WbDrawing, x: number, y: number, ratio: number): WbDrawing | null {
+  const pieces = drawing.items ?? [];
+  const piece = findWbPiece(pieces, x, y, ratio);
+  if (piece >= 0) return { ...drawing, items: pieces.filter((_, n) => n !== piece) };
+  const base = eraseWbBase(drawing, x, y, ratio);
+  if (base) return base;
+  const floors = drawing.floors ?? [];
+  const floor = findWbFloor(floors, x, y);
+  return floor >= 0 ? { ...drawing, floors: floors.filter((_, n) => n !== floor) } : null;
+}
+
+function eraseWbBase(drawing: WbDrawing, x: number, y: number, ratio: number): WbDrawing | null {
   const distance = (ax: number, ay: number, bx: number, by: number): number => {
     const dx = bx - ax;
     const dy = (by - ay) / ratio;
