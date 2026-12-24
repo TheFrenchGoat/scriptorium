@@ -9,6 +9,7 @@ import type { EditorController } from "./useEditorController";
 import "./wb-map.css";
 import { useWbDrawing } from "./WbMapDrawing";
 import { writeWbDrawing } from "../../../shared/wb-draw";
+import { exportWbMap } from "../../lib/wb-map-export";
 
 const MAIN = "main";
 // Derniere carte affichee, gardee quand l atelier est referme.
@@ -44,6 +45,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
   const [drag, setDrag] = useState<Drag | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [error, setError] = useState("");
+  const [exported, setExported] = useState("");
   const [ratio, setRatio] = useState(1.5);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -110,6 +112,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
     setConfirmRemove(false);
     setError("");
     draw.clearSelection();
+    setExported("");
   };
   const setMaps = (next: WbExtraMap[]): void => {
     change(controller.data().wbMaps ?? [], next, (value) => {
@@ -193,6 +196,23 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
     return index < 0 ? at : say("Sc\u00e8ne ", "Scene ") + String(index + 1);
   };
 
+  const exportImage = (): void => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const marks = Object.entries(pins).flatMap(([id, point]) => {
+      const item = world[id];
+      return item ? [{ x: point.x, y: point.y, name: item.name, color: controller.registry.colorFor(item) }] : [];
+    });
+    setError("");
+    setExported("");
+    void exportWbMap(stage, mapName, marks)
+      .then(() => setExported(say("Image export\u00e9e : regardez dans T\u00e9l\u00e9chargements.", "Image exported: look in Downloads.")))
+      .catch((problem: unknown) => {
+        console.error("[carte]", problem);
+        setError(say("L\u2019export a \u00e9chou\u00e9.", "The export failed."));
+      });
+  };
+
   const importImage = (file: File | undefined): void => {
     if (!file) return;
     const target = mapId;
@@ -232,10 +252,12 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
             <button type="button" className="wb-map-btn" aria-label="Zoom -" onClick={() => setZoom(Math.max(25, zoom - 25))}>-</button>
             <span>{zoom}%</span>
             <button type="button" className="wb-map-btn" aria-label="Zoom +" onClick={() => setZoom(Math.min(300, zoom + 25))}>+</button>
+            <button type="button" className="wb-map-btn wb-map-export" onClick={exportImage}>{say("Exporter en image", "Export as image")}</button>
           </>
         )}
       </div>
       {error && <div className="wb-map-note">{error}</div>}
+      {exported && <div className="wb-map-note" role="status">{exported}</div>}
       {!image ? (
         <div className="wb-map-empty">
           <p>{say("Importez une image ou partez d\u2019une page vierge.", "Import an image or start from a blank page.")}</p>

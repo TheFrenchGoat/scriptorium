@@ -4,6 +4,7 @@ import { WB_STAMPS, WB_TERRAINS, eraseWbAt, type WbDrawing, type WbStampKind, ty
 import { WB_FLOORS, WB_FURNITURE, findWbFloor, findWbPiece, type WbFloorKind, type WbPieceKind } from "../../../shared/wb-interior";
 import type { WbPoint } from "../../../shared/wb-map";
 import { FLOOR_COLORS, FloorPatterns, INTERIOR_NAMES, pieceShape } from "./WbMapInterior";
+import { TerrainPatterns, shadow } from "./WbMapTextures";
 
 type Tool = WbTerrain | WbStampKind | WbFloorKind | WbPieceKind | "select" | "eraser" | "wall" | "text" | "room" | null;
 type Kind = "strokes" | "stamps" | "walls" | "texts" | "floors" | "items";
@@ -349,16 +350,18 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   );
   const layer = (
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
+      <TerrainPatterns />
       {shown.strokes.map((stroke, index) => {
         const points: string[] = [];
         for (let n = 0; n < stroke.p.length; n += 2) points.push(String((stroke.p[n] ?? 0) * 1000) + "," + String((stroke.p[n + 1] ?? 0) * height));
         if (points.length === 1) points.push(String((stroke.p[0] ?? 0) * 1000 + 0.1) + "," + String((stroke.p[1] ?? 0) * height));
-        if (stroke.t === "road" || stroke.t === "river") return <path key={index} className="wb-draw-stroke" d={smooth(points)} fill="none" stroke={COLORS[stroke.t]} strokeWidth={stroke.w * 350} strokeLinecap="round" strokeLinejoin="round" />; return <polyline key={index} className="wb-draw-stroke" points={points.join(" ")} fill="none" stroke={COLORS[stroke.t]} strokeWidth={stroke.w * 1000} strokeLinecap="round" strokeLinejoin="round" />;
+        if (stroke.t === "road" || stroke.t === "river") return <path key={index} className="wb-draw-stroke" d={smooth(points)} fill="none" stroke={COLORS[stroke.t]} strokeWidth={stroke.w * 350} strokeLinecap="round" strokeLinejoin="round" />; return <polyline key={index} className="wb-draw-stroke" points={points.join(" ")} fill="none" stroke={"url(#wb-terrain-" + stroke.t + ")"} strokeWidth={stroke.w * 1000} strokeLinecap="round" strokeLinejoin="round" />;
       })}
       {(shown.walls ?? []).map((wall, index) => (
         <line key={index} className="wb-draw-wall" x1={wall.x1 * 1000} y1={wall.y1 * height} x2={wall.x2 * 1000} y2={wall.y2 * height} stroke="#3a2f28" strokeWidth={wall.w * 1000} strokeLinecap="square" />
       ))}
-      {shown.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, stamp.r || 0)}>{stampShape(stamp.k)}</g>))}
+      {shadow("wb-shadow-stamps", height)}
+      <g filter="url(#wb-shadow-stamps)">{shown.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, stamp.r || 0)}>{stampShape(stamp.k)}</g>))}</g>
       {(shown.texts ?? []).map((text, index) => (
         <text key={index} className="wb-draw-text" x={text.x * 1000} y={text.y * height} textAnchor="middle" dominantBaseline="middle" fontSize={text.w * 1000} fontWeight="700" fill="#2b2118" stroke="#ffffff" strokeWidth={text.w * 180} paintOrder="stroke">{text.s}</text>
       ))}
@@ -366,7 +369,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   );
   const itemLayer = (
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
-      {(shown.items ?? []).map((item, index) => (<g key={index} className="wb-draw-piece" transform={place(item.x, item.y, item.w, item.r)}>{pieceShape(item.k)}</g>))}
+      {shadow("wb-shadow-items", height)}
+      <g filter="url(#wb-shadow-items)">{(shown.items ?? []).map((item, index) => (<g key={index} className="wb-draw-piece" transform={place(item.x, item.y, item.w, item.r)}>{pieceShape(item.k)}</g>))}</g>
     </svg>
   );
 
