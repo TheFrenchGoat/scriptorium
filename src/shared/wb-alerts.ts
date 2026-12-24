@@ -2,11 +2,11 @@
 import type { WbState } from "./wb-states";
 
 export interface WbAlert {
-  kind: "after-death" | "two-places";
+  kind: "after-death" | "two-places" | "mentioned-after-death";
   itemId: string;
   // Chapitre ou scene ou se trouve le probleme.
   at: string;
-  // Moment de la mort, pour "after-death".
+  // Moment de la mort, pour les alertes liees a une mort.
   since?: string;
   places?: string[];
 }
@@ -25,7 +25,9 @@ export function cleanIgnoredAlerts(value: unknown): string[] | undefined {
 
 export function wbAlerts(
   world: Readonly<Record<string, { states?: WbState[] }>>,
-  order: readonly string[]
+  order: readonly string[],
+  // Chapitres ou scenes dont le texte cite la fiche.
+  mentions?: (itemId: string) => readonly string[]
 ): WbAlert[] {
   const alerts: WbAlert[] = [];
   for (const [itemId, item] of Object.entries(world)) {
@@ -41,6 +43,14 @@ export function wbAlerts(
       }
       const places = Array.from(new Set(here.filter((state) => state.field === "@place" && state.value).map((state) => state.value)));
       if (places.length > 1) alerts.push({ kind: "two-places", itemId, at, places });
+    }
+    if (death !== null && mentions) {
+      const cited = mentions(itemId);
+      for (const at of order) {
+        if (order.indexOf(at) > order.indexOf(death) && cited.includes(at)) {
+          alerts.push({ kind: "mentioned-after-death", itemId, at, since: death });
+        }
+      }
     }
   }
   return alerts;

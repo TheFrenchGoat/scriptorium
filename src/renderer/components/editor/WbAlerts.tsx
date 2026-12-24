@@ -17,7 +17,10 @@ export function WbAlerts({ controller }: { controller: EditorController }): Reac
   const points = controller.isScreenplayProject() && screenplay
     ? screenplay.scenes.map((scene, index) => ({ id: scene.id, label: getSceneDisplayTitle(scene, index, screenplay.settings.conventionLanguage) }))
     : Object.keys(data.chapters).map((chapter) => ({ id: chapter, label: chapter }));
-  const all = wbAlerts(world, points.map((point) => point.id));
+  const mentions = (itemId: string): string[] => controller.isScreenplayProject()
+    ? controller.scenesContaining(itemId).map((scene) => scene.id)
+    : controller.chaptersContaining(itemId);
+  const all = wbAlerts(world, points.map((point) => point.id), mentions);
   if (all.length === 0) return null;
   const ignored = store.wbIgnoredAlerts ?? [];
   const active = all.filter((alert) => !ignored.includes(wbAlertKey(alert)));
@@ -35,6 +38,12 @@ export function WbAlerts({ controller }: { controller: EditorController }): Reac
       return say(
         name + " : mort ou d\u00e9truit (" + label(alert.since) + "), mais change encore \u00e0 " + label(alert.at) + ".",
         name + ": dead or destroyed (" + label(alert.since) + "), but changes again in " + label(alert.at) + "."
+      );
+    }
+    if (alert.kind === "mentioned-after-death") {
+      return say(
+        name + " : mort ou d\u00e9truit (" + label(alert.since) + "), mais cit\u00e9 \u00e0 " + label(alert.at) + ". \u00c0 v\u00e9rifier (un souvenir ?).",
+        name + ": dead or destroyed (" + label(alert.since) + "), but mentioned in " + label(alert.at) + ". To check (a memory?)."
       );
     }
     const places = (alert.places || []).map((id) => world[id]?.name ?? "?").join(", ");

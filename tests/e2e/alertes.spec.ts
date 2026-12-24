@@ -52,3 +52,33 @@ test("alertes affichees dans les fiches de l atelier", async () => {
     await app.close();
   }
 });
+
+test("alertes : mort cite plus tard dans le texte", () => {
+  const order = ["Chapitre 1", "Chapitre 2", "Chapitre 3"];
+  const alerts = wbAlerts({ a: { states: STATES.slice(0, 1) } }, order, () => ["Chapitre 1", "Chapitre 3"]);
+  expect(alerts.map((alert) => alert.kind + " " + alert.at)).toEqual(["mentioned-after-death Chapitre 3"]);
+});
+
+test("alerte affichee quand le texte cite un mort", async () => {
+  const config = novelConfig(NAME, "Chapitre 1", ["Il etait une fois."]);
+  const project = (config.projects as Record<string, Record<string, unknown>>)[NAME];
+  if (!project) throw new Error("projet absent");
+  (project.chapters as Record<string, string>)["Chapitre 2"] = "<p>Alice revient.</p>";
+  project.wbFormat = 2;
+  project.world = { item_e2e_a: { id: "item_e2e_a", name: "Alice", wbType: "character", content: {}, folderId: null, tags: [], aliases: [], states: STATES.slice(0, 1), createdAt: STAMP, updatedAt: STAMP } };
+  const app = await launchApp(config);
+  try {
+    const page = app.page;
+    await openProject(page, NAME);
+    const view = page.locator(".wb-cards-overlay");
+    await expect(async () => {
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent("scriptorium:wb-workspace", { detail: { action: "open", tab: "cards" } })));
+      await expect(view).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await view.locator(".wb-alerts summary").click();
+    await expect(view.locator(".wb-alerts li")).toHaveCount(1);
+    await expect(view.locator(".wb-alerts li")).toContainText("Chapitre 2");
+  } finally {
+    await app.close();
+  }
+});
