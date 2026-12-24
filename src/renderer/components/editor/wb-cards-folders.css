@@ -1,0 +1,9 @@
+.wb-cards-cell { display: flex; flex-direction: column; gap: 4px; }
+.wb-cards-cell > .wb-card { flex: 1 1 auto; height: auto; }
+.wb-cards-actions { order: 2; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+.wb-cards-folder { margin-bottom: 14px; }
+.wb-cards-folder-head, .wb-cards-folder-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.wb-cards-folder-form { padding: 0 12px; }
+.wb-cards-folder-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.wb-cards-folder-count, .wb-cards-notice { color: var(--text-muted); font-size: 12px; }
+.wb-cards-folder-input { padding: 4px 8px; font: inherit; color: var(--text-main); background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius); }
