@@ -8,7 +8,6 @@ import { openWbPanel } from "./WbSidePanel";
 import type { EditorController } from "./useEditorController";
 import "./wb-map.css";
 import { useWbDrawing } from "./WbMapDrawing";
-import { useWbInterior } from "./WbMapInterior";
 import { writeWbDrawing } from "../../../shared/wb-draw";
 
 const MAIN = "main";
@@ -73,15 +72,6 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
     return () => box.removeEventListener("wheel", onWheel);
   }, [image, mapId]);
 
-  const select = (id: string): void => {
-    lastMap = id;
-    setChoice(id);
-    setPlacing(null);
-    setDrag(null);
-    setConfirmRemove(false);
-    setError("");
-  };
-
   // Change une valeur du projet, avec enregistrement et annulation.
   const change = <T,>(before: T, after: T, write: (value: T) => void): void => {
     const apply = (value: T): void => {
@@ -92,6 +82,35 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
     apply(after);
     pushWbHistory({ tab: "map", labelKey: "wbHistMapImage", undo: () => apply(before), redo: () => apply(after) });
   };
+
+  const locate = (clientX: number, clientY: number): WbPoint | null => {
+    const box = stageRef.current?.getBoundingClientRect();
+    if (!box || !box.width || !box.height) return null;
+    return {
+      x: Math.min(1, Math.max(0, (clientX - box.left) / box.width)),
+      y: Math.min(1, Math.max(0, (clientY - box.top) / box.height))
+    };
+  };
+
+  const draw = useWbDrawing({
+    drawing: data.wbMapDrawings?.[mapId],
+    ratio,
+    blocked: placing !== null || !image,
+    locate,
+    visible: () => Boolean(stageRef.current && stageRef.current.offsetParent),
+    say,
+    save: (next) => change(controller.data().wbMapDrawings?.[mapId], next, (value) => writeWbDrawing(controller.data(), mapId, value))
+  });
+
+  const select = (id: string): void => {
+    lastMap = id;
+    setChoice(id);
+    setPlacing(null);
+    setDrag(null);
+    setConfirmRemove(false);
+    setError("");
+    draw.clearSelection();
+  };
   const setMaps = (next: WbExtraMap[]): void => {
     change(controller.data().wbMaps ?? [], next, (value) => {
       if (value.length > 0) controller.data().wbMaps = value;
@@ -101,7 +120,6 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
   const updateMap = (id: string, update: (map: WbExtraMap) => WbExtraMap): void => {
     setMaps((controller.data().wbMaps ?? []).map((map) => (map.id === id ? update(map) : map)));
   };
-
   const setImage = (id: string, next: string): void => {
     if (!next) return;
     if (id === MAIN) controller.setWbMapImage(next);
@@ -151,6 +169,14 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
       select(MAIN);
     }
   };
+  const linkPlace = (place: string): void => {
+    updateMap(mapId, (map) => {
+      const next = { ...map };
+      if (place) next.place = place;
+      else delete next.place;
+      return next;
+    });
+  };
 
   const places = Object.entries(world).filter(([, item]) => item.wbType === "place");
   const unplaced = places.filter(([id]) => !pins[id]);
@@ -167,42 +193,6 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
     return index < 0 ? at : say("Sc\u00e8ne ", "Scene ") + String(index + 1);
   };
 
-  const locate = (clientX: number, clientY: number): WbPoint | null => {
-    const box = stageRef.current?.getBoundingClientRect();
-    if (!box || !box.width || !box.height) return null;
-    return {
-      x: Math.min(1, Math.max(0, (clientX - box.left) / box.width)),
-      y: Math.min(1, Math.max(0, (clientY - box.top) / box.height))
-    };
-  };
-
-  const draw = useWbDrawing({
-    drawing: data.wbMapDrawings?.[mapId],
-    ratio,
-    blocked: placing !== null,
-    locate,
-    say,
-    save: (next) => change(controller.data().wbMapDrawings?.[mapId], next, (value) => writeWbDrawing(controller.data(), mapId, value))
-  });
-
-  const [inside, setInside] = useState(false);
-  const room = useWbInterior({
-    drawing: data.wbMapDrawings?.[mapId],
-    ratio,
-    blocked: placing !== null || !inside,
-    locate,
-    say,
-    save: (next) => change(controller.data().wbMapDrawings?.[mapId], next, (value) => writeWbDrawing(controller.data(), mapId, value))
-  });
-  const linkPlace = (place: string): void => {
-    updateMap(mapId, (map) => {
-      const next = { ...map };
-      if (place) next.place = place;
-      else delete next.place;
-      return next;
-    });
-  };
-
   const importImage = (file: File | undefined): void => {
     if (!file) return;
     const target = mapId;
@@ -217,28 +207,24 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
 
   return (
     <div className="wb-map">
-      <div className="wb-map-bar">
-        <span className="wb-map-label">{say("Cartes :", "Maps:")}</span>
-        {[{ id: MAIN, name: mainName }, ...maps].map((map) => (
-          <button key={map.id} type="button" data-map={map.id} className={"wb-map-btn" + (mapId === map.id ? " is-active" : "")} onClick={() => select(map.id)}>{map.name}</button>
-        ))}
-        <button type="button" className="wb-map-btn wb-map-new" onClick={addMap}>{say("+ Nouvelle carte", "+ New map")}</button>
-      </div>
-      <div className="wb-map-bar">
-        <span className="wb-map-label">{say("Nom :", "Name:")}</span>
-        <input key={mapId + mapName} type="text" className="wb-map-name-input" maxLength={80} aria-label={say("Nom de la carte", "Map name")} defaultValue={mapName}
+      <div className="wb-map-top">
+        <div className="wb-map-tabs">
+          {[{ id: MAIN, name: mainName }, ...maps].map((map) => (
+            <button key={map.id} type="button" data-map={map.id} className={"wb-map-btn" + (mapId === map.id ? " is-active" : "")} onClick={() => select(map.id)}>{map.name}</button>
+          ))}
+          <button type="button" className="wb-map-btn wb-map-new" onClick={addMap}>{say("+ Nouvelle carte", "+ New map")}</button>
+        </div>
+        <span className="wb-map-spacer" />
+        <input key={mapId + mapName} type="text" className="wb-map-name-input" maxLength={80} aria-label={say("Nom de la carte", "Map name")} title={say("Nom de la carte", "Map name")} defaultValue={mapName}
           onBlur={(event) => rename(event.target.value)}
           onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
         <input ref={inputRef} type="file" className="wb-map-input" accept="image/png,image/jpeg,image/webp,image/gif" style={{ display: "none" }} onChange={(event) => { importImage(event.target.files?.[0]); event.target.value = ""; }} />
         <button type="button" className="wb-map-btn" onClick={() => inputRef.current?.click()}>
-          {image ? say("Changer d\u2019image", "Change the image") : say("Importer une image de carte", "Import a map image")}
+          {image ? say("Changer d\u2019image", "Change the image") : say("Importer une image", "Import an image")}
         </button>
-        {!image && (
-          <button type="button" className="wb-map-btn wb-map-blank" onClick={() => setImage(mapId, blankPage())}>{say("Page vierge", "Blank page")}</button>
-        )}
         {(image || mapId !== MAIN) && (
           <button type="button" className="wb-map-btn wb-map-remove" onClick={removeCurrent}>
-            {confirmRemove ? say("Cliquez encore pour confirmer", "Click again to confirm") : mapId === MAIN ? say("Retirer l\u2019image", "Remove the image") : say("Supprimer cette carte", "Delete this map")}
+            {confirmRemove ? say("Cliquez encore pour confirmer", "Click again to confirm") : mapId === MAIN ? say("Retirer l\u2019image", "Remove the image") : say("Supprimer la carte", "Delete the map")}
           </button>
         )}
         {image && (
@@ -249,123 +235,127 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
           </>
         )}
       </div>
-      {image && (
-        <div className="wb-map-bar">
-          <button type="button" aria-pressed={inside} className={"wb-map-btn wb-map-inside" + (inside ? " is-active" : "")} onClick={() => { draw.clear(); room.clear(); setInside(!inside); }}>{say("Int\u00e9rieur", "Interior")}</button>
-          {mapId !== MAIN && (
-            <label className="wb-map-check">
-              <span>{say("Int\u00e9rieur du lieu:", "Inside of the place:")}</span>
-              <select className="wb-map-name-input" data-place-link value={extra?.place ?? ""} onChange={(event) => linkPlace(event.target.value)}>
-                <option value="">{say("Aucun", "None")}</option>
-                {places.map(([id, item]) => (<option key={id} value={id}>{item.name}</option>))}
-              </select>
-            </label>
-          )}
-        </div>
-      )}
-      {image && inside && <div onClickCapture={draw.clear}>{room.toolbar}</div>}
-      {image && <div className={inside ? "wb-draw-inside" : undefined} onClickCapture={room.clear}>{draw.toolbar}</div>}
       {error && <div className="wb-map-note">{error}</div>}
-      {image && (
-        <div className="wb-map-bar">
-          <span className="wb-map-label">{say("Lieux \u00e0 placer :", "Places to put:")}</span>
-          {places.length === 0 && <span>{say("Cr\u00e9ez d\u2019abord une fiche de lieu.", "Create a place sheet first.")}</span>}
-          {places.length > 0 && unplaced.length === 0 && <span>{say("Tous plac\u00e9s.", "All placed.")}</span>}
-          {unplaced.map(([id, item]) => (
-            <button key={id} type="button" data-place={id} className={"wb-map-btn" + (placing === id ? " is-active" : "")} onClick={() => setPlacing(placing === id ? null : id)}>{item.name}</button>
-          ))}
-          {placing && <span>{say("Cliquez maintenant sur la carte.", "Now click on the map.")}</span>}
-        </div>
-      )}
-      {image && travelers.length > 0 && (
-        <div className="wb-map-bar">
-          <span className="wb-map-label">{say("Trajet de :", "Route of:")}</span>
-          {travelers.map(([id, item]) => (
-            <button key={id} type="button" data-traveler={id} className={"wb-map-btn" + (traveler === id ? " is-active" : "")} onClick={() => setTraveler(traveler === id ? null : id)}>{item.name}</button>
-          ))}
-          <label className="wb-map-check">
-            <input type="checkbox" checked={limited} onChange={(event) => setLimited(event.target.checked)} />
-            <span>{say("S\u2019arr\u00eater au chapitre ouvert", "Stop at the open chapter")}</span>
-          </label>
-        </div>
-      )}
-      {moved && (
-        <ol className="wb-map-route">
-          {route.map((step) => (
-            <li key={step.at + step.place}>
-              {(world[step.place]?.name ?? "?") + " (" + pointName(step.at) + ")" + (pins[step.place] ? "" : say(" - pas sur cette carte", " - not on this map"))}
-            </li>
-          ))}
-        </ol>
-      )}
       {!image ? (
-        <div className="wb-map-empty">{say("Importez une image ou partez d\u2019une page vierge, puis placez-y vos lieux.", "Import an image or start from a blank page, then put your places on it.")}</div>
+        <div className="wb-map-empty">
+          <p>{say("Importez une image ou partez d\u2019une page vierge.", "Import an image or start from a blank page.")}</p>
+          <button type="button" className="wb-map-btn wb-map-blank" onClick={() => setImage(mapId, blankPage())}>{say("Page vierge", "Blank page")}</button>
+        </div>
       ) : (
-        <div className="wb-map-scroll" ref={scrollRef}>
-          <div
-            ref={stageRef}
-            className={"wb-map-stage" + (placing ? " is-placing" : "") + ((room.active || draw.active) ? " is-drawing" : "")} {...(room.active ? room.handlers : draw.handlers)}
-            style={{ width: "calc(min(100cqw, " + String(100 * ratio) + "cqh) * " + String(zoom / 100) + ")" }}
-            onClick={(event) => {
-              const point = placing ? locate(event.clientX, event.clientY) : null;
-              if (placing && point) {
-                setPin(placing, point);
-                setPlacing(null);
-              }
-            }}
-          >
-            <img key={mapId} src={image} alt="" draggable={false} onLoad={(event) => { const img = event.currentTarget; if (img.naturalHeight > 0) setRatio(img.naturalWidth / img.naturalHeight); }} />
-            {room.floorLayer}
-            {draw.layer}
-            {room.itemLayer}
-            {points.length > 1 && (
-              <svg className="wb-map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                <polyline points={points.map((point) => String(point.x * 100) + "," + String(point.y * 100)).join(" ")} />
-              </svg>
-            )}
-            {Object.entries(pins).map(([id, stored]) => {
-              const item = world[id];
-              if (!item) return null;
-              const point = drag && drag.id === id ? drag : stored;
-              const steps = route.map((step, index) => (step.place === id ? index + 1 : 0)).filter((value) => value > 0);
-              return (
-                <div key={id} className="wb-map-pin" data-pin={id} style={{ left: String(point.x * 100) + "%", top: String(point.y * 100) + "%" }} onClick={(event) => event.stopPropagation()}>
-                  <button
-                    type="button"
-                    className="wb-map-dot"
-                    title={item.name}
-                    aria-label={item.name}
-                    style={{ background: controller.registry.colorFor(item) }}
-                    onPointerDown={(event) => {
-                      event.currentTarget.setPointerCapture(event.pointerId);
-                      setDrag({ id, x: stored.x, y: stored.y, startX: event.clientX, startY: event.clientY, moved: false });
-                    }}
-                    onPointerMove={(event) => {
-                      if (!drag || drag.id !== id) return;
-                      const next = locate(event.clientX, event.clientY);
-                      const far = drag.moved || Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) > 4;
-                      if (next && far) setDrag({ ...drag, ...next, moved: true });
-                    }}
-                    onPointerUp={() => {
-                      if (drag && drag.id === id && drag.moved) setPin(id, { x: drag.x, y: drag.y });
-                      else openWbPanel(id);
-                      setDrag(null);
-                    }}
-                    onKeyDown={(event) => { if (event.key === "Enter") openWbPanel(id); }}
-                  >
-                    {steps.join(" ")}
-                  </button>
-                  <span className="wb-map-name">{item.name}</span>
-                    {maps.some((map) => map.place === id && map.id !== mapId) && (
-                      <button type="button" className="wb-map-enter" title={say("Voir l\u2019int\u00e9rieur", "Show the inside")} aria-label={say("Voir l\u2019int\u00e9rieur", "Show the inside")} onClick={() => {
-                        const inner = maps.find((map) => map.place === id && map.id !== mapId);
-                        if (inner) { select(inner.id); setInside(true); }
-                      }}>{"\u2302"}</button>
-                    )}
-                  <button type="button" className="wb-map-unpin" title={say("Retirer de la carte", "Remove from the map")} aria-label={say("Retirer de la carte", "Remove from the map")} onClick={() => setPin(id, null)}>x</button>
+        <div className="wb-map-body">
+          <aside className="wb-map-side">
+            {draw.tools}
+            <div className="wb-map-section">
+              <span className="wb-map-label">{say("Lieux \u00e0 placer", "Places to put")}</span>
+              {places.length === 0 && <span>{say("Cr\u00e9ez d\u2019abord une fiche de lieu.", "Create a place sheet first.")}</span>}
+              {places.length > 0 && unplaced.length === 0 && <span>{say("Tous plac\u00e9s.", "All placed.")}</span>}
+              <div className="wb-map-grid">
+                {unplaced.map(([id, item]) => (
+                  <button key={id} type="button" data-place={id} className={"wb-map-btn" + (placing === id ? " is-active" : "")} onClick={() => setPlacing(placing === id ? null : id)}>{item.name}</button>
+                ))}
+              </div>
+            </div>
+            {travelers.length > 0 && (
+              <div className="wb-map-section">
+                <span className="wb-map-label">{say("Trajet", "Route")}</span>
+                <div className="wb-map-grid">
+                  {travelers.map(([id, item]) => (
+                    <button key={id} type="button" data-traveler={id} className={"wb-map-btn" + (traveler === id ? " is-active" : "")} onClick={() => setTraveler(traveler === id ? null : id)}>{item.name}</button>
+                  ))}
                 </div>
-              );
-            })}
+                <label className="wb-map-check">
+                  <input type="checkbox" checked={limited} onChange={(event) => setLimited(event.target.checked)} />
+                  <span>{say("S\u2019arr\u00eater au chapitre ouvert", "Stop at the open chapter")}</span>
+                </label>
+                {moved && (
+                  <ol className="wb-map-route">
+                    {route.map((step) => (
+                      <li key={step.at + step.place}>
+                        {(world[step.place]?.name ?? "?") + " (" + pointName(step.at) + ")" + (pins[step.place] ? "" : say(" - pas sur cette carte", " - not on this map"))}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            )}
+            {mapId !== MAIN && (
+              <div className="wb-map-section">
+                <span className="wb-map-label">{say("Int\u00e9rieur du lieu", "Inside of the place")}</span>
+                <select className="wb-map-name-input" data-place-link value={extra?.place ?? ""} onChange={(event) => linkPlace(event.target.value)}>
+                  <option value="">{say("Aucun", "None")}</option>
+                  {places.map(([id, item]) => (<option key={id} value={id}>{item.name}</option>))}
+                </select>
+              </div>
+            )}
+          </aside>
+          <div className="wb-map-main">
+            <div className="wb-map-scroll" ref={scrollRef}>
+              <div
+                ref={stageRef}
+                className={"wb-map-stage" + (placing ? " is-placing" : "") + (draw.active ? (draw.tool === "select" ? " is-drawing is-selecting" : " is-drawing") : "")} {...draw.handlers}
+                style={{ width: "calc(min(100cqw, " + String(100 * ratio) + "cqh) * " + String(zoom / 100) + ")" }}
+                onClick={(event) => {
+                  const point = placing ? locate(event.clientX, event.clientY) : null;
+                  if (placing && point) {
+                    setPin(placing, point);
+                    setPlacing(null);
+                  }
+                }}
+              >
+                <img key={mapId} src={image} alt="" draggable={false} onLoad={(event) => { const img = event.currentTarget; if (img.naturalHeight > 0) setRatio(img.naturalWidth / img.naturalHeight); }} />
+                {draw.floorLayer}
+                {draw.layer}
+                {draw.itemLayer}
+                {draw.overlay}
+                {points.length > 1 && (
+                  <svg className="wb-map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <polyline points={points.map((point) => String(point.x * 100) + "," + String(point.y * 100)).join(" ")} />
+                  </svg>
+                )}
+                {Object.entries(pins).map(([id, stored]) => {
+                  const item = world[id];
+                  if (!item) return null;
+                  const point = drag && drag.id === id ? drag : stored;
+                  const steps = route.map((step, index) => (step.place === id ? index + 1 : 0)).filter((value) => value > 0);
+                  const inner = maps.find((map) => map.place === id && map.id !== mapId);
+                  return (
+                    <div key={id} className="wb-map-pin" data-pin={id} style={{ left: String(point.x * 100) + "%", top: String(point.y * 100) + "%" }} onClick={(event) => event.stopPropagation()}>
+                      <button
+                        type="button"
+                        className="wb-map-dot"
+                        title={item.name}
+                        aria-label={item.name}
+                        style={{ background: controller.registry.colorFor(item) }}
+                        onPointerDown={(event) => {
+                          event.currentTarget.setPointerCapture(event.pointerId);
+                          setDrag({ id, x: stored.x, y: stored.y, startX: event.clientX, startY: event.clientY, moved: false });
+                        }}
+                        onPointerMove={(event) => {
+                          if (!drag || drag.id !== id) return;
+                          const next = locate(event.clientX, event.clientY);
+                          const far = drag.moved || Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) > 4;
+                          if (next && far) setDrag({ ...drag, ...next, moved: true });
+                        }}
+                        onPointerUp={() => {
+                          if (drag && drag.id === id && drag.moved) setPin(id, { x: drag.x, y: drag.y });
+                          else openWbPanel(id);
+                          setDrag(null);
+                        }}
+                        onKeyDown={(event) => { if (event.key === "Enter") openWbPanel(id); }}
+                      >
+                        {steps.join(" ")}
+                      </button>
+                      <span className="wb-map-name">{item.name}</span>
+                      {inner && (
+                        <button type="button" className="wb-map-enter" title={say("Voir l\u2019int\u00e9rieur", "Show the inside")} aria-label={say("Voir l\u2019int\u00e9rieur", "Show the inside")} onClick={() => { select(inner.id); draw.setInside(true); }}>{"\u2302"}</button>
+                      )}
+                      <button type="button" className="wb-map-unpin" title={say("Retirer de la carte", "Remove from the map")} aria-label={say("Retirer de la carte", "Remove from the map")} onClick={() => setPin(id, null)}>x</button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="wb-map-hint">{placing ? say("Cliquez maintenant sur la carte pour placer le lieu.", "Now click on the map to put the place.") : draw.hint}</div>
           </div>
         </div>
       )}
