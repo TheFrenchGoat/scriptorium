@@ -7,6 +7,8 @@ import { pushWbHistory, useWbHistoryVersion } from "../../lib/wb-history";
 import { openWbPanel } from "./WbSidePanel";
 import type { EditorController } from "./useEditorController";
 import "./wb-map.css";
+import { useWbDrawing } from "./WbMapDrawing";
+import { writeWbDrawing } from "../../../shared/wb-draw";
 
 const MAIN = "main";
 // Derniere carte affichee, gardee quand l atelier est referme.
@@ -173,6 +175,15 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
     };
   };
 
+  const draw = useWbDrawing({
+    drawing: data.wbMapDrawings?.[mapId],
+    ratio,
+    blocked: placing !== null,
+    locate,
+    say,
+    save: (next) => change(controller.data().wbMapDrawings?.[mapId], next, (value) => writeWbDrawing(controller.data(), mapId, value))
+  });
+
   const importImage = (file: File | undefined): void => {
     if (!file) return;
     const target = mapId;
@@ -219,6 +230,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
           </>
         )}
       </div>
+      {image && draw.toolbar}
       {error && <div className="wb-map-note">{error}</div>}
       {image && (
         <div className="wb-map-bar">
@@ -258,7 +270,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
         <div className="wb-map-scroll" ref={scrollRef}>
           <div
             ref={stageRef}
-            className={"wb-map-stage" + (placing ? " is-placing" : "")}
+            className={"wb-map-stage" + (placing ? " is-placing" : "") + (draw.active ? " is-drawing" : "")} {...draw.handlers}
             style={{ width: "calc(min(100cqw, " + String(100 * ratio) + "cqh) * " + String(zoom / 100) + ")" }}
             onClick={(event) => {
               const point = placing ? locate(event.clientX, event.clientY) : null;
@@ -269,6 +281,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
             }}
           >
             <img key={mapId} src={image} alt="" draggable={false} onLoad={(event) => { const img = event.currentTarget; if (img.naturalHeight > 0) setRatio(img.naturalWidth / img.naturalHeight); }} />
+            {draw.layer}
             {points.length > 1 && (
               <svg className="wb-map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                 <polyline points={points.map((point) => String(point.x * 100) + "," + String(point.y * 100)).join(" ")} />

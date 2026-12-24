@@ -800,6 +800,7 @@ export interface ProjectData {
   wbMapImage?: string;
   wbMapName?: string;
   wbMaps?: import("./wb-map").WbExtraMap[];
+  wbMapDrawings?: Record<string, import("./wb-draw").WbDrawing>;
   wbMapPins?: Record<string, { x: number; y: number }>;
 
   /**

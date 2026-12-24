@@ -1,4 +1,5 @@
 import { cleanWbMapImage, cleanWbMapName, cleanWbMapPins, cleanWbMaps } from "./wb-map";
+import { cleanWbDrawings } from "./wb-draw";
 import { cleanWbStates } from "./wb-states";
 import { cleanIgnoredAlerts } from "./wb-alerts";
 // src/shared/sanitize.ts
@@ -1370,6 +1371,7 @@ type WorldBuildingData = Pick<
   | 'wbMapImage'
   | 'wbMapName'
   | 'wbMaps'
+  | 'wbMapDrawings'
   | 'wbMapPins'
   | 'customWbTypes'
 >;
@@ -1435,6 +1437,7 @@ function sanitizeWorldBuilding(projectData: Record<string, unknown>): WorldBuild
     wbMapImage: cleanWbMapImage(projectData.wbMapImage),
     wbMapName: cleanWbMapName(projectData.wbMapName),
     wbMaps: cleanWbMaps(projectData.wbMaps, itemIds),
+    wbMapDrawings: cleanWbDrawings(projectData.wbMapDrawings, (cleanWbMaps(projectData.wbMaps, itemIds) ?? []).map((map) => map.id)),
     wbMapPins: cleanWbMapPins(projectData.wbMapPins, itemIds)
   };
 }
