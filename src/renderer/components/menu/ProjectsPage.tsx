@@ -28,6 +28,17 @@ import { useI18n } from '../../i18n';
 import { useDialogs } from '../common/Dialogs';
 import { Modal } from '../common/Modal';
 import { ProjectCard } from './ProjectCard';
+import {
+  countNovelWords,
+  markProjectOpened,
+  readOpenedProjects,
+  readProjectSort,
+  renameOpenedProject,
+  saveProjectSort,
+  sortProjectNames,
+  type ProjectSortMode
+} from '../../lib/project-sort';
+import { countScreenplayProjectWords } from '../../lib/screenplay';
 import { Icon } from '../common/Icon';
 import { HomeSettingsModal } from './HomeSettingsModal';
 import { ImportPreviewModal } from './ImportPreviewModal';
@@ -397,6 +408,8 @@ export function ProjectsPage({
     imported: ImportedProject;
   } | null>(null);
 
+  const [sortMode, setSortMode] = useState<ProjectSortMode>(() => readProjectSort());
+
   const newProjectInputRef =
     useRef<HTMLInputElement | null>(
       null
@@ -662,6 +675,7 @@ export function ProjectsPage({
 
       setNewProjectDraft(null);
 
+      markProjectOpened(name);
       await onOpenProject(name);
     };
 
@@ -769,6 +783,8 @@ export function ProjectsPage({
           uiState
         );
       }
+
+      renameOpenedProject(oldName, newName);
 
       await renameWritingStatsProject(
         oldName,
@@ -1118,6 +1134,18 @@ export function ProjectsPage({
   const projectNames =
     Object.keys(projects);
 
+  const sortedNames = sortProjectNames(
+    projectNames,
+    sortMode,
+    readOpenedProjects(),
+    (name) => {
+      const data = projects[name];
+      return data.projectType === 'screenplay'
+        ? countScreenplayProjectWords(data)
+        : countNovelWords(data.chapters);
+    }
+  );
+
   const newProjectTitle =
     newProjectDraft?.projectType ===
     'screenplay'
@@ -1155,6 +1183,24 @@ export function ProjectsPage({
           </div>
 
           <div className="menu-header-actions">
+            {projectNames.length > 1 && (
+              <select
+                id="projectSort"
+                aria-label={lang === 'fr' ? 'Trier les projets' : 'Sort projects'}
+                title={lang === 'fr' ? 'Trier les projets' : 'Sort projects'}
+                value={sortMode}
+                onChange={(event) => {
+                  const mode = event.target.value as ProjectSortMode;
+                  saveProjectSort(mode);
+                  setSortMode(mode);
+                }}
+              >
+                <option value="default">{lang === 'fr' ? 'Ordre habituel' : 'Usual order'}</option>
+                <option value="opened">{lang === 'fr' ? 'Derni\u00e8re ouverture' : 'Last opened'}</option>
+                <option value="name">{lang === 'fr' ? 'Nom (A \u00e0 Z)' : 'Name (A to Z)'}</option>
+                <option value="words">{lang === 'fr' ? 'Nombre de mots' : 'Word count'}</option>
+              </select>
+            )}
             <button
               id="btnHomeSettings"
               type="button"
@@ -1228,7 +1274,7 @@ export function ProjectsPage({
               </button>
             </div>
           ) : (
-            projectNames.map(
+            sortedNames.map(
               (name) => (
                 <ProjectCard
                   key={name}
@@ -1237,6 +1283,7 @@ export function ProjectsPage({
                     projects[name]
                   }
                   onOpen={() => {
+                    markProjectOpened(name);
                     void onOpenProject(
                       name
                     );
