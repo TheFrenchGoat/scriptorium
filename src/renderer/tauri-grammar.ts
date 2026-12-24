@@ -71,10 +71,15 @@ export function createGrammarApi(invoke: Invoke, settings: Settings): Partial<Sc
   const stopped = new Set<() => void>();
   let starting: Promise<{ port: number }> | null = null;
   let failure: { key: string; time: number; error: Error } | null = null;
+  // Port reellement utilise, et arrets recents (pour ne pas relancer en boucle).
+  let activePort: number | null = null;
+  const stops: number[] = [];
 
   // Rust appelle cette fonction pour la progression et l arret du serveur.
   (window as unknown as { __scriptoriumGrammar: (event: Event) => void }).__scriptoriumGrammar = (event) => {
     if (event.type === "stopped") {
+      activePort = null;
+      stops.push(Date.now());
       stopped.forEach((callback) => callback());
     } else if (event.phase) {
       const data = { phase: event.phase, percent: event.percent ?? 0 };
@@ -88,9 +93,12 @@ export function createGrammarApi(invoke: Invoke, settings: Settings): Partial<Sc
     if (!folder) throw new Error(mainMessage("ltNoFolder"));
     const key = folder + "|" + current.port;
     if (failure && failure.key === key && Date.now() - failure.time < COOLDOWN_MS) throw failure.error;
+    while (stops.length > 0 && Date.now() - (stops[0] ?? 0) > 120000) stops.shift();
+    if (stops.length >= 3) throw new Error(mainMessage("ltServerNoResponse"));
     try {
       const port = (await invoke("lt_start", { folder, port: current.port })) as number;
       failure = null;
+      activePort = port;
       return { port };
     } catch (error) {
       failure = { key, time: Date.now(), error: translate(error) };
@@ -119,7 +127,7 @@ export function createGrammarApi(invoke: Invoke, settings: Settings): Partial<Sc
         if (current.picky !== false) params.set("level", "picky");
         let reply: { status: number; body: string };
         try {
-          reply = (await invoke("lt_check", { port: current.port, body: params.toString() })) as typeof reply;
+          reply = (await invoke("lt_check", { port: activePort ?? current.port, body: params.toString() })) as typeof reply;
         } catch (error) {
           throw translate(error);
         }

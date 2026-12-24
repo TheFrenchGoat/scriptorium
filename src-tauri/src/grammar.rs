@@ -6,6 +6,10 @@
 use std::fs;
 use std::io::{Read, Write};
 use std::os::windows::process::CommandExt;
+use std::os::windows::io::AsRawHandle;
+use std::ffi::c_void;
+use std::net::{Ipv6Addr, SocketAddr, TcpListener, TcpStream};
+use std::sync::OnceLock;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -29,6 +33,69 @@ static SERVER: Mutex<Option<Server>> = Mutex::new(None);
 static START: Mutex<()> = Mutex::new(());
 static INSTALLING: AtomicBool = AtomicBool::new(false);
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
+// Java est attache au programme : Windows l arrete avec lui, meme apres un plantage.
+#[repr(C)]
+#[derive(Default)]
+struct BasicLimits {
+    process_time: i64,
+    job_time: i64,
+    flags: u32,
+    min_set: usize,
+    max_set: usize,
+    active: u32,
+    affinity: usize,
+    priority: u32,
+    scheduling: u32,
+}
+
+#[repr(C)]
+#[derive(Default)]
+struct ExtendedLimits {
+    basic: BasicLimits,
+    io: [u64; 6],
+    process_memory: usize,
+    job_memory: usize,
+    peak_process: usize,
+    peak_job: usize,
+}
+
+unsafe extern "system" {
+    fn CreateJobObjectW(attributes: *const c_void, name: *const u16) -> *mut c_void;
+    fn SetInformationJobObject(job: *mut c_void, class: i32, info: *const c_void, length: u32) -> i32;
+    fn AssignProcessToJobObject(job: *mut c_void, process: *mut c_void) -> i32;
+}
+
+static JOB: OnceLock<usize> = OnceLock::new();
+
+fn bind_to_program(child: &Child) {
+    let job = *JOB.get_or_init(|| unsafe {
+        let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+        if !job.is_null() {
+            let mut limits = ExtendedLimits::default();
+            // Arret des processus attaches a la fermeture du programme.
+            limits.basic.flags = 0x2000;
+            let info = &limits as *const ExtendedLimits as *const c_void;
+            SetInformationJobObject(job, 9, info, std::mem::size_of::<ExtendedLimits>() as u32);
+        }
+        job as usize
+    });
+    if job != 0 {
+        unsafe {
+            AssignProcessToJobObject(job as *mut c_void, child.as_raw_handle() as *mut c_void);
+        }
+    }
+}
+
+fn port_free(port: u16) -> bool {
+    let v4 = SocketAddr::from(([127, 0, 0, 1], port));
+    let v6 = SocketAddr::from((Ipv6Addr::LOCALHOST, port));
+    let wait = Duration::from_millis(300);
+    if TcpStream::connect_timeout(&v4, wait).is_ok() || TcpStream::connect_timeout(&v6, wait).is_ok() {
+        return false;
+    }
+    TcpListener::bind(v4).is_ok()
+}
 
 fn server() -> MutexGuard<'static, Option<Server>> {
     SERVER.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -151,11 +218,14 @@ pub fn lt_start(window: tauri::WebviewWindow, folder: String, port: u16) -> Resu
     }
     let _only_one = START.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(running) = server().as_mut() {
-        if running.port == port && running.ready && matches!(running.child.try_wait(), Ok(None)) {
-            return Ok(port);
+        let near = running.port >= port && running.port < port.saturating_add(20);
+        if near && running.ready && matches!(running.child.try_wait(), Ok(None)) {
+            return Ok(running.port);
         }
     }
     stop();
+    // Port occupe par un autre programme : on prend le suivant.
+    let port = (port..port.saturating_add(20)).find(|value| port_free(*value)).unwrap_or(port);
     let mut child = Command::new("java")
         .arg("-cp")
         .arg(&jar)
@@ -169,6 +239,7 @@ pub fn lt_start(window: tauri::WebviewWindow, folder: String, port: u16) -> Resu
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|error| format!("ltServerExited|-|{}", error))?;
+    bind_to_program(&child);
     let tail = Arc::new(Mutex::new(Vec::<u8>::new()));
     if let Some(mut errors) = child.stderr.take() {
         let tail = tail.clone();

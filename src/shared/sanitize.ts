@@ -1091,7 +1091,7 @@ function sanitizeWbFolders(value: unknown): WbFolder[] {
 
     const parent = byId.get(folder.parentId);
 
-    if (!parent || parent.id === folder.id || parent.category !== folder.category) {
+    if (!parent || parent.id === folder.id) {
       folder.parentId = null;
     }
   }
