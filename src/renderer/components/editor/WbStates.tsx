@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 import { Select } from "../common/Select";
-import { sortWbStates, wbStateAt, type WbState } from "../../../shared/wb-states";
+import { sortWbStates, type WbState } from "../../../shared/wb-states";
 import { randomUUID } from "../../../shared/unique-id";
 import { getSceneDisplayTitle } from "../../lib/screenplay";
 import type { EditorController } from "./useEditorController";
@@ -11,6 +11,7 @@ import "./wb-states.css";
 
 const E = String.fromCharCode(233);
 const EG = String.fromCharCode(232);
+const EC = String.fromCharCode(234);
 const AG = String.fromCharCode(224);
 const E_CAP = String.fromCharCode(201);
 const A = String.fromCharCode(8217);
@@ -28,17 +29,14 @@ export function WbStates({ controller, itemId, readMode }: WbStatesProps): React
   const item = data.world[itemId];
   const activeType = controller.activeType();
   const current = activeType === "chapter" || activeType === "scene" ? controller.activeTab() : null;
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
-  const [adding, setAdding] = useState(false);
+  // null : formulaire ferme ; "" : nouveau changement ; sinon identifiant du changement corrige.
+  const [editing, setEditing] = useState<string | null>(null);
   const [addAt, setAddAt] = useState<string | null>(null);
   const [field, setField] = useState("@state");
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
-    setChosen(null);
-    setAddAt(null);
-    setAdding(false);
+    setEditing(null);
     setError("");
   }, [current, itemId]);
   if (!item) return null;
@@ -49,10 +47,11 @@ export function WbStates({ controller, itemId, readMode }: WbStatesProps): React
     ? screenplay.scenes.map((scene, index) => ({ id: scene.id, label: getSceneDisplayTitle(scene, index, screenplay.settings.conventionLanguage) }))
     : Object.keys(data.chapters).map((chapter) => ({ id: chapter, label: chapter }));
   const order = points.map((entry) => entry.id);
-  const fallback = current && order.includes(current) ? current : order[order.length - 1] ?? "";
-  const point = chosen && order.includes(chosen) ? chosen : fallback;
-  const target = addAt && order.includes(addAt) ? addAt : point;
+  const here = current && order.includes(current) ? current : null;
+  const fallback = here ?? order[order.length - 1] ?? "";
+  const target = addAt && order.includes(addAt) ? addAt : fallback;
   const states: WbState[] = item.states ?? [];
+  const unit = isScript ? (en ? "scene" : "sc" + EG + "ne") : en ? "chapter" : "chapitre";
 
   const special: Record<string, string> = {
     "@state": en ? "Condition / injury" : E_CAP + "tat / blessure",
@@ -65,14 +64,19 @@ export function WbStates({ controller, itemId, readMode }: WbStatesProps): React
     "@side": en ? "e.g. joins the rebels" : "ex : rejoint les rebelles",
     "@death": en ? "How? (optional)" : "Comment ? (facultatif)"
   };
+  // Ce que le logiciel fait de chaque sorte de changement.
+  const usage: Record<string, string> = {
+    "@death": en ? "Used by the consistency alerts. Note it on the sheet of the one who dies." : "Sert aux alertes de coh" + E + "rence. " + E_CAP + "crivez-le sur la fiche de celui qui meurt.",
+    "@place": en ? "Used by the map routes and the alerts." : "Sert aux trajets de la carte et aux alertes."
+  };
+  const usageDefault = en ? "A simple reminder: the software does not analyse this sentence." : "Simple aide-m" + E + "moire : le logiciel n" + A + "analyse pas cette phrase.";
+
   const fields = controller.registry.fieldsFor(item.wbType).filter((entry) => entry.type === "text" || entry.type === "textarea" || entry.type === "number");
   const labelOfField = (key: string): string => {
     if (special[key]) return special[key];
     const found = fields.find((entry) => entry.key === key);
     return found ? controller.registry.fieldLabel(item.wbType, found) : key;
   };
-  const labelOfPoint = (id: string): string =>
-    points.find((entry) => entry.id === id)?.label ?? (en ? "(deleted)" : "(supprim" + E + ")");
   const textOf = (state: WbState): string =>
     state.field === "@place" ? data.world[state.value]?.name ?? "?" : state.value;
   const line = (state: WbState): string => {
@@ -80,85 +84,85 @@ export function WbStates({ controller, itemId, readMode }: WbStatesProps): React
     return labelOfField(state.field) + (text ? " : " + text : "");
   };
 
-  const now = wbStateAt(states, order, point);
-  const limit = order.indexOf(point);
+  // Une seule liste : les moments qui ont un changement, plus celui qui est ouvert.
   const sorted = sortWbStates(states, order);
-  const shown = sorted.filter((state) => showAll || order.indexOf(state.at) <= limit);
-  const hidden = sorted.length - shown.length;
+  const limit = here ? order.indexOf(here) : order.length;
+  const groups = points
+    .map((entry, index) => ({ id: entry.id, label: entry.label, later: index > limit, entries: sorted.filter((state) => state.at === entry.id) }))
+    .filter((group) => group.entries.length > 0 || group.id === here);
+  const lost = sorted.filter((state) => !order.includes(state.at));
+  if (lost.length > 0) groups.push({ id: "", label: en ? "(deleted)" : "(supprim" + E + ")", later: false, entries: lost });
+
   const places = Object.entries(data.world)
     .filter(([, entry]) => entry.wbType === "place")
     .map(([id, entry]) => ({ value: id, label: entry.name }));
   const pointOptions = points.map((entry) => ({ value: entry.id, label: entry.label }));
-  const unit = isScript ? (en ? "scene" : "sc" + EG + "ne") : en ? "chapter" : "chapitre";
 
-  const close = (): void => {
-    setAdding(false);
-    setAddAt(null);
-    setValue("");
+  const open = (state: WbState | null): void => {
+    setEditing(state ? state.id : "");
+    setAddAt(state ? state.at : null);
+    setField(state ? state.field : "@state");
+    setValue(state ? state.value : "");
     setError("");
   };
-  const add = (): void => {
+  const close = (): void => {
+    setEditing(null);
+    setError("");
+  };
+  const save = (): void => {
     const text = value.trim();
     if (!target || (field !== "@death" && !text)) {
-      setError(field === "@place" ? (en ? "Choose a place first." : "Choisissez d" + A + "abord un lieu.") : en ? "Fill in step 3 first." : "Remplissez d" + A + "abord l" + A + E + "tape 3.");
+      setError(field === "@place" ? (en ? "Choose a place first." : "Choisissez d" + A + "abord un lieu.") : en ? "Fill in the last answer first." : "R" + E + "pondez d" + A + "abord " + AG + " la derni" + EG + "re question.");
       return;
     }
-    controller.setWbStates(itemId, states.concat([{ id: randomUUID(), at: target, field, value: text }]));
+    const next: WbState = { id: editing || randomUUID(), at: target, field, value: text };
+    controller.setWbStates(itemId, editing ? states.map((other) => (other.id === editing ? next : other)) : states.concat([next]));
     close();
   };
 
   return (
     <div className="wb-states">
       <span className="wb-label">{en ? "How this sheet evolves" : E_CAP + "volution au fil de l" + A + "histoire"}</span>
-      <p className="wb-state-help">{en ? "Note here what changes during the story: injury, place, side, death..." : "Notez ici ce qui change pendant l" + A + "histoire : blessure, lieu, camp, mort..."}</p>
       {order.length === 0 && <p className="wb-state-help">{(en ? "First create a " : "Cr" + E + "ez d" + A + "abord une partie du texte : ") + unit + "."}</p>}
-      {order.length > 0 && (
-        <>
-          <span className="wb-state-title">{en ? "Situation at" : "Situation " + AG + " ce moment du livre"}</span>
-          <Select block ariaLabel={en ? "Point in the book" : "Moment du livre"} value={point} options={pointOptions} onChange={(next) => setChosen(next)} />
-          <ul className="wb-state-now">
-            {now.length === 0 && <li className="wb-state-empty">{en ? "Nothing noted at this point." : "Rien de not" + E + " " + AG + " ce moment."}</li>}
-            {now.map((state) => (
-              <li key={state.id}>
-                <strong>{line(state)}</strong>
-                <span className="wb-state-since">{(en ? "since " : "depuis ") + labelOfPoint(state.at)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {states.length === 0 && order.length > 0 && <p className="wb-state-help">{en ? "Nothing noted yet. Example: wounded, changes place, dies." : "Rien de not" + E + " pour le moment. Exemple : est bless" + E + ", change de lieu, meurt."}</p>}
       {states.length > 0 && (
-        <>
-          <span className="wb-state-title">{en ? "All noted changes" : "Changements not" + E + "s"}</span>
-          <ul className="wb-state-list">
-            {shown.map((state) => (
-              <li key={state.id} className={order.indexOf(state.at) > limit ? "is-later" : ""}>
-                <span className="wb-state-at">{labelOfPoint(state.at)}</span>
-                <span className="wb-state-text">{line(state)}</span>
-                {!readMode && (
-                  <button type="button" className="wb-state-remove" aria-label={en ? "Delete this change" : "Supprimer ce changement"} title={en ? "Delete this change" : "Supprimer ce changement"} onClick={() => controller.setWbStates(itemId, states.filter((other) => other.id !== state.id))}>
-                    <Icon name="trash" size={12} />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          <label className="wb-state-all">
-            <input type="checkbox" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} />
-            <span>{(en ? "Also show later changes" : "Montrer aussi ce qui arrive plus tard") + (hidden > 0 ? " (" + String(hidden) + ")" : "")}</span>
-          </label>
-        </>
+        <ol className="wb-state-list">
+          {groups.map((group) => (
+            <li key={group.id} className={"wb-state-group" + (group.id === here ? " is-here" : "") + (group.later ? " is-later" : "")}>
+              <div className="wb-state-at">
+                <span>{group.label}</span>
+                {group.id === here && <span className="wb-state-badge">{en ? "You are here" : "Vous " + EC + "tes ici"}</span>}
+                {group.later && <span className="wb-state-badge is-muted">{en ? "Later" : "Plus loin"}</span>}
+              </div>
+              {group.entries.map((state) => (
+                <div key={state.id} className="wb-state-entry">
+                  <span className="wb-state-text">{line(state)}</span>
+                  {!readMode && (
+                    <>
+                      <button type="button" className="wb-state-btn wb-state-edit" aria-label={en ? "Edit this change" : "Modifier ce changement"} title={en ? "Edit this change" : "Modifier ce changement"} onClick={() => open(state)}>
+                        <Icon name="pencil" size={13} />
+                      </button>
+                      <button type="button" className="wb-state-btn wb-state-remove" aria-label={en ? "Delete this change" : "Supprimer ce changement"} title={en ? "Delete this change" : "Supprimer ce changement"} onClick={() => { close(); controller.setWbStates(itemId, states.filter((other) => other.id !== state.id)); }}>
+                        <Icon name="trash" size={13} />
+                      </button>
+                    </>
+                  )}
+                </div>
+              ))}
+            </li>
+          ))}
+        </ol>
       )}
-      {!readMode && order.length > 0 && !adding && (
-        <button type="button" className="wb-sheet-rel-open wb-state-open" onClick={() => { setAddAt(null); setValue(""); setError(""); setAdding(true); }}>
+      {!readMode && order.length > 0 && editing === null && (
+        <button type="button" className="wb-sheet-rel-open wb-state-open" onClick={() => open(null)}>
           <Icon name="plus" size={14} /> {en ? "Note a change" : "Noter un changement"}
         </button>
       )}
-      {!readMode && order.length > 0 && adding && (
+      {!readMode && order.length > 0 && editing !== null && (
         <div className="wb-state-form">
-          <span className="wb-state-step">{en ? "1. When does it happen?" : "1. Quand cela arrive-t-il ?"}</span>
-          <Select block ariaLabel={en ? "From" : "A partir de"} value={target} options={pointOptions} onChange={(next) => setAddAt(next)} />
-          <span className="wb-state-step">{en ? "2. What changes?" : "2. Qu" + A + "est-ce qui change ?"}</span>
+          <span className="wb-state-step">{en ? "When?" : "Quand ?"}</span>
+          <Select block ariaLabel={en ? "When" : "Quand"} value={target} options={pointOptions} onChange={(next) => setAddAt(next)} />
+          <span className="wb-state-step">{en ? "What changes?" : "Qu" + A + "est-ce qui change ?"}</span>
           <Select
             block
             ariaLabel={en ? "What changes" : "Ce qui change"}
@@ -166,17 +170,18 @@ export function WbStates({ controller, itemId, readMode }: WbStatesProps): React
             options={Object.keys(special).concat(fields.map((entry) => entry.key)).map((key) => ({ value: key, label: labelOfField(key) }))}
             onChange={(next) => { setField(next); setValue(""); setError(""); }}
           />
-          <span className="wb-state-step">{field === "@death" ? (en ? "3. Details (optional)" : "3. D" + E + "tails (facultatif)") : field === "@place" ? (en ? "3. Which place?" : "3. Quel lieu ?") : en ? "3. What is it now?" : "3. Que devient cette information ?"}</span>
+          <p className="wb-state-help">{usage[field] ?? usageDefault}</p>
+          <span className="wb-state-step">{field === "@death" ? (en ? "Details (optional)" : "D" + E + "tails (facultatif)") : field === "@place" ? (en ? "Which place?" : "Quel lieu ?") : en ? "What is it now?" : "Que se passe-t-il ?"}</span>
           {field === "@place" && places.length === 0 ? (
             <p className="wb-state-help">{en ? "First create a place sheet." : "Cr" + E + "ez d" + A + "abord une fiche de lieu."}</p>
           ) : field === "@place" ? (
             <Select block ariaLabel={en ? "Place" : "Lieu"} value={value} options={[{ value: "", label: en ? "Choose a place" : "Choisir un lieu" }, ...places]} onChange={(next) => setValue(next)} />
           ) : (
-            <input type="text" className="wb-input wb-state-value" placeholder={examples[field] ?? (en ? "New value" : "Nouvelle valeur")} value={value} onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); add(); } }} />
+            <input type="text" className="wb-input wb-state-value" placeholder={examples[field] ?? (en ? "New value" : "Nouvelle valeur")} value={value} onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); save(); } }} />
           )}
           {error && <div className="wb-sheet-rel-error">{error}</div>}
           <div className="wb-state-buttons">
-            <button type="button" className="wb-sheet-rel-open wb-state-add" onClick={add}>{en ? "Save the change" : "Enregistrer le changement"}</button>
+            <button type="button" className="wb-sheet-rel-open wb-state-add" onClick={save}>{en ? "Save" : "Enregistrer"}</button>
             <button type="button" className="wb-sheet-rel-open wb-state-cancel" onClick={close}>{en ? "Cancel" : "Annuler"}</button>
           </div>
         </div>

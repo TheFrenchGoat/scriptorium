@@ -17,7 +17,7 @@ test("changements : nettoyage, moment du livre, chapitre renomme", async () => {
   expect(world.alice.states.map((s) => s.at)).toEqual(["Premier", "Deux"]);
 });
 
-test("fiche : etat au chapitre ouvert, sans la suite, ajout enregistre", async () => {
+test("fiche : une liste dans l ordre du livre, ajout puis correction", async () => {
   const config = novelConfigChapters(NAME, [["Chapitre 1", ["Debut."]], ["Chapitre 2", ["Suite."]]], {
     wbFormat: 2,
     world: {
@@ -34,18 +34,21 @@ test("fiche : etat au chapitre ouvert, sans la suite, ajout enregistre", async (
     await page.locator("#sectionWorld .wb-side-panel-item").first().click();
     await page.locator("#sectionWorld [data-sheet-tab=history]").click();
     const box = page.locator("#sectionWorld .wb-states");
-    await expect(box.locator(".wb-state-now")).toContainText("blessee");
-    await expect(box).not.toContainText("chute");
-    await box.locator(".wb-state-all input").check();
-    await expect(box.locator(".wb-state-list")).toContainText("chute");
+    await expect(box.locator(".wb-state-group.is-here")).toContainText("blessee");
+    await expect(box.locator(".wb-state-group.is-later")).toContainText("chute");
+    const stored = (): string => {
+      const read = readConfig(app.dataDir) as { projects?: Record<string, { world?: Record<string, { states?: { value: string }[] }> }> } | null;
+      return (read?.projects?.[NAME]?.world?.item_alice?.states ?? []).map((s) => s.value).join(",");
+    };
     await box.locator(".wb-state-open").click();
     await box.locator(".wb-state-value").fill("fatiguee");
     await box.locator(".wb-state-add").click();
-    await expect(box.locator(".wb-state-now")).toContainText("fatiguee");
-    await expect.poll(() => {
-      const stored = readConfig(app.dataDir) as { projects?: Record<string, { world?: Record<string, { states?: unknown[] }> }> } | null;
-      return stored?.projects?.[NAME]?.world?.item_alice?.states?.length ?? 0;
-    }, { timeout: 15000 }).toBe(3);
+    await expect.poll(stored, { timeout: 15000 }).toBe("blessee,chute,fatiguee");
+    await box.locator(".wb-state-entry").filter({ hasText: "fatiguee" }).locator(".wb-state-edit").click();
+    await box.locator(".wb-state-value").fill("reposee");
+    await box.locator(".wb-state-add").click();
+    await expect(box.locator(".wb-state-list")).toContainText("reposee");
+    await expect.poll(stored, { timeout: 15000 }).toBe("blessee,chute,reposee");
   } finally {
     await app.close();
   }
