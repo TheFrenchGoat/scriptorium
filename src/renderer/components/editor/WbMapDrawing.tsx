@@ -5,6 +5,7 @@ import { WB_FLOORS, WB_FURNITURE, findWbFloor, findWbPiece, type WbFloorKind, ty
 import type { WbPoint } from "../../../shared/wb-map";
 import { FLOOR_COLORS, FloorPatterns, INTERIOR_NAMES, pieceShape } from "./WbMapInterior";
 import { WB_TEMPLATES, buildWbTemplate } from "../../../shared/wb-templates";
+import { SF_STAMPS, SpaceBackground, sfStamp } from "./WbMapSpace";
 import { TerrainPatterns, shadow } from "./WbMapTextures";
 import type { WbDecorKey } from "../../../shared/wb-draw";
 import { decorBoxes, OLD_FONT, ParchmentBackground, ParchmentDecor, ParchmentDefs, SepiaFilter, parchmentStamp, wbPoints } from "./WbMapParchment";
@@ -19,7 +20,7 @@ const ZONE_COLORS = ["#c0392b", "#2e6fbd", "#3b8c4a", "#d08a1e", "#7a4fa8", "#2b
 const MODERN: readonly WbStampKind[] = ["building", "school", "hospital", "station", "factory", "airport"];
 const NAMES: Record<WbTerrain | WbStampKind, [string, string]> = {
   sea: ["Mer", "Sea"], grass: ["Herbe", "Grass"], forest: ["For\u00eat", "Forest"], sand: ["Sable", "Sand"], snow: ["Neige", "Snow"],
-  mountain: ["Montagne", "Mountain"], tree: ["Arbre", "Tree"], house: ["Maison", "House"], castle: ["Ch\u00e2teau", "Castle"], bridge: ["Pont", "Bridge"], tower: ["Tour", "Tower"], ruins: ["Ruines", "Ruins"], boat: ["Bateau", "Boat"], village: ["Village", "Village"], road: ["Route", "Road"], river: ["Rivi\u00e8re", "River"], rail: ["Voie ferr\u00e9e", "Railway"], building: ["Immeuble", "Building"], school: ["\u00c9cole", "School"], hospital: ["H\u00f4pital", "Hospital"], station: ["Gare", "Station"], factory: ["Usine", "Factory"], airport: ["A\u00e9roport", "Airport"]
+  mountain: ["Montagne", "Mountain"], tree: ["Arbre", "Tree"], house: ["Maison", "House"], castle: ["Ch\u00e2teau", "Castle"], bridge: ["Pont", "Bridge"], tower: ["Tour", "Tower"], ruins: ["Ruines", "Ruins"], boat: ["Bateau", "Boat"], village: ["Village", "Village"], road: ["Route", "Road"], river: ["Rivi\u00e8re", "River"], rail: ["Voie ferr\u00e9e", "Railway"], building: ["Immeuble", "Building"], school: ["\u00c9cole", "School"], hospital: ["H\u00f4pital", "Hospital"], station: ["Gare", "Station"], factory: ["Usine", "Factory"], airport: ["A\u00e9roport", "Airport"], planet: ["Plan\u00e8te", "Planet"], ringed: ["Plan\u00e8te \u00e0 anneaux", "Ringed planet"], moon: ["Lune", "Moon"], sun: ["\u00c9toile", "Star"], asteroids: ["Ast\u00e9ro\u00efdes", "Asteroids"], orbital: ["Station spatiale", "Space station"], dome: ["D\u00f4me habit\u00e9", "Habitat dome"], spire: ["Tour futuriste", "Future tower"], spaceport: ["Spatioport", "Spaceport"], ship: ["Vaisseau", "Spaceship"]
 };
 const BRUSH = [0.02, 0.05, 0.1];
 const STAMP = [0.03, 0.05, 0.08];
@@ -169,7 +170,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const gestureRef = useRef<Gesture | null>(null);
   const current: WbDrawing = drawing ?? { strokes: [], stamps: [] };
   const old = current.style === "parchment";
-  const stampOf = (kind: WbStampKind): React.ReactElement => (MODERN.includes(kind) ? modernStamp(kind, old) : old ? parchmentStamp(kind) : stampShape(kind));
+  const space = current.style === "space";
+  const stampOf = (kind: WbStampKind): React.ReactElement => (SF_STAMPS.includes(kind) ? sfStamp(kind) : MODERN.includes(kind) ? modernStamp(kind, old) : old ? parchmentStamp(kind) : stampShape(kind));
   const active = tool !== null && !blocked;
   const selected = tool === "select" && sel && boxOf(current, sel, ratio) ? sel : null;
 
@@ -443,8 +445,9 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       </div>
       {section(say("Style de la carte", "Map style"), (
         <div className="wb-map-grid">
-          <button type="button" data-style="color" aria-pressed={!old} className={"wb-map-btn" + (old ? "" : " is-active")} onClick={() => { const next: WbDrawing = { ...current }; delete next.style; if (old) save(next); }}>{say("Couleurs", "Colors")}</button>
+          <button type="button" data-style="color" aria-pressed={!old && !space} className={"wb-map-btn" + (old || space ? "" : " is-active")} onClick={() => { const next: WbDrawing = { ...current }; delete next.style; if (old || space) save(next); }}>{say("Couleurs", "Colors")}</button>
           <button type="button" data-style="parchment" aria-pressed={old} className={"wb-map-btn" + (old ? " is-active" : "")} onClick={() => { if (!old) save({ ...current, style: "parchment" }); }}>{say("Parchemin", "Parchment")}</button>
+          <button type="button" data-style="space" aria-pressed={space} className={"wb-map-btn" + (space ? " is-active" : "")} onClick={() => { if (!space) save({ ...current, style: "space" }); }}>{say("Espace", "Space")}</button>
           {old && (["title", "compass"] as const).map((key) => (<button key={key} type="button" data-decor={key} title={say("Afficher ou masquer. Avec Selection, glissez-le pour le deplacer.", "Show or hide. With Select, drag it to move it.")} aria-pressed={current.decor?.[key] !== false} className={"wb-map-btn" + (current.decor?.[key] === false ? "" : " is-active")} onClick={() => toggleDecor(key)}>{key === "title" ? say("Titre", "Title") : say("Boussole", "Compass")}</button>))}
         </div>
       ))}
@@ -487,7 +490,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
         </div>
       ))}
       {!inside && section(say("Terrains et chemins", "Terrains and paths"), <div className="wb-map-grid">{WB_TERRAINS.map((name) => button(name, say(...NAMES[name]), COLORS[name]))}</div>)}
-      {!inside && section(say("Tampons (\u2190 \u2192 : tourner)", "Stamps (arrows rotate)"), <div className="wb-map-grid">{WB_STAMPS.map((name) => button(name, say(...NAMES[name])))}</div>)}
+      {!inside && section(say("Tampons (\u2190 \u2192 : tourner)", "Stamps (arrows rotate)"), <div className="wb-map-grid">{WB_STAMPS.filter((name) => !SF_STAMPS.includes(name)).map((name) => button(name, say(...NAMES[name])))}</div>)}
+      {!inside && section(say("Science-fiction et espace", "Science fiction and space"), <div className="wb-map-grid">{SF_STAMPS.map((name) => button(name, say(...NAMES[name])))}</div>)}
       {inside && section(say("Mod\u00e8les tout pr\u00eats", "Templates"), (
         <div className="wb-map-grid">
           {WB_TEMPLATES.map((model) => (<button key={model.id} type="button" data-template={model.id} className={"wb-map-btn" + (pending === model.id + "|" + title ? " is-active" : "")} onClick={() => applyTemplate(model.id)}>{pending === model.id + "|" + title ? say("Cliquez encore : remplacer", "Click again: replace") : say(...model.name)}</button>))}
@@ -522,6 +526,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
       <FloorPatterns />
       {old && <ParchmentBackground height={height} />}
+      {space && <SpaceBackground height={height} />}
       {old && <SepiaFilter id="wb-sepia-floors" height={height} />}
       <g filter={old ? "url(#wb-sepia-floors)" : undefined}>{(shown.floors ?? []).map((floor, index) => (
         <rect key={index} className="wb-draw-floor" x={floor.x * 1000} y={floor.y * height} width={floor.w * 1000} height={floor.h * height} fill={"url(#wb-floor-" + floor.k + ")"} />

@@ -17,6 +17,7 @@ export function WbMapScalePanel({ controller, mapId, ratio, pins, stops }: {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const data = controller.data();
+  const space = data.wbMapDrawings?.[mapId]?.style === "space";
   const km = data.wbMapScales?.[mapId]?.km;
   const scale = km ? { km, ratio } : null;
   const save = (text: string): void => {
@@ -37,7 +38,7 @@ export function WbMapScalePanel({ controller, mapId, ratio, pins, stops }: {
   const route = stops.filter((point): point is WbPoint => Boolean(point));
   const times = (distance: number): React.ReactElement => (
     <ul className="wb-map-route">
-      {WB_TRANSPORTS.map((transport) => (
+      {WB_TRANSPORTS.filter((transport) => (transport.id === "ship") === space).map((transport) => (
         <li key={transport.id}>{say(transport.fr + " : ", transport.en + ": ") + wbFormatTime(distance, transport, lang)}</li>
       ))}
     </ul>

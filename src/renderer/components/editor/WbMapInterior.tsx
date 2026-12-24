@@ -2,10 +2,10 @@
 import React from "react";
 import { WB_FLOORS, type WbFloorKind, type WbPieceKind } from "../../../shared/wb-interior";
 
-export const FLOOR_COLORS: Record<WbFloorKind, string> = { wood: "#b98a56", stone: "#9b9ba1", tile: "#d9d2c3", rug: "#9c3f45" };
+export const FLOOR_COLORS: Record<WbFloorKind, string> = { wood: "#b98a56", stone: "#9b9ba1", tile: "#d9d2c3", rug: "#9c3f45", metal: "#7f8a99" };
 export const INTERIOR_NAMES: Record<WbFloorKind | WbPieceKind, [string, string]> = {
-  wood: ["Parquet", "Wood"], stone: ["Pierre", "Stone"], tile: ["Carrelage", "Tiles"], rug: ["Tapis", "Rug"],
-  door: ["Porte", "Door"], bed: ["Lit", "Bed"], table: ["Table", "Table"], chair: ["Chaise", "Chair"], chest: ["Coffre", "Chest"], stairs: ["Escalier", "Stairs"], window: ["Fen\u00eatre", "Window"], fireplace: ["Chemin\u00e9e", "Fireplace"], wardrobe: ["Armoire", "Wardrobe"], bookshelf: ["Biblioth\u00e8que", "Bookshelf"], barrel: ["Tonneau", "Barrel"], bathtub: ["Baignoire", "Bathtub"], sofa: ["Canap\u00e9", "Sofa"], kitchen: ["Cuisine", "Kitchen"], computer: ["Ordinateur", "Computer"], tv: ["T\u00e9l\u00e9vision", "Television"], shower: ["Douche", "Shower"], toilet: ["Toilettes", "Toilet"]
+  wood: ["Parquet", "Wood"], stone: ["Pierre", "Stone"], tile: ["Carrelage", "Tiles"], rug: ["Tapis", "Rug"], metal: ["M\u00e9tal", "Metal"],
+  door: ["Porte", "Door"], bed: ["Lit", "Bed"], table: ["Table", "Table"], chair: ["Chaise", "Chair"], chest: ["Coffre", "Chest"], stairs: ["Escalier", "Stairs"], window: ["Fen\u00eatre", "Window"], fireplace: ["Chemin\u00e9e", "Fireplace"], wardrobe: ["Armoire", "Wardrobe"], bookshelf: ["Biblioth\u00e8que", "Bookshelf"], barrel: ["Tonneau", "Barrel"], bathtub: ["Baignoire", "Bathtub"], sofa: ["Canap\u00e9", "Sofa"], kitchen: ["Cuisine", "Kitchen"], computer: ["Ordinateur", "Computer"], tv: ["T\u00e9l\u00e9vision", "Television"], shower: ["Douche", "Shower"], toilet: ["Toilettes", "Toilet"], console: ["Console", "Console"], pilot: ["Si\u00e8ge de pilote", "Pilot seat"], cryo: ["Capsule de sommeil", "Sleep pod"]
 };
 
 export function pieceShape(kind: WbPieceKind): React.ReactElement {
@@ -22,6 +22,9 @@ export function pieceShape(kind: WbPieceKind): React.ReactElement {
   if (kind === "tv") return (<><rect x="-30" y="0" width="60" height="18" fill="#8a5a2b" {...line} /><rect x="-46" y="-12" width="92" height="14" rx="3" fill="#2b2b33" {...line} /></>);
   if (kind === "shower") return (<><rect x="-40" y="-40" width="80" height="80" rx="6" fill="#d9eef8" {...line} /><path d="M-40 -40 L40 40 M40 -40 L-40 40" stroke="#7aaac4" strokeWidth="3" /><circle r="8" fill="#8d8d92" {...line} /></>);
   if (kind === "toilet") return (<><rect x="-26" y="-46" width="52" height="22" rx="5" fill="#f4f1ea" {...line} /><ellipse cx="0" cy="10" rx="24" ry="33" fill="#f4f1ea" {...line} /><ellipse cx="0" cy="12" rx="13" ry="20" fill="#9fd0ea" /></>);
+  if (kind === "console") return (<><path d="M-48 18 L-38 -20 H38 L48 18 Z" fill="#4a5568" {...line} /><rect x="-28" y="-14" width="56" height="17" fill="#35d0e0" {...line} /><circle cx="-30" cy="10" r="4" fill="#e0533d" /><circle cx="-16" cy="10" r="4" fill="#f0c23c" /><circle cx="30" cy="10" r="4" fill="#4fd07a" /></>);
+  if (kind === "pilot") return (<><rect x="-28" y="-20" width="56" height="48" rx="14" fill="#5a6b8c" {...line} /><rect x="-24" y="18" width="48" height="20" rx="8" fill="#384766" {...line} /><path d="M-38 -12 V20 M38 -12 V20" stroke="#384766" strokeWidth="10" /></>);
+  if (kind === "cryo") return (<><rect x="-28" y="-48" width="56" height="96" rx="28" fill="#c9d3df" {...line} /><rect x="-18" y="-36" width="36" height="60" rx="18" fill="#7fe0ee" {...line} /><circle cx="0" cy="36" r="5" fill="#4fd07a" /></>);
   if (kind === "door") return (<><rect x="-45" y="-9" width="90" height="18" fill="#8a5a2b" {...line} /><path d="M-45 9 A90 90 0 0 1 19 72" fill="none" stroke="#3a2a1c" strokeWidth="3" strokeDasharray="7 6" /></>);
   if (kind === "bed") return (<><rect x="-30" y="-48" width="60" height="96" rx="6" fill="#7c93b8" {...line} /><rect x="-22" y="-42" width="44" height="22" rx="6" fill="#f4f1ea" {...line} /></>);
   if (kind === "table") return <rect x="-45" y="-30" width="90" height="60" rx="8" fill="#a9743f" {...line} />;
@@ -39,6 +42,7 @@ export function FloorPatterns(): React.ReactElement {
           {name === "wood" && <path d="M0 0 H28 M0 14 H28 M9 0 V14 M22 14 V28" stroke="#6e4a27" strokeWidth="1.5" />}
           {name === "stone" && <path d="M0 0 H28 M0 16 H28 M14 0 V16 M4 16 V28" stroke="#6c6c74" strokeWidth="2" />}
           {name === "tile" && <path d="M0 0 H28 M0 0 V28" stroke="#9d9584" strokeWidth="3" />}
+          {name === "metal" && <path d="M0 0 H28 M0 0 V28 M5 5 h1 M22 5 h1 M5 22 h1 M22 22 h1" stroke="#4d5766" strokeWidth="2" />}
           {name === "rug" && <path d="M14 5 L23 14 L14 23 L5 14 Z" fill="none" stroke="#e0b96a" strokeWidth="2" />}
         </pattern>
       ))}

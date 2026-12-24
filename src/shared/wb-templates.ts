@@ -63,7 +63,16 @@ export const WB_TEMPLATES: WbTemplate[] = [
     rooms: [["stone", 0, 0, 3, 3], ["stone", 3, 0, 3, 3], ["stone", 6, 0, 3, 3], ["stone", 0, 3, 9, 2], ["stone", 9, 0, 5, 5], ["stone", 0, 5, 6, 6], ["stone", 6, 5, 8, 6]],
     items: [["bed", 0.8, 1.1, 1.4, 0], ["bed", 3.8, 1.1, 1.4, 0], ["bed", 6.8, 1.1, 1.4, 0], ["table", 11.5, 2, 1.8, 0], ["chair", 11.5, 1, 0.8, 0], ["barrel", 13.3, 0.7, 1, 0], ["fireplace", 13.65, 3, 1.6, 1],
       ["chest", 1, 10, 1.3, 0], ["chest", 2.6, 10, 1.3, 0], ["chest", 4.2, 10, 1.3, 0], ["barrel", 0.8, 6, 1, 0], ["stairs", 13, 9.5, 1.8, 0], ["table", 9, 8, 2.2, 0],
-      door(1.5, 3, 0), door(4.5, 3, 0), door(7.5, 3, 0), door(9, 4, 1), door(3, 5, 0), door(7.5, 5, 0), door(6, 8, 3)] }
+      door(1.5, 3, 0), door(4.5, 3, 0), door(7.5, 3, 0), door(9, 4, 1), door(3, 5, 0), door(7.5, 5, 0), door(6, 8, 3)] },
+  { id: "spaceship", name: ["Vaisseau spatial", "Spaceship"], w: 8, h: 15,
+    rooms: [["metal", 2, 0, 4, 3], ["metal", 0, 3, 8, 4], ["metal", 0, 7, 3, 5], ["metal", 3, 7, 2, 5], ["metal", 5, 7, 3, 5], ["metal", 1, 12, 6, 3]],
+    items: [["console", 4, 0.6, 2.4, 0], ["pilot", 3, 1.8, 0.9, 0], ["pilot", 5, 1.8, 0.9, 0], ["table", 2, 5, 1.8, 0], ["chair", 0.8, 5, 0.7, 3], ["chair", 3.2, 5, 0.7, 1], ["kitchen", 6.5, 3.5, 2.4, 0], ["sofa", 6.5, 6.3, 2, 2],
+      ["bed", 0.8, 8.2, 1.7, 0], ["bed", 0.8, 10.6, 1.7, 0], ["wardrobe", 2.3, 11.5, 1, 0], ["cryo", 5.9, 8.2, 1.6, 0], ["cryo", 7.1, 8.2, 1.6, 0], ["cryo", 5.9, 10.8, 1.6, 0], ["cryo", 7.1, 10.8, 1.6, 0],
+      ["console", 4, 14.4, 2, 2], ["barrel", 1.7, 12.8, 1, 0], ["barrel", 6.3, 12.8, 1, 0], door(4, 3, 0), door(4, 7, 0), door(3, 9.5, 1), door(5, 9.5, 1), door(4, 12, 0), win(4, 0, 0)] },
+  { id: "lab", name: ["Laboratoire", "Laboratory"], w: 12, h: 8,
+    rooms: [["tile", 0, 0, 8, 8], ["metal", 8, 0, 4, 4], ["tile", 8, 4, 4, 4]],
+    items: [["table", 2.5, 2, 2.4, 0], ["computer", 2.5, 1.2, 1, 0], ["chair", 2.5, 3, 0.7, 2], ["table", 5.5, 2, 2.4, 0], ["chair", 5.5, 3, 0.7, 2], ["table", 2.5, 5.5, 2.4, 0], ["computer", 5.5, 5.5, 1.3, 0], ["chair", 5.5, 6.3, 0.7, 2], ["wardrobe", 0.4, 6.5, 1.4, 3],
+      ["console", 10, 0.6, 2, 0], ["cryo", 9, 2.5, 1.4, 0], ["cryo", 11, 2.5, 1.4, 0], ["shower", 11.3, 4.8, 1.1, 0], ["wardrobe", 11.2, 7.5, 1.4, 0], ["bookshelf", 9.5, 7.7, 1.4, 2], door(4, 8, 2), door(8, 2, 3), door(8, 6, 3), win(2, 0, 0), win(6, 0, 0)] }
 ];
 
 const round = (value: number): number => Math.round(value * 10000) / 10000;

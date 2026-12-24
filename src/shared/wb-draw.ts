@@ -1,7 +1,7 @@
 // Dessin des cartes : coups de pinceau et tampons, en proportion de l image.
 import { cleanWbFloors, cleanWbFurniture, findWbFloor, findWbPiece, type WbFloor, type WbPiece } from "./wb-interior";
 export const WB_TERRAINS = ["sea", "grass", "forest", "sand", "snow", "road", "river", "rail"] as const;
-export const WB_STAMPS = ["mountain", "tree", "house", "castle", "bridge", "tower", "ruins", "boat", "village", "building", "school", "hospital", "station", "factory", "airport"] as const;
+export const WB_STAMPS = ["mountain", "tree", "house", "castle", "bridge", "tower", "ruins", "boat", "village", "building", "school", "hospital", "station", "factory", "airport", "planet", "ringed", "moon", "sun", "asteroids", "orbital", "dome", "spire", "spaceport", "ship"] as const;
 export type WbTerrain = (typeof WB_TERRAINS)[number];
 export type WbStampKind = (typeof WB_STAMPS)[number];
 
@@ -14,7 +14,7 @@ export interface WbLand { p: number[] }
 export interface WbZone { p: number[]; c: number; n?: string }
 export type WbDecorKey = "title" | "compass";
 export interface WbDecor { title?: { x: number; y: number } | false; compass?: { x: number; y: number } | false }
-export interface WbDrawing { zones?: WbZone[]; lands?: WbLand[]; noSea?: boolean; decor?: WbDecor; style?: "parchment"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
+export interface WbDrawing { zones?: WbZone[]; lands?: WbLand[]; noSea?: boolean; decor?: WbDecor; style?: "parchment" | "space"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
 
 export function wbDrawingSize(drawing: WbDrawing): number {
   return (drawing.zones?.length ?? 0) + (drawing.lands?.length ?? 0) + (drawing.floors?.length ?? 0) + (drawing.items?.length ?? 0) + drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0);
@@ -105,6 +105,7 @@ function cleanDrawing(value: unknown): WbDrawing | null {
   if (walls.length > 0) result.walls = walls;
   if (texts.length > 0) result.texts = texts;
   if ((value as { style?: unknown }).style === "parchment") result.style = "parchment";
+  if ((value as { style?: unknown }).style === "space") result.style = "space";
   cleanExtras(value, result);
   const floors = cleanWbFloors((value as { floors?: unknown }).floors);
   if (floors.length > 0) result.floors = floors;

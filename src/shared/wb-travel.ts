@@ -21,7 +21,8 @@ export const WB_TRANSPORTS: readonly WbTransport[] = [
   { id: "car", fr: "En voiture", en: "By car", speed: 80, hoursPerDay: 8 },
   { id: "train", fr: "En train", en: "By train", speed: 120, hoursPerDay: 12 },
   { id: "boat", fr: "En bateau", en: "By boat", speed: 8, hoursPerDay: 24 },
-  { id: "plane", fr: "En avion", en: "By plane", speed: 800, hoursPerDay: 24 }
+  { id: "plane", fr: "En avion", en: "By plane", speed: 800, hoursPerDay: 24 },
+  { id: "ship", fr: "En vaisseau spatial", en: "By spaceship", speed: 100000, hoursPerDay: 24 }
 ];
 
 export function cleanWbMapScales(value: unknown): Record<string, WbMapScale> | undefined {

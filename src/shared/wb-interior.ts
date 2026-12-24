@@ -1,6 +1,6 @@
 // Interieurs des cartes: sols (rectangles) et mobilier, en proportion de l image.
-export const WB_FLOORS = ["wood", "stone", "tile", "rug"] as const;
-export const WB_FURNITURE = ["door", "bed", "table", "chair", "chest", "stairs", "window", "fireplace", "wardrobe", "bookshelf", "barrel", "bathtub", "sofa", "kitchen", "computer", "tv", "shower", "toilet"] as const;
+export const WB_FLOORS = ["wood", "stone", "tile", "rug", "metal"] as const;
+export const WB_FURNITURE = ["door", "bed", "table", "chair", "chest", "stairs", "window", "fireplace", "wardrobe", "bookshelf", "barrel", "bathtub", "sofa", "kitchen", "computer", "tv", "shower", "toilet", "console", "pilot", "cryo"] as const;
 export type WbFloorKind = (typeof WB_FLOORS)[number];
 export type WbPieceKind = (typeof WB_FURNITURE)[number];
 export interface WbFloor { k: WbFloorKind; x: number; y: number; w: number; h: number }

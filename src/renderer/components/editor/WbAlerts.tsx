@@ -74,7 +74,7 @@ export function WbAlerts({ controller }: { controller: EditorController }): Reac
       );
     }
     const places = (alert.places || []).map((id) => world[id]?.name ?? "?").join(", ");
-    const km = wbPlacesDistance(alert.places || [], [{ pins: data.wbMapPins, scale: data.wbMapScales?.["main"] }, ...(data.wbMaps ?? []).map((map) => ({ pins: map.pins, scale: data.wbMapScales?.[map.id] }))]);
+    const km = wbPlacesDistance(alert.places || [], [{ pins: data.wbMapPins, scale: data.wbMapDrawings?.["main"]?.style === "space" ? undefined : data.wbMapScales?.["main"] }, ...(data.wbMaps ?? []).map((map) => ({ pins: map.pins, scale: data.wbMapDrawings?.[map.id]?.style === "space" ? undefined : data.wbMapScales?.[map.id] }))]);
     const far = km === null ? "" : " Distance : " + wbFormatKm(km, lang) + " (" + [0, 1, 2].map((index) => say(WB_TRANSPORTS[index].fr.toLowerCase(), WB_TRANSPORTS[index].en.toLowerCase()) + " " + wbFormatTime(km, WB_TRANSPORTS[index], lang)).join(", ") + ").";
     return say(
       name + " : plusieurs lieux \u00e0 " + label(alert.at) + " (" + places + "). Un voyage ?" + far,
