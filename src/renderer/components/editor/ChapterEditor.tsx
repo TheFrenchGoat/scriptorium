@@ -14,6 +14,7 @@
 
 import { replaceLibreOfficeFontsInHtml } from './fontAliases';
 import { stripCommentMarks, stripCommentMarksInHtml } from '../../lib/comments';
+import { watchResumePosition } from "../../lib/resume-position";
 import React, { useEffect, useRef } from 'react';
 import type {
   ClipboardEvent as ReactClipboardEvent,
@@ -315,8 +316,10 @@ export function ChapterEditor({
 
     controller.attachEditor(editor);
     controller.onChapterMounted(chapterName);
+    const stopResume = watchResumePosition(editor, controller.projectName, chapterName);
 
     return () => {
+      stopResume();
       controller.attachEditor(null);
 
       if (editorArea) {
