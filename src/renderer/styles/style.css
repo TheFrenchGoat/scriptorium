@@ -2277,3 +2277,18 @@ button.typo-restore-btn:disabled,
 .wb-container-compact .wb-portrait-img { max-width: 100%; max-height: 200px; }
 .wb-container-compact .wb-sheet-fold { width: 20px; height: 20px; }
 
+/* Ecrans (1.10) : fenetres etroites et grands ecrans. */
+.modal-content { max-width: calc(100vw - 32px); }
+@media (max-width: 1100px) {
+  .menu-container { padding: 24px; }
+  .menu-header { flex-wrap: wrap; gap: 12px; }
+  .menu-header-actions { flex-wrap: wrap; }
+  .notes-panel { width: 240px; }
+  .wb-container { padding: 24px 20px 80px; }
+  .wb-map .wb-map-top { flex-wrap: wrap; }
+  .wb-map .wb-map-top .wb-map-name-input { flex: 0 1 150px; width: 150px; }
+  .wb-map .wb-map-side { flex-basis: 210px; width: 210px; min-width: 0; }
+}
+@media (min-width: 1800px) {
+  .menu-container { max-width: 1400px; }
+}

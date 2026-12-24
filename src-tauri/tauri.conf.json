@@ -12,6 +12,8 @@
         "title": "Scriptorium",
         "width": 1400,
         "height": 900,
+        "minWidth": 900,
+        "minHeight": 600,
         "create": false,
         "dragDropEnabled": false
       }
