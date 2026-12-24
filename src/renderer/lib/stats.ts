@@ -16,6 +16,7 @@
 // - comptage des mots par chapitre.
 
 import { getLanguage } from '../i18n';
+import { goalWritingSeconds } from "../../shared/goal-time";
 import type {
   ProjectData,
   ProjectGoal,
@@ -1658,6 +1659,11 @@ export function getProjectGoalProgress(
       targetValue -
         currentValue
     );
+  } else if (goal.progressMode === "time") {
+    currentValue = goal.targetHours
+      ? goalWritingSeconds(goal.createdAt, projectData.writingSessions)
+      : 0;
+    targetValue = Math.max(1, Math.round((goal.targetHours || 0) * 3600));
   } else {
     currentValue = Math.max(
       0,

@@ -71,6 +71,7 @@ interface GoalDraft {
   deadline: string;
   progressMode: ProjectGoalProgressMode;
   targetWords: string;
+  targetHours: string;
   manualProgress: string;
 }
 
@@ -86,8 +87,9 @@ const EMPTY_GOAL_DRAFT: GoalDraft = {
   title: '',
   deadline: '',
   progressMode: 'words',
-  targetWords: '',
-  manualProgress: '0'
+  targetWords: "",
+  targetHours: "",
+  manualProgress: "0"
 };
 
 const PERIODS: {
@@ -1197,6 +1199,7 @@ export function StatsModal({
         goal.deadline ?? '',
       progressMode:
         goal.progressMode,
+      targetHours: goal.targetHours ? String(goal.targetHours) : "",
       targetWords:
         goal.targetWords !==
           undefined &&
@@ -1274,7 +1277,12 @@ export function StatsModal({
             parsedTargetWords > 0
               ? parsedTargetWords
               : null,
-          manualProgress:
+          targetHours:
+            goalDraft.progressMode === "time" &&
+            Number.parseFloat(goalDraft.targetHours.replace(",", ".")) > 0
+              ? Number.parseFloat(goalDraft.targetHours.replace(",", "."))
+              : null,
+manualProgress:
             goalDraft.progressMode ===
             'manual'
               ? clamp(
@@ -2262,7 +2270,12 @@ export function StatsModal({
                   </div>
 
                   <div className="stats-goal-foot">
-                    {goal.progressMode === 'words' &&
+                    {goal.progressMode === "time"
+                      ? t("goalTimeProgress", {
+                          current: formatDuration(progress.currentValue),
+                          target: formatDuration(progress.targetValue)
+                        })
+                      : goal.progressMode === "words" &&
                     progress.targetValue !== null
                       ? t('goalWordsProgress', {
                           current: progress.currentValue,
@@ -2663,11 +2676,41 @@ export function StatsModal({
                     'goalModeManual'
                   )}
                 </button>
+                <button
+                  type="button"
+                  className={
+                    goalDraft.progressMode === "time"
+                      ? "settings-choice-btn active"
+                      : "settings-choice-btn"
+                  }
+                  onClick={() =>
+                    setGoalDraft((current) =>
+                      current ? { ...current, progressMode: "time" } : current
+                    )
+                  }
+                >
+                  {t("goalModeTime")}
+                </button>
               </div>
             </div>
 
-            {goalDraft.progressMode ===
-            'words' ? (
+            {goalDraft.progressMode === "time" ? (
+              <div className="wb-form-group stats-form-group-flush">
+                <label className="wb-label">{t("goalTargetHours")}</label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder={t("goalTargetHoursPlaceholder")}
+                  value={goalDraft.targetHours}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setGoalDraft((current) =>
+                      current ? { ...current, targetHours: value } : current
+                    );
+                  }}
+                />
+              </div>
+            ) : goalDraft.progressMode === "words" ? (
               <div
                 className="wb-form-group stats-form-group-flush"
               >

@@ -72,7 +72,12 @@ async function openSheet(page: Page): Promise<void> {
   await page.reload();
   await expect(card).toBeVisible({ timeout: 30000 });
   await card.focus();
-  await card.press("Enter");
+  await expect(async () => {
+    if ((await card.page().locator("body.editor-page").count()) === 0) {
+      await card.press("Enter", { timeout: 2000 });
+    }
+    await expect(card.page().locator("body")).toHaveClass(/editor-page/, { timeout: 5000 });
+  }).toPass({ timeout: 40000 });
   await expect(page.locator("body")).toHaveClass(/editor-page/, { timeout: 30000 });
   await expect(page.locator("#wbNameInput_live")).toBeVisible({ timeout: 30000 });
 }

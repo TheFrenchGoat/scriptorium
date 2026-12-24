@@ -386,8 +386,9 @@ export interface WritingSession {
 // ============================================================================
 
 export type ProjectGoalProgressMode =
-  | 'words'
-  | 'manual';
+  | "words"
+  | "manual"
+  | "time";
 
 export interface ProjectGoal {
   id: string;
@@ -402,6 +403,7 @@ export interface ProjectGoal {
 
   targetWords?: number | null;
   manualProgress?: number;
+  targetHours?: number | null;
 
   createdAt: string;
   updatedAt: string;
