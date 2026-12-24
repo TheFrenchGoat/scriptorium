@@ -1,3 +1,4 @@
+import "./lib/no-file-drop";
 // src/renderer/main.tsx
 // Point d'entrée du renderer.
 //

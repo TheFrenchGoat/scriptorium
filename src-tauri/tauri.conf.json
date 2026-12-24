@@ -12,7 +12,8 @@
         "title": "Scriptorium",
         "width": 1400,
         "height": 900,
-        "create": false
+        "create": false,
+        "dragDropEnabled": false
       }
     ],
     "security": {
