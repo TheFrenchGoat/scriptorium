@@ -10,10 +10,10 @@ type Kind = "strokes" | "stamps" | "walls" | "texts" | "floors" | "items";
 interface Sel { kind: Kind; index: number }
 
 const KINDS: readonly Kind[] = ["items", "texts", "stamps", "walls", "strokes", "floors"];
-const COLORS: Record<WbTerrain, string> = { sea: "#5b8fc9", grass: "#8fbf5f", forest: "#3f7d3a", sand: "#e3cc8a", snow: "#f4f6f8" };
+const COLORS: Record<WbTerrain, string> = { sea: "#5b8fc9", grass: "#8fbf5f", forest: "#3f7d3a", sand: "#e3cc8a", snow: "#f4f6f8", road: "#a8835c", river: "#4f9bd9" };
 const NAMES: Record<WbTerrain | WbStampKind, [string, string]> = {
   sea: ["Mer", "Sea"], grass: ["Herbe", "Grass"], forest: ["For\u00eat", "Forest"], sand: ["Sable", "Sand"], snow: ["Neige", "Snow"],
-  mountain: ["Montagne", "Mountain"], tree: ["Arbre", "Tree"], house: ["Maison", "House"], castle: ["Ch\u00e2teau", "Castle"]
+  mountain: ["Montagne", "Mountain"], tree: ["Arbre", "Tree"], house: ["Maison", "House"], castle: ["Ch\u00e2teau", "Castle"], bridge: ["Pont", "Bridge"], tower: ["Tour", "Tower"], ruins: ["Ruines", "Ruins"], boat: ["Bateau", "Boat"], village: ["Village", "Village"], road: ["Route", "Road"], river: ["Rivi\u00e8re", "River"]
 };
 const BRUSH = [0.02, 0.05, 0.1];
 const STAMP = [0.03, 0.05, 0.08];
@@ -29,10 +29,27 @@ const isPiece = (tool: Tool): tool is WbPieceKind => (WB_FURNITURE as readonly s
 const round = (value: number): number => Math.round(value * 10000) / 10000;
 const unit = (value: number): number => round(Math.min(1, Math.max(0, value)));
 
+// Trace arrondi passant entre les points (routes et rivieres).
+function smooth(points: string[]): string {
+  const xy = points.map((point) => point.split(",").map(Number));
+  let path = "M" + points[0];
+  for (let n = 1; n < xy.length - 1; n += 1) {
+    const a = xy[n] || [0, 0];
+    const b = xy[n + 1] || a;
+    path += " Q" + String(a[0]) + "," + String(a[1]) + " " + String(((a[0] || 0) + (b[0] || 0)) / 2) + "," + String(((a[1] || 0) + (b[1] || 0)) / 2);
+  }
+  return path + " L" + points[points.length - 1];
+}
+
 function stampShape(kind: WbStampKind): React.ReactElement {
   if (kind === "mountain") return (<><path d="M-50 35 L-12 -35 L5 -5 L18 -22 L50 35 Z" fill="#8b7a6a" stroke="#4a3f35" strokeWidth="3" /><path d="M-23 -15 L-12 -35 L-2 -17 L-12 -23 Z" fill="#ffffff" /></>);
   if (kind === "tree") return (<><rect x="-6" y="10" width="12" height="30" fill="#6b4a2f" /><circle cx="0" cy="-8" r="30" fill="#2f6b32" stroke="#1d4420" strokeWidth="3" /></>);
   if (kind === "house") return (<><path d="M-30 40 V0 H30 V40 Z" fill="#d9b48a" stroke="#5a3d25" strokeWidth="3" /><path d="M-40 3 L0 -35 L40 3 Z" fill="#a4442f" stroke="#5a2014" strokeWidth="3" /></>);
+  if (kind === "bridge") return (<><rect x="-50" y="-20" width="100" height="40" fill="#b08d64" /><path d="M-30 -20 V20 M-10 -20 V20 M10 -20 V20 M30 -20 V20" stroke="#7a5c3c" strokeWidth="3" /><path d="M-50 -20 H50 M-50 20 H50" stroke="#4a3520" strokeWidth="8" /></>);
+  if (kind === "tower") return (<><path d="M-20 42 V-22 H-27 V-42 H-15 V-32 H-6 V-42 H6 V-32 H15 V-42 H27 V-22 H20 V42 Z" fill="#b9b9c2" stroke="#44444e" strokeWidth="3" /><rect x="-7" y="-8" width="14" height="20" rx="7" fill="#2b2b33" /></>);
+  if (kind === "ruins") return (<><path d="M-42 38 V-20 L-34 -28 L-26 -14 V38 Z M-8 38 V6 L0 -4 L8 10 V38 Z M26 38 V-8 L34 2 L42 -12 V38 Z" fill="#cfc6b8" stroke="#5c554a" strokeWidth="3" /><path d="M-48 40 H48" stroke="#5c554a" strokeWidth="5" /></>);
+  if (kind === "boat") return (<><path d="M-42 12 H42 L26 34 H-26 Z" fill="#8a5a2b" stroke="#3a2a1c" strokeWidth="3" /><path d="M0 12 V-42" stroke="#3a2a1c" strokeWidth="5" /><path d="M4 -40 L34 4 H4 Z" fill="#f4f1ea" stroke="#3a2a1c" strokeWidth="3" /></>);
+  if (kind === "village") return (<><path d="M-46 8 V-14 H-18 V8 Z M14 2 V-20 H44 V2 Z M-18 42 V18 H14 V42 Z" fill="#d9b48a" stroke="#5a3d25" strokeWidth="3" /><path d="M-52 -12 L-32 -36 L-12 -12 Z M8 -18 L29 -42 L50 -18 Z M-24 20 L-2 -6 L20 20 Z" fill="#a4442f" stroke="#5a2014" strokeWidth="3" /></>);
   return <path d="M-40 40 V-30 H-28 V-18 H-16 V-30 H-4 V-5 H4 V-30 H16 V-18 H28 V-30 H40 V40 H10 V18 H-10 V40 Z" fill="#b9b9c2" stroke="#44444e" strokeWidth="3" />;
 }
 
@@ -110,7 +127,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   };
   const pick = (next: Tool): void => {
     setTool(tool === next ? null : next);
-    if (isFloor(next)) setFloorKind(next);
+    if (isFloor(next)) setFloorKind(next); if (isStamp(next) !== isStamp(tool)) setTurn(0);
     setSel(null);
   };
   const setInside = (next: boolean): void => {
@@ -187,7 +204,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
         const s = label.trim().slice(0, 80);
         if (s && texts.length < 1000) save({ ...current, texts: texts.concat({ ...spot, w: TEXT[size] ?? 0.034, s }) });
       } else if (isStamp(tool)) {
-        if (current.stamps.length < 3000) save({ ...current, stamps: current.stamps.concat({ k: tool, ...spot, w: STAMP[size] ?? 0.05 }) });
+        if (current.stamps.length < 3000) save({ ...current, stamps: current.stamps.concat({ r: turn, k: tool, ...spot, w: STAMP[size] ?? 0.05 }) });
       } else if (isPiece(tool)) {
         const items = current.items ?? [];
         if (items.length < 3000) save({ ...current, items: items.concat({ k: tool, ...spot, w: PIECE[size] ?? 0.07, r: turn }) });
@@ -222,6 +239,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   };
 
   const rotate = (step: number): void => {
+    if (selected && selected.kind === "stamps") { save({ ...current, stamps: current.stamps.map((s, n) => (n === selected.index ? { ...s, r: ((s.r || 0) + step + 4) % 4 } : s)) }); return; }
     if (selected?.kind === "items") save({ ...current, items: (current.items ?? []).map((item, n) => (n === selected.index ? { ...item, r: (item.r + step + 4) % 4 } : item)) });
     else setTurn((turn + step + 4) % 4);
   };
@@ -246,7 +264,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
       const key = event.key;
-      const turns = (key === "ArrowLeft" || key === "ArrowRight") && (isPiece(tool) || selected?.kind === "items");
+      const turns = (key === "ArrowLeft" || key === "ArrowRight") && (isPiece(tool) || isStamp(tool) || (selected && selected.kind === "stamps") || selected?.kind === "items");
       if (turns) rotate(key === "ArrowRight" ? 1 : -1);
       else if ((key === "Delete" || key === "Backspace") && selected) removeSelected();
       else if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === "d" && selected) duplicate();
@@ -296,8 +314,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
           {(isTerrain(tool) || isStamp(tool) || tool === "wall" || tool === "text") && sizes(false)}
         </>
       ))}
-      {!inside && section(say("Terrains", "Terrains"), <div className="wb-map-grid">{WB_TERRAINS.map((name) => button(name, say(...NAMES[name]), COLORS[name]))}</div>)}
-      {!inside && section(say("Tampons", "Stamps"), <div className="wb-map-grid">{WB_STAMPS.map((name) => button(name, say(...NAMES[name])))}</div>)}
+      {!inside && section(say("Terrains et chemins", "Terrains and paths"), <div className="wb-map-grid">{WB_TERRAINS.map((name) => button(name, say(...NAMES[name]), COLORS[name]))}</div>)}
+      {!inside && section(say("Tampons (\u2190 \u2192 : tourner)", "Stamps (arrows rotate)"), <div className="wb-map-grid">{WB_STAMPS.map((name) => button(name, say(...NAMES[name])))}</div>)}
       {inside && section(say("Sols", "Floors"), <div className="wb-map-grid">{WB_FLOORS.map((name) => button(name, say(...INTERIOR_NAMES[name]), FLOOR_COLORS[name]))}</div>)}
       {inside && section(say("Mobilier", "Furniture"), (
         <>
@@ -335,12 +353,12 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
         const points: string[] = [];
         for (let n = 0; n < stroke.p.length; n += 2) points.push(String((stroke.p[n] ?? 0) * 1000) + "," + String((stroke.p[n + 1] ?? 0) * height));
         if (points.length === 1) points.push(String((stroke.p[0] ?? 0) * 1000 + 0.1) + "," + String((stroke.p[1] ?? 0) * height));
-        return <polyline key={index} className="wb-draw-stroke" points={points.join(" ")} fill="none" stroke={COLORS[stroke.t]} strokeWidth={stroke.w * 1000} strokeLinecap="round" strokeLinejoin="round" />;
+        if (stroke.t === "road" || stroke.t === "river") return <path key={index} className="wb-draw-stroke" d={smooth(points)} fill="none" stroke={COLORS[stroke.t]} strokeWidth={stroke.w * 350} strokeLinecap="round" strokeLinejoin="round" />; return <polyline key={index} className="wb-draw-stroke" points={points.join(" ")} fill="none" stroke={COLORS[stroke.t]} strokeWidth={stroke.w * 1000} strokeLinecap="round" strokeLinejoin="round" />;
       })}
       {(shown.walls ?? []).map((wall, index) => (
         <line key={index} className="wb-draw-wall" x1={wall.x1 * 1000} y1={wall.y1 * height} x2={wall.x2 * 1000} y2={wall.y2 * height} stroke="#3a2f28" strokeWidth={wall.w * 1000} strokeLinecap="square" />
       ))}
-      {shown.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, 0)}>{stampShape(stamp.k)}</g>))}
+      {shown.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, stamp.r || 0)}>{stampShape(stamp.k)}</g>))}
       {(shown.texts ?? []).map((text, index) => (
         <text key={index} className="wb-draw-text" x={text.x * 1000} y={text.y * height} textAnchor="middle" dominantBaseline="middle" fontSize={text.w * 1000} fontWeight="700" fill="#2b2118" stroke="#ffffff" strokeWidth={text.w * 180} paintOrder="stroke">{text.s}</text>
       ))}
@@ -366,8 +384,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
       {grid && <g stroke="#000000" strokeOpacity="0.18" strokeWidth="1">{lines}</g>}
       {ghost && spot && isPiece(tool) && <g className="wb-draw-ghost" data-turn={turn} transform={place(spot.x, spot.y, PIECE[size] ?? 0.07, turn)}>{pieceShape(tool)}</g>}
-      {ghost && spot && isStamp(tool) && <g className="wb-draw-ghost" transform={place(spot.x, spot.y, STAMP[size] ?? 0.05, 0)}>{stampShape(tool)}</g>}
-      {ghost && isTerrain(tool) && <circle className="wb-draw-ghost" cx={ghost.x * 1000} cy={ghost.y * height} r={(BRUSH[size] ?? 0.05) * 500} fill={COLORS[tool]} stroke="#000000" />}
+      {ghost && spot && isStamp(tool) && <g className="wb-draw-ghost" transform={place(spot.x, spot.y, STAMP[size] ?? 0.05, turn)}>{stampShape(tool)}</g>}
+      {ghost && isTerrain(tool) && <circle className="wb-draw-ghost" cx={ghost.x * 1000} cy={ghost.y * height} r={(tool === "road" || tool === "river" ? 0.35 : 1) * (BRUSH[size] ?? 0.05) * 500} fill={COLORS[tool]} stroke="#000000" />}
       {spot && tool === "text" && label.trim() && <text className="wb-draw-ghost" x={spot.x * 1000} y={spot.y * height} textAnchor="middle" dominantBaseline="middle" fontSize={(TEXT[size] ?? 0.034) * 1000} fontWeight="700" fill="#2b2118">{label.trim()}</text>}
       {spot && (tool === "wall" || tool === "room" || isFloor(tool)) && <circle cx={spot.x * 1000} cy={spot.y * height} r="5" fill="#e0533d" />}
       {outline && <rect className="wb-draw-selection" x={outline.x * 1000} y={outline.y * height} width={outline.w * 1000} height={outline.h * height} fill="none" stroke={tool === "eraser" ? "#e0533d" : "#3b82f6"} strokeWidth="3" strokeDasharray="8 5" />}

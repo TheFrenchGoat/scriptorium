@@ -5,11 +5,17 @@ import { WB_FLOORS, type WbFloorKind, type WbPieceKind } from "../../../shared/w
 export const FLOOR_COLORS: Record<WbFloorKind, string> = { wood: "#b98a56", stone: "#9b9ba1", tile: "#d9d2c3", rug: "#9c3f45" };
 export const INTERIOR_NAMES: Record<WbFloorKind | WbPieceKind, [string, string]> = {
   wood: ["Parquet", "Wood"], stone: ["Pierre", "Stone"], tile: ["Carrelage", "Tiles"], rug: ["Tapis", "Rug"],
-  door: ["Porte", "Door"], bed: ["Lit", "Bed"], table: ["Table", "Table"], chair: ["Chaise", "Chair"], chest: ["Coffre", "Chest"], stairs: ["Escalier", "Stairs"]
+  door: ["Porte", "Door"], bed: ["Lit", "Bed"], table: ["Table", "Table"], chair: ["Chaise", "Chair"], chest: ["Coffre", "Chest"], stairs: ["Escalier", "Stairs"], window: ["Fen\u00eatre", "Window"], fireplace: ["Chemin\u00e9e", "Fireplace"], wardrobe: ["Armoire", "Wardrobe"], bookshelf: ["Biblioth\u00e8que", "Bookshelf"], barrel: ["Tonneau", "Barrel"], bathtub: ["Baignoire", "Bathtub"]
 };
 
 export function pieceShape(kind: WbPieceKind): React.ReactElement {
   const line = { stroke: "#3a2a1c", strokeWidth: 4 };
+  if (kind === "window") return (<><rect x="-45" y="-9" width="90" height="18" fill="#bfe3f5" {...line} /><path d="M0 -9 V9" {...line} /></>);
+  if (kind === "fireplace") return (<><rect x="-45" y="-25" width="90" height="50" fill="#8d8d92" {...line} /><rect x="-28" y="-8" width="56" height="33" fill="#2b2118" /><path d="M-13 23 Q-10 4 0 -3 Q12 8 13 23 Z" fill="#f08a2c" /></>);
+  if (kind === "wardrobe") return (<><rect x="-45" y="-24" width="90" height="48" fill="#8a5a2b" {...line} /><path d="M0 -24 V24" {...line} /><circle cx="-8" cy="0" r="4" fill="#d9b24a" /><circle cx="8" cy="0" r="4" fill="#d9b24a" /></>);
+  if (kind === "bookshelf") return (<><rect x="-48" y="-20" width="96" height="40" fill="#7a4f2a" {...line} /><path d="M-36 -13 V13 M-22 -13 V13" stroke="#b5433d" strokeWidth="9" /><path d="M-6 -13 V13 M22 -13 V13" stroke="#3f6fa8" strokeWidth="9" /><path d="M8 -13 V13 M36 -13 V13" stroke="#4f8a4a" strokeWidth="9" /></>);
+  if (kind === "barrel") return (<><circle r="34" fill="#9a6a38" {...line} /><circle r="23" fill="none" {...line} /><path d="M-23 0 H23" {...line} /></>);
+  if (kind === "bathtub") return (<><rect x="-30" y="-48" width="60" height="96" rx="26" fill="#f4f1ea" {...line} /><rect x="-20" y="-36" width="40" height="72" rx="18" fill="#9fd0ea" /></>);
   if (kind === "door") return (<><rect x="-45" y="-9" width="90" height="18" fill="#8a5a2b" {...line} /><path d="M-45 9 A90 90 0 0 1 19 72" fill="none" stroke="#3a2a1c" strokeWidth="3" strokeDasharray="7 6" /></>);
   if (kind === "bed") return (<><rect x="-30" y="-48" width="60" height="96" rx="6" fill="#7c93b8" {...line} /><rect x="-22" y="-42" width="44" height="22" rx="6" fill="#f4f1ea" {...line} /></>);
   if (kind === "table") return <rect x="-45" y="-30" width="90" height="60" rx="8" fill="#a9743f" {...line} />;

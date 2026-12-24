@@ -1,12 +1,12 @@
 // Dessin des cartes : coups de pinceau et tampons, en proportion de l image.
 import { cleanWbFloors, cleanWbFurniture, findWbFloor, findWbPiece, type WbFloor, type WbPiece } from "./wb-interior";
-export const WB_TERRAINS = ["sea", "grass", "forest", "sand", "snow"] as const;
-export const WB_STAMPS = ["mountain", "tree", "house", "castle"] as const;
+export const WB_TERRAINS = ["sea", "grass", "forest", "sand", "snow", "road", "river"] as const;
+export const WB_STAMPS = ["mountain", "tree", "house", "castle", "bridge", "tower", "ruins", "boat", "village"] as const;
 export type WbTerrain = (typeof WB_TERRAINS)[number];
 export type WbStampKind = (typeof WB_STAMPS)[number];
 
 export interface WbStroke { t: WbTerrain; w: number; p: number[] }
-export interface WbStamp { k: WbStampKind; x: number; y: number; w: number }
+export interface WbStamp { k: WbStampKind; x: number; y: number; w: number; r?: number }
 export interface WbWall { x1: number; y1: number; x2: number; y2: number; w: number }
 export interface WbText { x: number; y: number; w: number; s: string }
 export interface WbDrawing { strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
@@ -45,7 +45,7 @@ function cleanDrawing(value: unknown): WbDrawing | null {
   for (const entry of Array.isArray(raw.stamps) ? raw.stamps.slice(0, 3000) : []) {
     const s = (entry ?? {}) as Partial<WbStamp>;
     if (!s.k || !WB_STAMPS.includes(s.k) || !isUnit(s.x) || !isUnit(s.y) || !isUnit(s.w)) continue;
-    stamps.push({ k: s.k, x: s.x, y: s.y, w: s.w });
+    stamps.push({ k: s.k, x: s.x, y: s.y, w: s.w, ...(s.r === 1 || s.r === 2 || s.r === 3 ? { r: s.r } : {}) });
   }
   const result: WbDrawing = { strokes, stamps };
   if (walls.length > 0) result.walls = walls;
