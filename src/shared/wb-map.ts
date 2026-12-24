@@ -36,3 +36,36 @@ export function wbRoute(states: readonly WbState[], order: readonly string[], li
   }
   return route;
 }
+
+// Cartes supplementaires. La premiere carte reste dans wbMapImage et wbMapPins.
+export interface WbExtraMap {
+  id: string;
+  name: string;
+  image?: string;
+  pins?: Record<string, WbPoint>;
+}
+
+export function cleanWbMapName(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const name = value.trim().slice(0, 80);
+  return name.length > 0 ? name : undefined;
+}
+
+export function cleanWbMaps(value: unknown, itemIds: ReadonlySet<string>): WbExtraMap[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const seen = new Set<string>(["main"]);
+  const maps: WbExtraMap[] = [];
+  for (const raw of value) {
+    if (maps.length >= 30 || !raw || typeof raw !== "object") continue;
+    const entry = raw as { id?: unknown; name?: unknown; image?: unknown; pins?: unknown };
+    if (typeof entry.id !== "string" || entry.id.length === 0 || entry.id.length > 64 || seen.has(entry.id)) continue;
+    seen.add(entry.id);
+    const map: WbExtraMap = { id: entry.id, name: cleanWbMapName(entry.name) ?? "?" };
+    const image = cleanWbMapImage(entry.image);
+    const pins = cleanWbMapPins(entry.pins, itemIds);
+    if (image) map.image = image;
+    if (pins) map.pins = pins;
+    maps.push(map);
+  }
+  return maps.length > 0 ? maps : undefined;
+}
