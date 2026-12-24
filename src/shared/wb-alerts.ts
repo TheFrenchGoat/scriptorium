@@ -11,6 +11,18 @@ export interface WbAlert {
   places?: string[];
 }
 
+// Identite d une alerte ignoree : si la situation change, elle revient.
+export function wbAlertKey(alert: WbAlert): string {
+  return [alert.kind, alert.itemId, alert.at, alert.since ?? "", (alert.places ?? []).slice().sort().join(",")].join("|");
+}
+
+export function cleanIgnoredAlerts(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const keys = value.filter((key): key is string => typeof key === "string" && key.length > 0 && key.length <= 2000);
+  const unique = Array.from(new Set(keys)).slice(0, 1000);
+  return unique.length > 0 ? unique : undefined;
+}
+
 export function wbAlerts(
   world: Readonly<Record<string, { states?: WbState[] }>>,
   order: readonly string[]

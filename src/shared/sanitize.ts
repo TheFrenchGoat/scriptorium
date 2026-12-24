@@ -1,5 +1,6 @@
 import { cleanWbMapImage, cleanWbMapPins } from "./wb-map";
 import { cleanWbStates } from "./wb-states";
+import { cleanIgnoredAlerts } from "./wb-alerts";
 // src/shared/sanitize.ts
 // SÉCURITÉ : désinfection du HTML provenant de sources externes.
 //
@@ -1635,6 +1636,8 @@ export function sanitizeProjectData(projectData: unknown): ProjectData {
     const chapterComments = sanitizeChapterComments(projectData.chapterComments, result.chapters);
     if (chapterComments) result.chapterComments = chapterComments;
   }
+  const ignoredAlerts = cleanIgnoredAlerts(projectData.wbIgnoredAlerts);
+  if (ignoredAlerts) Object.assign(result, { wbIgnoredAlerts: ignoredAlerts });
   if (projectData.exportSettings !== undefined) {
     result.exportSettings = normalizeExportSettings(projectData.exportSettings);
   }

@@ -1,6 +1,7 @@
 // Alertes de coherence des fiches evolutives.
 import { expect, test } from "@playwright/test";
 import { wbAlerts } from "../../src/shared/wb-alerts";
+import { sanitizeProjectData } from "../../src/shared/sanitize";
 import { launchApp } from "./app";
 import { novelConfig, openProject } from "./projet";
 
@@ -16,6 +17,11 @@ test("alertes : mort puis changement, deux lieux au meme moment", () => {
   const order = ["Chapitre 1", "Chapitre 2"];
   expect(wbAlerts({ a: { states: STATES } }, order).map((alert) => alert.kind)).toEqual(["after-death", "two-places"]);
   expect(wbAlerts({ a: { states: STATES.slice(0, 1) } }, order)).toEqual([]);
+});
+
+test("alertes ignorees : conservees a la relecture du projet", () => {
+  const cleaned = sanitizeProjectData({ wbFormat: 2, world: {}, chapters: {}, wbIgnoredAlerts: ["a|b", "a|b", 4] }) as unknown as { wbIgnoredAlerts?: string[] };
+  expect(cleaned.wbIgnoredAlerts).toEqual(["a|b"]);
 });
 
 test("alertes affichees dans les fiches de l atelier", async () => {
@@ -37,6 +43,11 @@ test("alertes affichees dans les fiches de l atelier", async () => {
     await view.locator(".wb-alerts summary").click();
     await expect(view.locator(".wb-alerts li")).toHaveCount(1);
     await expect(view.locator(".wb-alerts li")).toContainText("Alice");
+    await view.locator(".wb-alerts-ignore").click();
+    await expect(view.locator(".wb-alerts-ignore")).toHaveCount(0);
+    await expect(view.locator(".wb-alerts summary")).toContainText("(1 ");
+    await view.locator(".wb-alerts-restore").click();
+    await expect(view.locator(".wb-alerts-ignore")).toHaveCount(1);
   } finally {
     await app.close();
   }

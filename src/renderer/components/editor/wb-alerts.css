@@ -1,4 +1,8 @@
 .wb-alerts { margin: 0 12px 8px; padding: 6px 10px; border: 1px solid var(--border); border-left: 4px solid #f59e0b; border-radius: var(--radius); background: var(--bg-input); }
 .wb-alerts summary { cursor: pointer; font-weight: 600; }
-.wb-alerts ul { max-height: 160px; overflow: auto; margin: 6px 0 0; padding: 0; list-style: none; }
-.wb-alerts button { width: 100%; padding: 3px 0; border: 0; background: transparent; color: var(--text-main); font: inherit; text-align: left; cursor: pointer; }
+.wb-alerts ul { max-height: 200px; overflow: auto; margin: 6px 0 0; padding: 0; list-style: none; }
+.wb-alerts li { display: flex; align-items: center; gap: 8px; }
+.wb-alerts button { padding: 3px 0; border: 0; background: transparent; color: var(--text-main); font: inherit; cursor: pointer; }
+.wb-alerts .wb-alerts-text { flex: 1; text-align: left; }
+.wb-alerts .wb-alerts-ignore, .wb-alerts .wb-alerts-restore { padding: 2px 10px; border: 1px solid var(--border); border-radius: var(--radius); }
+.wb-alerts .wb-alerts-heading { margin-top: 6px; font-weight: 600; opacity: 0.7; }
