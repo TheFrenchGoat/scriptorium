@@ -1,3 +1,4 @@
+import { shortcutAction, shortcutFreed, shortcutKey } from '../../lib/shortcuts';
 // src/renderer/components/editor/EditorPage.tsx
 //
 // Assemblage principal de la page d'édition.
@@ -729,10 +730,7 @@ export function EditorPage({
 
   useEffect(() => {
     const onCommentKey = (event: KeyboardEvent): void => {
-      if (!(event.ctrlKey || event.metaKey)) return;
-      // Ctrl+Alt+M, ou Ctrl+Maj+M si un autre logiciel capte Ctrl+Alt+M.
-      if (event.altKey === event.shiftKey) return;
-      if (!(event.key.toLowerCase() === 'm' || (event.key.length !== 1 && event.code === 'KeyM'))) return;
+      if (shortcutAction(event) !== 'comment') return;
       if (document.documentElement.classList.contains('focus-mode')) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('.notes-panel')) return;
@@ -777,7 +775,8 @@ export function EditorPage({
     // F11 : entrer / sortir. Échap : sortir, sauf si une modale ou le panneau Session est ouvert.
     // Phase de capture : ce gestionnaire passe en premier (avant la fermeture des modales).
     const onFocusKey = (event: KeyboardEvent) => {
-      if (event.key === 'F11') {
+      if (shortcutFreed(event)) event.preventDefault();
+      if (shortcutAction(event) === 'focus') {
         event.preventDefault();
         if (!event.repeat) setFocusMode((value) => !value);
         return;
@@ -1091,12 +1090,13 @@ export function EditorPage({
         }
       }
 
-      if (!ctrlOrCmd) {
+      const action = shortcutAction(event);
+
+      if (!ctrlOrCmd && !action) {
         return;
       }
 
-      const key =
-        event.key.toLowerCase();
+      const key = shortcutKey(event, action);
 
       if (key === 's') {
         event.preventDefault();
@@ -1203,9 +1203,7 @@ export function EditorPage({
         event.preventDefault();
 
         setOpenModal(
-          event.shiftKey
-            ? 'globalSearch'
-            : 'replace'
+          action === 'globalSearch' ? 'globalSearch' : 'replace'
         );
 
         return;

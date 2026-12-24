@@ -1,3 +1,4 @@
+import { ShortcutsEditor } from './ShortcutsEditor';
 // src/renderer/components/settings/SettingsSections.tsx
 // Sections communes aux deux fenêtres « Paramètres » (accueil et éditeur) :
 // thème et langue, police de l'interface, correction et mises à jour.
@@ -799,14 +800,18 @@ const SHORTCUTS: { labelKey: TranslationKey; kbd?: string; kbdKey?: TranslationK
   { labelKey: 'shortcutCloseModal', kbdKey: 'kbdEscape' }
 ];
 
+/** Lignes deja presentes dans la liste modifiable. */
+const EDITABLE_KEYS: string[] = ['shortcutSave', 'shortcutBold', 'shortcutItalic', 'shortcutUnderline', 'shortcutAlign', 'shortcutReplace', 'shortcutGlobalSearch'];
+
 export function HelpSection(): ReactElement {
   const { t } = useI18n();
 
   return (
     <div className="settings-section">
       <h4 className="settings-section-title">{t('helpModalTitle')}</h4>
+      <ShortcutsEditor />
       <ul className="shortcut-list">
-        {SHORTCUTS.map((item) => (
+        {SHORTCUTS.filter((item) => !EDITABLE_KEYS.includes(item.labelKey)).map((item) => (
           <li key={item.labelKey}>
             <span>{t(item.labelKey)}</span>
             <kbd>{item.kbdKey ? t(item.kbdKey) : item.kbd}</kbd>
