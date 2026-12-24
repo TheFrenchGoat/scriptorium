@@ -4,6 +4,7 @@ import { WB_STAMPS, WB_TERRAINS, eraseWbAt, type WbDrawing, type WbStampKind, ty
 import { WB_FLOORS, WB_FURNITURE, findWbFloor, findWbPiece, type WbFloorKind, type WbPieceKind } from "../../../shared/wb-interior";
 import type { WbPoint } from "../../../shared/wb-map";
 import { FLOOR_COLORS, FloorPatterns, INTERIOR_NAMES, pieceShape } from "./WbMapInterior";
+import { WB_TEMPLATES, buildWbTemplate } from "../../../shared/wb-templates";
 import { TerrainPatterns, shadow } from "./WbMapTextures";
 import type { WbDecorKey } from "../../../shared/wb-draw";
 import { decorBoxes, OLD_FONT, ParchmentBackground, ParchmentDecor, ParchmentDefs, SepiaFilter, parchmentStamp, wbPoints } from "./WbMapParchment";
@@ -121,6 +122,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const [floorKind, setFloorKind] = useState<WbFloorKind>("wood");
   const [hover, setHover] = useState<WbPoint | null>(null);
   const [sel, setSel] = useState<Sel | null>(null);
+  const [pending, setPending] = useState("");
   const [gesture, setGestureState] = useState<Gesture | null>(null);
   const gestureRef = useRef<Gesture | null>(null);
   const current: WbDrawing = drawing ?? { strokes: [], stamps: [] };
@@ -218,6 +220,21 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     if (next[key] === false) delete next[key];
     else next[key] = false;
     save({ ...current, decor: next });
+  };
+
+  // Un modele remplace les sols, murs et meubles ; un second clic est demande s il y en a deja.
+  const applyTemplate = (id: string): void => {
+    const built = buildWbTemplate(id, ratio);
+    if (!built) return;
+    const used = (current.floors?.length ?? 0) + (current.walls?.length ?? 0) + (current.items?.length ?? 0) > 0;
+    if (used && pending !== id + "|" + title) {
+      setPending(id + "|" + title);
+      return;
+    }
+    setPending("");
+    setTool(null);
+    setSel(null);
+    save({ ...current, ...built });
   };
 
   const finish = (): void => {
@@ -374,6 +391,11 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       ))}
       {!inside && section(say("Terrains et chemins", "Terrains and paths"), <div className="wb-map-grid">{WB_TERRAINS.map((name) => button(name, say(...NAMES[name]), COLORS[name]))}</div>)}
       {!inside && section(say("Tampons (\u2190 \u2192 : tourner)", "Stamps (arrows rotate)"), <div className="wb-map-grid">{WB_STAMPS.map((name) => button(name, say(...NAMES[name])))}</div>)}
+      {inside && section(say("Mod\u00e8les tout pr\u00eats", "Templates"), (
+        <div className="wb-map-grid">
+          {WB_TEMPLATES.map((model) => (<button key={model.id} type="button" data-template={model.id} className={"wb-map-btn" + (pending === model.id + "|" + title ? " is-active" : "")} onClick={() => applyTemplate(model.id)}>{pending === model.id + "|" + title ? say("Cliquez encore : remplacer", "Click again: replace") : say(...model.name)}</button>))}
+        </div>
+      ))}
       {inside && section(say("Sols", "Floors"), <div className="wb-map-grid">{WB_FLOORS.map((name) => button(name, say(...INTERIOR_NAMES[name]), FLOOR_COLORS[name]))}</div>)}
       {inside && section(say("Mobilier", "Furniture"), (
         <>
