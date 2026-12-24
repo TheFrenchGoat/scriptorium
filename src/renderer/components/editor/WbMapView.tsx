@@ -100,6 +100,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
     blocked: placing !== null || !image,
     locate,
     visible: () => Boolean(stageRef.current && stageRef.current.offsetParent),
+    title: mapName,
     say,
     save: (next) => change(controller.data().wbMapDrawings?.[mapId], next, (value) => writeWbDrawing(controller.data(), mapId, value))
   });

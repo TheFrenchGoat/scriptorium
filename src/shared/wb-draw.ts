@@ -9,7 +9,7 @@ export interface WbStroke { t: WbTerrain; w: number; p: number[] }
 export interface WbStamp { k: WbStampKind; x: number; y: number; w: number; r?: number }
 export interface WbWall { x1: number; y1: number; x2: number; y2: number; w: number }
 export interface WbText { x: number; y: number; w: number; s: string }
-export interface WbDrawing { strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
+export interface WbDrawing { style?: "parchment"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
 
 export function wbDrawingSize(drawing: WbDrawing): number {
   return (drawing.floors?.length ?? 0) + (drawing.items?.length ?? 0) + drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0);
@@ -50,11 +50,12 @@ function cleanDrawing(value: unknown): WbDrawing | null {
   const result: WbDrawing = { strokes, stamps };
   if (walls.length > 0) result.walls = walls;
   if (texts.length > 0) result.texts = texts;
+  if ((value as { style?: unknown }).style === "parchment") result.style = "parchment";
   const floors = cleanWbFloors((value as { floors?: unknown }).floors);
   if (floors.length > 0) result.floors = floors;
   const items = cleanWbFurniture((value as { items?: unknown }).items);
   if (items.length > 0) result.items = items;
-  return wbDrawingSize(result) > 0 ? result : null;
+  return wbDrawingSize(result) > 0 || result.style ? result : null;
 }
 
 export function cleanWbDrawings(value: unknown, mapIds: readonly string[]): Record<string, WbDrawing> | undefined {
@@ -69,7 +70,7 @@ export function cleanWbDrawings(value: unknown, mapIds: readonly string[]): Reco
 
 export function writeWbDrawing(data: { wbMapDrawings?: Record<string, WbDrawing> }, id: string, drawing: WbDrawing | undefined): void {
   const all = { ...(data.wbMapDrawings ?? {}) };
-  if (drawing && wbDrawingSize(drawing) > 0) all[id] = drawing;
+  if (drawing && (wbDrawingSize(drawing) > 0 || drawing.style)) all[id] = drawing;
   else delete all[id];
   if (Object.keys(all).length > 0) data.wbMapDrawings = all;
   else delete data.wbMapDrawings;

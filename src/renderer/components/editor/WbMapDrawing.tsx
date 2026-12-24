@@ -5,6 +5,7 @@ import { WB_FLOORS, WB_FURNITURE, findWbFloor, findWbPiece, type WbFloorKind, ty
 import type { WbPoint } from "../../../shared/wb-map";
 import { FLOOR_COLORS, FloorPatterns, INTERIOR_NAMES, pieceShape } from "./WbMapInterior";
 import { TerrainPatterns, shadow } from "./WbMapTextures";
+import { OLD_FONT, ParchmentBackground, ParchmentDecor, ParchmentDefs, SepiaFilter, parchmentStamp, wbPoints } from "./WbMapParchment";
 
 type Tool = WbTerrain | WbStampKind | WbFloorKind | WbPieceKind | "select" | "eraser" | "wall" | "text" | "room" | null;
 type Kind = "strokes" | "stamps" | "walls" | "texts" | "floors" | "items";
@@ -102,11 +103,12 @@ interface Options {
   visible: () => boolean;
   save: (next: WbDrawing) => void;
   say: (fr: string, en: string) => string;
+  title: string;
 }
 
 interface Gesture { start: WbPoint; end: WbPoint; path: number[]; sel: Sel | null }
 
-export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, say }: Options) {
+export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, say, title }: Options) {
   const [tool, setTool] = useState<Tool>(null);
   const [inside, setInsideState] = useState(false);
   const [size, setSize] = useState(1);
@@ -119,6 +121,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const [gesture, setGestureState] = useState<Gesture | null>(null);
   const gestureRef = useRef<Gesture | null>(null);
   const current: WbDrawing = drawing ?? { strokes: [], stamps: [] };
+  const old = current.style === "parchment";
+  const stampOf = (kind: WbStampKind): React.ReactElement => (old ? parchmentStamp(kind) : stampShape(kind));
   const active = tool !== null && !blocked;
   const selected = tool === "select" && sel && boxOf(current, sel, ratio) ? sel : null;
 
@@ -301,6 +305,12 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
         <button type="button" aria-pressed={!inside} className={"wb-map-btn wb-map-outside" + (inside ? "" : " is-active")} onClick={() => setInside(false)}>{say("Ext\u00e9rieur", "Outdoor")}</button>
         <button type="button" aria-pressed={inside} className={"wb-map-btn wb-map-inside" + (inside ? " is-active" : "")} onClick={() => setInside(!inside)}>{say("Int\u00e9rieur", "Interior")}</button>
       </div>
+      {section(say("Style de la carte", "Map style"), (
+        <div className="wb-map-grid">
+          <button type="button" data-style="color" aria-pressed={!old} className={"wb-map-btn" + (old ? "" : " is-active")} onClick={() => { const next: WbDrawing = { ...current }; delete next.style; if (old) save(next); }}>{say("Couleurs", "Colors")}</button>
+          <button type="button" data-style="parchment" aria-pressed={old} className={"wb-map-btn" + (old ? " is-active" : "")} onClick={() => { if (!old) save({ ...current, style: "parchment" }); }}>{say("Parchemin", "Parchment")}</button>
+        </div>
+      ))}
       {section(say("Outils", "Tools"), (
         <>
           <div className="wb-map-grid">
@@ -343,34 +353,54 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const floorLayer = (
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
       <FloorPatterns />
-      {(shown.floors ?? []).map((floor, index) => (
+      {old && <ParchmentBackground height={height} />}
+      {old && <SepiaFilter id="wb-sepia-floors" height={height} />}
+      <g filter={old ? "url(#wb-sepia-floors)" : undefined}>{(shown.floors ?? []).map((floor, index) => (
         <rect key={index} className="wb-draw-floor" x={floor.x * 1000} y={floor.y * height} width={floor.w * 1000} height={floor.h * height} fill={"url(#wb-floor-" + floor.k + ")"} />
-      ))}
+      ))}</g>
     </svg>
   );
   const layer = (
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
-      <TerrainPatterns />
+      {old ? <ParchmentDefs height={height} /> : <TerrainPatterns />}
+      <g filter={old ? "url(#wb-rough)" : undefined}>
       {shown.strokes.map((stroke, index) => {
-        const points: string[] = [];
-        for (let n = 0; n < stroke.p.length; n += 2) points.push(String((stroke.p[n] ?? 0) * 1000) + "," + String((stroke.p[n + 1] ?? 0) * height));
-        if (points.length === 1) points.push(String((stroke.p[0] ?? 0) * 1000 + 0.1) + "," + String((stroke.p[1] ?? 0) * height));
-        if (stroke.t === "road" || stroke.t === "river") return <path key={index} className="wb-draw-stroke" d={smooth(points)} fill="none" stroke={COLORS[stroke.t]} strokeWidth={stroke.w * 350} strokeLinecap="round" strokeLinejoin="round" />; return <polyline key={index} className="wb-draw-stroke" points={points.join(" ")} fill="none" stroke={"url(#wb-terrain-" + stroke.t + ")"} strokeWidth={stroke.w * 1000} strokeLinecap="round" strokeLinejoin="round" />;
+        const points = wbPoints(stroke.p, height);
+        const soft = { fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+        // Les cotes sont tracees une seule fois, juste avant la premiere mer.
+        const coast = old && index === shown.strokes.findIndex((entry) => entry.t === "sea");
+        const line = stroke.t === "road" || stroke.t === "river"
+          ? <>
+              {old && stroke.t === "river" && <path d={smooth(points)} {...soft} stroke="#4a2c12" strokeWidth={stroke.w * 350 + 4} />}
+              <path className="wb-draw-stroke" d={smooth(points)} {...soft} stroke={old ? (stroke.t === "road" ? "#6b3f1c" : "#c4a56c") : COLORS[stroke.t]} strokeWidth={stroke.w * (old && stroke.t === "road" ? 130 : 350)} strokeDasharray={old && stroke.t === "road" ? "9 11" : undefined} />
+            </>
+          : <polyline className="wb-draw-stroke" points={points.join(" ")} {...soft} stroke={"url(#wb-terrain-" + stroke.t + ")"} strokeWidth={stroke.w * 1000} />;
+        return (
+          <React.Fragment key={index}>
+            {coast && [["#6b4a22", 22], ["#d9c088", 18], ["#4a2c12", 7]].map(([color, extra]) => shown.strokes.filter((entry) => entry.t === "sea").map((sea, n) => (
+              <polyline key={String(extra) + "-" + String(n)} points={wbPoints(sea.p, height).join(" ")} {...soft} stroke={String(color)} strokeWidth={sea.w * 1000 + Number(extra)} />
+            )))}
+            {line}
+          </React.Fragment>
+        );
       })}
+      </g>
       {(shown.walls ?? []).map((wall, index) => (
         <line key={index} className="wb-draw-wall" x1={wall.x1 * 1000} y1={wall.y1 * height} x2={wall.x2 * 1000} y2={wall.y2 * height} stroke="#3a2f28" strokeWidth={wall.w * 1000} strokeLinecap="square" />
       ))}
       {shadow("wb-shadow-stamps", height)}
-      <g filter="url(#wb-shadow-stamps)">{shown.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, stamp.r || 0)}>{stampShape(stamp.k)}</g>))}</g>
+      <g filter={old ? undefined : "url(#wb-shadow-stamps)"}>{shown.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, stamp.r || 0)}>{stampOf(stamp.k)}</g>))}</g>
       {(shown.texts ?? []).map((text, index) => (
-        <text key={index} className="wb-draw-text" x={text.x * 1000} y={text.y * height} textAnchor="middle" dominantBaseline="middle" fontSize={text.w * 1000} fontWeight="700" fill="#2b2118" stroke="#ffffff" strokeWidth={text.w * 180} paintOrder="stroke">{text.s}</text>
+        <text key={index} className="wb-draw-text" x={text.x * 1000} y={text.y * height} textAnchor="middle" dominantBaseline="middle" fontSize={text.w * 1000} fontWeight="700" fontStyle={old ? "italic" : undefined} fontFamily={old ? OLD_FONT : undefined} fill={old ? "#5a1f12" : "#2b2118"} stroke={old ? "#ecdcb0" : "#ffffff"} strokeWidth={text.w * 180} paintOrder="stroke">{text.s}</text>
       ))}
     </svg>
   );
   const itemLayer = (
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
       {shadow("wb-shadow-items", height)}
-      <g filter="url(#wb-shadow-items)">{(shown.items ?? []).map((item, index) => (<g key={index} className="wb-draw-piece" transform={place(item.x, item.y, item.w, item.r)}>{pieceShape(item.k)}</g>))}</g>
+      {old && <SepiaFilter id="wb-sepia-items" height={height} />}
+      <g filter={old ? "url(#wb-sepia-items)" : "url(#wb-shadow-items)"}>{(shown.items ?? []).map((item, index) => (<g key={index} className="wb-draw-piece" transform={place(item.x, item.y, item.w, item.r)}>{pieceShape(item.k)}</g>))}</g>
+      {old && <ParchmentDecor height={height} title={title} />}
     </svg>
   );
 
@@ -388,7 +418,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
       {grid && <g stroke="#000000" strokeOpacity="0.18" strokeWidth="1">{lines}</g>}
       {ghost && spot && isPiece(tool) && <g className="wb-draw-ghost" data-turn={turn} transform={place(spot.x, spot.y, PIECE[size] ?? 0.07, turn)}>{pieceShape(tool)}</g>}
-      {ghost && spot && isStamp(tool) && <g className="wb-draw-ghost" transform={place(spot.x, spot.y, STAMP[size] ?? 0.05, turn)}>{stampShape(tool)}</g>}
+      {ghost && spot && isStamp(tool) && <g className="wb-draw-ghost" transform={place(spot.x, spot.y, STAMP[size] ?? 0.05, turn)}>{stampOf(tool)}</g>}
       {ghost && isTerrain(tool) && <circle className="wb-draw-ghost" cx={ghost.x * 1000} cy={ghost.y * height} r={(tool === "road" || tool === "river" ? 0.35 : 1) * (BRUSH[size] ?? 0.05) * 500} fill={COLORS[tool]} stroke="#000000" />}
       {spot && tool === "text" && label.trim() && <text className="wb-draw-ghost" x={spot.x * 1000} y={spot.y * height} textAnchor="middle" dominantBaseline="middle" fontSize={(TEXT[size] ?? 0.034) * 1000} fontWeight="700" fill="#2b2118">{label.trim()}</text>}
       {spot && (tool === "wall" || tool === "room" || isFloor(tool)) && <circle cx={spot.x * 1000} cy={spot.y * height} r="5" fill="#e0533d" />}
