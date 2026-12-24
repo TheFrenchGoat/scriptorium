@@ -68,6 +68,8 @@ export type WorldbuildingActions = Pick<
   | "setWbStates"
   | 'addWbRelation'
   | 'removeWbRelation'
+  | 'setWbMapImage'
+  | 'setWbPin'
   | 'toggleReadMode'
   | 'chaptersContaining'
   | 'scenesContaining'
@@ -423,6 +425,28 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
       bump();
 
       return null;
+    },
+
+    // Carte (1.8) : l image n entre pas dans l historique (trop lourde).
+    setWbMapImage(image) {
+      if (image) { s.projectData.wbMapImage = image; } else { delete s.projectData.wbMapImage; }
+      s.hasUnsavedChangesSinceLastBackup = true;
+      setSaveStatus("pending");
+      void saveAll();
+      bump();
+    },
+
+    setWbPin(itemId, point) {
+      if (!s.projectData.world[itemId]) return;
+      const wbBefore = takeWbSnapshot();
+      const pins = { ...(s.projectData.wbMapPins ?? {}) };
+      if (point) { pins[itemId] = point; } else { delete pins[itemId]; }
+      s.projectData.wbMapPins = pins;
+      recordWbChange("wbHistRelMoveNode", wbBefore);
+      s.hasUnsavedChangesSinceLastBackup = true;
+      setSaveStatus("pending");
+      void saveAll();
+      bump();
     },
 
     // Lot W4 : relation retiree depuis la fiche (annulable avec Ctrl+Z).

@@ -1963,7 +1963,7 @@ export function useEditorController({
       const data = s.projectData as unknown as Record<string, unknown>;
       const snapshot: Record<string, unknown> = {};
 
-      ["world", "wbCategories", "wbFolders", "wbRelations", "wbTimeline"].forEach((key) => {
+      ["world", "wbCategories", "wbFolders", "wbRelations", "wbTimeline", "wbMapPins"].forEach((key) => {
         snapshot[key] = cloneWbData(data[key]);
       });
 

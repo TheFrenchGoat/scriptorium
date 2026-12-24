@@ -244,6 +244,8 @@ export interface EditorController {
   setWbStates(itemId: string, states: import("../../../../shared/wb-states").WbState[]): void;
   addWbRelation(sourceId: string, targetId: string, typeId: string): string | null;
   removeWbRelation(relationId: string): void;
+  setWbMapImage(image: string | undefined): void;
+  setWbPin(itemId: string, point: { x: number; y: number } | null): void;
   /**
    * Bascule le mode lecture d'une fiche. Sans identifiant : la fiche de
    * l'onglet actif. Avec identifiant : cette fiche (utile au panneau latéral).

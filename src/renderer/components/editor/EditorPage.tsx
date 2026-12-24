@@ -62,6 +62,7 @@ import { WbSheet } from './WbSheet';
 import { WbCardsView } from './WbCardsView';
 import { WbRelationsView } from './WbRelationsView';
 import { WbTimelineView } from './WbTimelineView';
+import { WbMapView } from "./WbMapView";
 import { WbWorkspace } from './WbWorkspace';
 import { WbHoverPreview } from './WbHoverPreview';
 import { ProjectHistoryToast } from './ProjectHistoryToast';
@@ -1681,6 +1682,7 @@ export function EditorPage({
                   controller={controller}
                 />
               ),
+              map: <WbMapView controller={controller} />,
               timeline: (
                 <WbTimelineView
                   controller={controller}

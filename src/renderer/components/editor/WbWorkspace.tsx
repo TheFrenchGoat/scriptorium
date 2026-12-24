@@ -40,13 +40,15 @@ import './wb-workspace.css';
 const TAB_LABELS: Record<WbWorkspaceTab, TranslationKey> = {
   cards: 'wbWsTabCards',
   relations: 'wbWsTabRelations',
-  timeline: 'wbWsTabTimeline'
+  timeline: 'wbWsTabTimeline',
+  map: 'wbWsTabMap'
 };
 
 const TAB_ICONS: Record<WbWorkspaceTab, IconName> = {
   cards: 'cards',
   relations: 'relations',
-  timeline: 'timeline'
+  timeline: 'timeline',
+  map: 'target'
 };
 
 /** Fenêtres ouvertes : Échap leur est laissé. */

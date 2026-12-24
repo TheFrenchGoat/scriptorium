@@ -794,6 +794,9 @@ export interface ProjectData {
    * de fiche. Absentes : disposition calculee automatiquement.
    */
   wbGraphPositions?: Record<string, { x: number; y: number }>;
+  /** Carte (1.8) : image importee, et positions des lieux en proportion de l image. */
+  wbMapImage?: string;
+  wbMapPins?: Record<string, { x: number; y: number }>;
 
   /**
    * Ancien emplacement des types personnalisés (format 1).
