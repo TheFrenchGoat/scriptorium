@@ -1,3 +1,4 @@
+import { cleanWbStates } from "./wb-states";
 // src/shared/sanitize.ts
 // SÉCURITÉ : désinfection du HTML provenant de sources externes.
 //
@@ -1178,6 +1179,9 @@ function sanitizeWorldItems(
     if (iconImage) {
       item.iconImage = iconImage;
     }
+
+    const states = cleanWbStates(entry.states);
+    if (states) item.states = states;
 
     if (entry.readMode === true) {
       item.readMode = true;

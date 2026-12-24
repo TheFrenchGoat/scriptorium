@@ -367,7 +367,7 @@ export function WbHoverPreview({ controller }: WbHoverPreviewProps) {
   function fieldsOf(target: WbItem): WbField[] {
     const def = categories[target.wbType];
     if (def && Array.isArray(def.fields) && def.fields.length > 0) {
-      return def.fields;
+      return controller.registry.fieldsFor(target.wbType);
     }
     return Object.keys(target.content ?? {}).map((key) => ({
       key,

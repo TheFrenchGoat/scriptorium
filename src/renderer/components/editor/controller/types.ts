@@ -241,6 +241,7 @@ export interface EditorController {
   setWbColor(itemId: string, color: string): void;
   setWbAliases(itemId: string, aliases: string[]): boolean;
   setWbTags(itemId: string, tags: string[]): void;
+  setWbStates(itemId: string, states: import("../../../../shared/wb-states").WbState[]): void;
   addWbRelation(sourceId: string, targetId: string, typeId: string): string | null;
   removeWbRelation(relationId: string): void;
   /**

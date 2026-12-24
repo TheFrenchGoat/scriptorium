@@ -1,3 +1,4 @@
+import { WbStates } from "./WbStates";
 // src/renderer/components/editor/WbSheet.tsx
 // Formulaire d'une fiche World Building : icône, nom, couleur de surlignage,
 // mode lecture, alias, champs de la catégorie (intégrée ou personnalisée), et
@@ -1008,6 +1009,10 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
           )}
           {relError !== "" && <div className="wb-sheet-rel-error">{relError}</div>}
         </div>
+      </div>
+
+      <div className="wb-sheet-section" style={tabStyle("history")}>
+        <WbStates controller={controller} itemId={itemId} readMode={readMode} />
       </div>
 
       <div id={"wbTimelineSection" + idSuffix} className={"wb-sheet-section " + foldClass("timeline", false)} style={tabStyle("history")}>

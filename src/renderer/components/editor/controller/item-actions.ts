@@ -1,3 +1,4 @@
+import { renameWbStateChapter } from "../../../../shared/wb-states";
 // Actions sur les éléments du projet : chapitres, scènes du scénario,
 // fiches du Worldbuilding et ordre de la barre latérale.
 // Code déplacé tel quel depuis useEditorController.ts (étape 4c-8 du découpage).
@@ -971,6 +972,7 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
           delete s.projectData.chapterComments[key];
         }
         mentionIndex.renameChapter(key, trimmed);
+        renameWbStateChapter(s.projectData.world, key, trimmed);
         // Lot W6 : la frise suit le chapitre renomme.
         if (Array.isArray(s.projectData.wbTimeline)) {
           s.projectData.wbTimeline = s.projectData.wbTimeline.map((event) =>

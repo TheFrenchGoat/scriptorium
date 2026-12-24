@@ -1,3 +1,4 @@
+import { cleanWbStates } from "../../shared/wb-states";
 // src/renderer/lib/wb-migration.ts
 // MIGRATION ET VÉRIFICATION DU WORLD BUILDING
 //
@@ -703,6 +704,9 @@ function normalizeWorld(
     if (iconImage) {
       item.iconImage = iconImage;
     }
+
+    const states = cleanWbStates(entry.states);
+    if (states) item.states = states;
 
     if (entry.readMode === true) {
       item.readMode = true;

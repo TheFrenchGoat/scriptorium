@@ -1,3 +1,4 @@
+import { renameWbStateChapter } from "../../shared/wb-states";
 // Historique des actions de projet (chapitres et scenes).
 //
 // Annulation ciblee : chaque action ne defait que ce qu'elle a change
@@ -424,6 +425,7 @@ export function insertChapterData(store: ChapterStore, snap: ChapterSnapshot): b
 export function renameChapterData(store: ChapterStore, from: string, to: string): boolean {
   if (to.trim().length === 0 || from === to) return false;
   if (!hasOwn(store.chapters, from) || hasOwn(store.chapters, to)) return false;
+  renameWbStateChapter((store as unknown as { world?: unknown }).world, from, to);
   const chapters: Record<string, string> = {};
   for (const key of Object.keys(store.chapters)) {
     if (key === from) chapters[to] = store.chapters[from] ?? '';

@@ -65,6 +65,7 @@ export type WorldbuildingActions = Pick<
   | 'setWbColor'
   | 'setWbAliases'
   | 'setWbTags'
+  | "setWbStates"
   | 'addWbRelation'
   | 'removeWbRelation'
   | 'toggleReadMode'
@@ -471,6 +472,20 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
       item.readMode = !item.readMode;
 
       scheduleWbSave();
+      bump();
+    },
+
+    setWbStates(itemId, states) {
+      const item = s.projectData.world[itemId];
+      if (!item) return;
+      const wbBefore = cloneWbData(item);
+      if (states.length > 0) item.states = states;
+      else delete item.states;
+      touchWbItem(item);
+      recordWbItemChange("wbHistItemEdit", itemId, wbBefore);
+      s.hasUnsavedChangesSinceLastBackup = true;
+      setSaveStatus("pending");
+      void saveAll();
       bump();
     },
 

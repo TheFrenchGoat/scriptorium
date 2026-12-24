@@ -391,7 +391,7 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
   function fieldsOf(item: WbItem): WbField[] {
     const def = categories[item.wbType];
     if (def && Array.isArray(def.fields) && def.fields.length > 0) {
-      return def.fields;
+      return controller.registry.fieldsFor(item.wbType);
     }
     return Object.keys(item.content ?? {}).map((key) => ({
       key,

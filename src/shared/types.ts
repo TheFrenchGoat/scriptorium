@@ -167,6 +167,7 @@ export interface WbItem {
   content: Record<string, string>;
 
   folderId: string | null;
+  states?: import("./wb-states").WbState[];
 
   tags: string[];
 
