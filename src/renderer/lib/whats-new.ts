@@ -9,6 +9,27 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: "1.8.0",
+    fr: [
+      "Atelier : l\u2019onglet Fiches fonctionne comme un explorateur (dossiers, s\u00e9lection, copier, couper, coller, glisser-d\u00e9poser).",
+      "Carte : importez l\u2019image de votre monde, placez vos lieux et suivez les trajets.",
+      "Fiches \u00e9volutives : notez ce qui change au fil du livre, et les incoh\u00e9rences sont signal\u00e9es.",
+      "Nouveau plan du livre, fiches organis\u00e9es en onglets et dates libres.",
+      "Objectifs de temps d\u2019\u00e9criture : au total, par jour, par semaine ou par mois.",
+      "Romans : chaque chapitre se rouvre \u00e0 l\u2019endroit o\u00f9 vous \u00e9criviez.",
+      "Correcteur : LanguageTool ne red\u00e9marre plus en boucle."
+    ],
+    en: [
+      "Workshop: the Sheets tab works like a file explorer (folders, selection, copy, cut, paste, drag and drop).",
+      "Map: import a picture of your world, place your locations and follow journeys.",
+      "Evolving sheets: note what changes along the book, and inconsistencies are reported.",
+      "New book outline, sheets organised in tabs and free-form dates.",
+      "Writing time goals: in total, per day, per week or per month.",
+      "Novels: each chapter reopens where you were writing.",
+      "Spell checker: LanguageTool no longer restarts in a loop."
+    ]
+  },
+  {
     version: '1.7.0',
     fr: [
       'Nouveau moteur : Scriptorium est bien plus léger à télécharger et à installer.',

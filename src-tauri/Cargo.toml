@@ -1,7 +1,7 @@
 # Scriptorium : partie principale Tauri (remplace la partie principale Electron).
 [package]
 name = "scriptorium"
-version = "1.7.0"
+version = "1.8.0"
 description = "Scriptorium"
 edition = "2021"
 
