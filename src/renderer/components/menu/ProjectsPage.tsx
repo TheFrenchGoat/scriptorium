@@ -40,6 +40,7 @@ import {
 } from '../../lib/project-sort';
 import { countScreenplayProjectWords } from '../../lib/screenplay';
 import { Icon } from '../common/Icon';
+import { Select } from '../common/Select';
 import { HomeSettingsModal } from './HomeSettingsModal';
 import { ImportPreviewModal } from './ImportPreviewModal';
 import { ScreenplayImportPreviewModal } from './ScreenplayImportPreviewModal';
@@ -1184,22 +1185,22 @@ export function ProjectsPage({
 
           <div className="menu-header-actions">
             {projectNames.length > 1 && (
-              <select
+              <Select
                 id="projectSort"
-                aria-label={lang === 'fr' ? 'Trier les projets' : 'Sort projects'}
-                title={lang === 'fr' ? 'Trier les projets' : 'Sort projects'}
+                ariaLabel={lang === 'fr' ? 'Trier les projets' : 'Sort projects'}
                 value={sortMode}
-                onChange={(event) => {
-                  const mode = event.target.value as ProjectSortMode;
+                options={[
+                  { value: 'default', label: lang === 'fr' ? 'Ordre habituel' : 'Usual order' },
+                  { value: 'opened', label: lang === 'fr' ? 'Derni\u00e8re ouverture' : 'Last opened' },
+                  { value: 'name', label: lang === 'fr' ? 'Nom (A \u00e0 Z)' : 'Name (A to Z)' },
+                  { value: 'words', label: lang === 'fr' ? 'Nombre de mots' : 'Word count' }
+                ]}
+                onChange={(value) => {
+                  const mode = value as ProjectSortMode;
                   saveProjectSort(mode);
                   setSortMode(mode);
                 }}
-              >
-                <option value="default">{lang === 'fr' ? 'Ordre habituel' : 'Usual order'}</option>
-                <option value="opened">{lang === 'fr' ? 'Derni\u00e8re ouverture' : 'Last opened'}</option>
-                <option value="name">{lang === 'fr' ? 'Nom (A \u00e0 Z)' : 'Name (A to Z)'}</option>
-                <option value="words">{lang === 'fr' ? 'Nombre de mots' : 'Word count'}</option>
-              </select>
+              />
             )}
             <button
               id="btnHomeSettings"

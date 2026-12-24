@@ -11,9 +11,13 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState
 } from 'react';
+import { installToolbarScroll, placeToolbarPopup } from '../../lib/toolbar-scroll';
+
+installToolbarScroll();
 
 export interface DropdownProps {
   label: React.ReactNode;
@@ -72,6 +76,23 @@ export function Dropdown({
   const close = useCallback(() => {
     setOpen(false);
   }, []);
+
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  // La barre d'outils defile : son menu doit en sortir pour ne pas etre coupe.
+  useLayoutEffect(() => {
+    const bar = containerRef.current?.closest('.toolbar');
+    const menu = menuRef.current;
+    const button = buttonRef.current;
+    if (!open || !bar || !menu || !button) return;
+    placeToolbarPopup(menu, button);
+    bar.addEventListener('scroll', close);
+    window.addEventListener('resize', close);
+    return () => {
+      bar.removeEventListener('scroll', close);
+      window.removeEventListener('resize', close);
+    };
+  }, [open, close]);
 
   useEffect(() => {
     if (!open) {
@@ -177,6 +198,7 @@ export function Dropdown({
       </button>
 
       <div
+        ref={menuRef}
         className={`${menuClassName}${
           open ? ' show' : ''
         }`}

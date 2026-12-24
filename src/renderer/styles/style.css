@@ -2292,3 +2292,23 @@ button.typo-restore-btn:disabled,
 @media (min-width: 1800px) {
   .menu-container { max-width: 1400px; }
 }
+
+/* Barre d outils defilante : meme barre de defilement que les onglets. */
+.toolbar { overflow-x: auto; overflow-y: hidden; min-width: 0; flex-shrink: 0; }
+.toolbar > * { flex-shrink: 0; }
+.toolbar::-webkit-scrollbar { height: 10px; }
+.toolbar::-webkit-scrollbar-track { background: var(--bg-panel); }
+.toolbar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; border: 2px solid var(--bg-panel); }
+
+/* Menu de tri de l accueil, a la hauteur des boutons voisins. */
+.menu-header-actions { align-items: stretch; }
+.menu-header-actions .ui-select { display: flex; }
+.menu-header-actions .ui-select-btn { min-width: 190px; padding: 0 12px; min-height: 36px; }
+
+/* Barre du bas sur une fenetre etroite. */
+@media (max-width: 1150px) {
+  .status { flex-wrap: wrap; gap: 4px 12px; padding: 5px 12px; }
+  .status-left { flex-wrap: wrap; gap: 4px 8px; }
+  .status-left > * { white-space: nowrap; }
+  .status .status-timer-anchor { position: static; flex: 1 1 auto; justify-content: flex-end; }
+}
