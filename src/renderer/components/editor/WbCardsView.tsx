@@ -18,13 +18,14 @@
 
 import { WbIconContent } from '../common/WbItemIcon';
 import { Icon } from '../common/Icon';
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { useI18n } from '../../i18n';
 import type { BuiltinWbType, WbCategoryDef, WbField, WbItem } from '../../../shared/types';
 import type { EditorController } from './useEditorController';
 import { openWbPanel } from './WbSidePanel';
 import "./wb-cards-folders.css";
 import { WbAlerts } from "./WbAlerts";
+import { wbFolderPath } from "../../../shared/wb-folders";
 import {
   closeWbWorkspace,
   useExclusiveDropdown
@@ -302,6 +303,9 @@ function CardsSelect({ value, options, onChange, ariaLabel }: CardsSelectProps) 
 }
 
 // ---------------------------------------------------------------------------
+// Presse-papiers des fiches, garde quand l atelier est referme.
+let explorerClipboard: { cut: boolean; ids: string[] } | null = null;
+
 // Vue en cartes
 // ---------------------------------------------------------------------------
 
@@ -322,64 +326,21 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
   const [reversed, setReversed] = useState(() => cardsMemory.reversed);
   const [grouped, setGrouped] = useState(() => cardsMemory.grouped);
   const [size, setSize] = useState<CardSize>(readStoredSize);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Dossiers et copier-coller (1.8).
+  // Explorateur de dossiers (1.8).
   const { lang } = useI18n();
+  const say = (fr: string, en: string): string => (lang === "en" ? en : fr);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const copiedRef = useRef<string | null>(null);
-  const [notice, setNotice] = useState("");
-  const [draggedId, setDraggedId] = useState<string | null>(null);
-  const [newFolder, setNewFolder] = useState<{ name: string; category: string } | null>(null);
-  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
-  const [removing, setRemoving] = useState<string | null>(null);
-  const [folderError, setFolderError] = useState(false);
+  const dragRef = useRef<string[]>([]);
+  const anchorRef = useRef<string | null>(null);
+  const [sel, setSel] = useState<string[]>([]);
   const [openFolder, setOpenFolder] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [hoverFolder, setHoverFolder] = useState<string | null>(null);
-  
-
-  useEffect(() => {
-    const onCopyPaste = (event: globalThis.KeyboardEvent): void => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
-      const key = event.key.toLowerCase();
-      if (key !== "c" && key !== "v") return;
-      // Onglet cache, champ de saisie, fenetre ouverte ou texte selectionne: copie habituelle.
-      if (!rootRef.current || rootRef.current.offsetParent === null) return;
-      const target = event.target as HTMLElement | null;
-      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
-      if (document.querySelector(".modal,.modal-overlay,.modal-backdrop")) return;
-      if (window.getSelection()?.toString()) return;
-      const all = controller.data().world ?? {};
-      if (key === "c") {
-        const source = selectedId ? all[selectedId] : undefined;
-        if (!source) return;
-        event.preventDefault();
-        copiedRef.current = selectedId;
-        setNotice((lang === "en" ? "Copied: " : "Copi" + String.fromCharCode(233) + ": ") + source.name + (lang === "en" ? " (Ctrl+V to paste)" : " (Ctrl+V pour coller)"));
-        return;
-      }
-      const copied = copiedRef.current;
-      if (!copied || !all[copied]) return;
-      event.preventDefault();
-      // La copie rejoint le dossier de la carte selectionnee (meme type).
-      const near = selectedId ? all[selectedId] : undefined;
-      const here = (controller.data().wbFolders ?? []).find((folder) => folder.id === openFolder && folder.category === all[copied].wbType);
-      const folderId = here ? here.id : near && near.wbType === all[copied].wbType ? near.folderId : all[copied].folderId;
-      duplicateCard(copied, folderId ?? null);
-    };
-    window.addEventListener("keydown", onCopyPaste);
-    return () => window.removeEventListener("keydown", onCopyPaste);
-  });
-
-  function duplicateCard(id: string, folderId: string | null): void {
-    const newId = controller.duplicateWbItem(id);
-    if (!newId) return;
-    if (folderId) controller.setWbItemFolder(newId, folderId);
-    setNotice("");
-    setSelectedId(newId);
-    openWbPanel(newId);
-  }
+  const [past, setPast] = useState<(string | null)[]>([]);
+  const [menu, setMenu] = useState<{ x: number; y: number; id: string | null } | null>(null);
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  const [confirmIds, setConfirmIds] = useState<string[] | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const [folderError, setFolderError] = useState(false);
 
   const searchRef = useRef<HTMLInputElement | null>(null);
 
@@ -599,13 +560,8 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
   }
 
   function handleCardClick(event: MouseEvent<HTMLButtonElement>, id: string): void {
-    if (event.ctrlKey || event.metaKey) {
-      event.preventDefault();
-      openInTab(id);
-      return;
-    }
-    setSelectedId(id);
-    openWbPanel(id);
+    select(event, id);
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey) openWbPanel(id);
   }
 
   function handleCardAuxClick(event: MouseEvent<HTMLButtonElement>, id: string): void {
@@ -639,167 +595,223 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
   // Affichage
   // -------------------------------------------------------------------------
 
-  function foldersFor(slug: string) {
-    return (data.wbFolders ?? []).filter((folder) => slug === FILTER_ALL || folder.category === slug);
-  }
+  const folders = data.wbFolders ?? [];
+  const known = new Set(folders.map((folder) => folder.id));
+  const here = openFolder && known.has(openFolder) ? openFolder : null;
+  const searching = needle !== "" || activeTag !== FILTER_ALL;
+  const folderOf = (item: WbItem): string | null => (item.folderId && known.has(item.folderId) ? item.folderId : null);
+  const parentOf = (folder: { parentId: string | null }): string | null => (folder.parentId && known.has(folder.parentId) ? folder.parentId : null);
+  const subFolders = searching ? [] : folders
+    .filter((folder) => parentOf(folder) === here)
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }));
+  const sheets = sortedItems.filter((item) => searching
+    ? here === null || wbFolderPath(folders, folderOf(item)).some((folder) => folder.id === here)
+    : folderOf(item) === here);
+  const orderedSheets = grouped ? typeSlugs.flatMap((slug) => sheets.filter((item) => item.wbType === slug)) : sheets;
+  const shown = subFolders.map((folder) => folder.id).concat(orderedSheets.map((item) => item.id));
+  const selection = sel.filter((id) => shown.includes(id));
 
-  function createFolder(): void {
-    if (!newFolder || !newFolder.name.trim()) return;
-    const id = controller.createWbFolder(newFolder.name, newFolder.category);
-    if (id === null) {
-      setFolderError(true);
-      return;
-    }
-    setNewFolder(null);
+  function goTo(id: string | null): void {
+    if (id === here) return;
+    setPast(past.concat([here]));
     setOpenFolder(id);
-    setPicked([]);
-    setAdding(true);
+    setSel([]);
+    setRenaming(null);
+    setConfirmIds(null);
   }
 
-  function renameFolder(): void {
+  function goBack(): void {
+    if (past.length === 0) return;
+    setOpenFolder(past[past.length - 1] ?? null);
+    setPast(past.slice(0, -1));
+    setSel([]);
+    setRenaming(null);
+    setConfirmIds(null);
+  }
+
+  function freeName(base: string, parent: string | null): string {
+    const taken = new Set((controller.data().wbFolders ?? []).filter((folder) => (folder.parentId ?? null) === parent).map((folder) => folder.name.toLocaleLowerCase()));
+    let name = base;
+    for (let index = 2; taken.has(name.toLocaleLowerCase()); index += 1) name = base + " (" + String(index) + ")";
+    return name;
+  }
+
+  function newFolder(): void {
+    const name = freeName(say("Nouveau dossier", "New folder"), here);
+    const id = controller.addWbFolder(name, here);
+    if (!id) return;
+    setQuery("");
+    setFilterTag(FILTER_ALL);
+    setSel([id]);
+    setFolderError(false);
+    setRenaming({ id, name });
+  }
+
+  function commitRename(): void {
     if (!renaming) return;
-    if (!controller.renameWbFolder(renaming.id, renaming.name)) {
+    const current = folders.find((folder) => folder.id === renaming.id);
+    if (current && current.name !== renaming.name.trim() && !controller.renameWbFolder(renaming.id, renaming.name)) {
       setFolderError(true);
       return;
     }
     setRenaming(null);
   }
 
-  function showFolder(id: string | null): void {
-    setOpenFolder(id);
-    setAdding(false);
-    setPicked([]);
-    setRenaming(null);
-    setRemoving(null);
+  function move(ids: string[], target: string | null): void {
+    controller.moveWbEntries(ids.filter((id) => !known.has(id)), ids.filter((id) => known.has(id)), target);
+    setSel([]);
   }
 
-  function countLabel(count: number): string {
-    return String(count) + (lang === "en" ? " sheet" : " fiche") + (count > 1 ? "s" : "");
+  function copyToClipboard(ids: string[], cut: boolean): void {
+    if (ids.length === 0) return;
+    explorerClipboard = { cut, ids };
+    setNotice((cut ? say("Coup\u00e9", "Cut") : say("Copi\u00e9", "Copied")) + " : " + String(ids.length) + " (Ctrl+V)");
   }
 
-  function membersOf(folder: { id: string; category: string }): WbItem[] {
-    return orderedIds
-      .map((id) => world[id])
-      .filter((item): item is WbItem => Boolean(item))
-      .filter((item) => item.folderId === folder.id && item.wbType === folder.category);
+  function copySheet(id: string, target: string | null): string | null {
+    const newId = controller.duplicateWbItem(id);
+    if (newId) controller.setWbItemFolder(newId, target);
+    return newId ?? null;
   }
 
-  function renderTiles() {
-    const folders = foldersFor(activeFilter);
-    if (folders.length === 0) return null;
-    return (
-      <>
-        <p className="wb-cards-hint">{lang === "en" ? "Click a folder to open it, or drag a card onto it." : "Cliquez sur un dossier pour l" + String.fromCharCode(8217) + "ouvrir, ou glissez une carte dessus pour la ranger."}</p>
-        <div className="wb-cards-tiles">
-          {folders.map((folder) => (
-            <button
-              type="button"
-              key={folder.id}
-              data-folder={folder.id}
-              className={"wb-cards-tile" + (hoverFolder === folder.id ? " is-over" : "")}
-              onClick={() => showFolder(folder.id)}
-              onDragOver={(event) => {
-                if (draggedId && world[draggedId]?.wbType === folder.category) {
-                  event.preventDefault();
-                  setHoverFolder(folder.id);
-                }
-              }}
-              onDragLeave={() => setHoverFolder(null)}
-              onDrop={(event) => {
-                event.preventDefault();
-                if (draggedId) controller.setWbItemFolder(draggedId, folder.id);
-                setDraggedId(null);
-                setHoverFolder(null);
-              }}
-            >
-              <Icon name="wbFolder" size={32} />
-              <span className="wb-cards-tile-name">{folder.name}</span>
-              <span className="wb-cards-folder-count">{categoryLabel(folder.category) + " - " + countLabel(membersOf(folder).length)}</span>
-            </button>
-          ))}
-        </div>
-      </>
-    );
+  function copyFolder(id: string, target: string | null): string | null {
+    const all = controller.data().wbFolders ?? [];
+    const source = all.find((folder) => folder.id === id);
+    if (!source || wbFolderPath(all, target).some((folder) => folder.id === id)) return null;
+    const inside = Object.values(controller.data().world ?? {}).filter((item) => item.folderId === id).map((item) => item.id);
+    const children = all.filter((folder) => folder.parentId === id).map((folder) => folder.id);
+    const created = controller.addWbFolder(freeName(source.name, target), target);
+    if (!created) return null;
+    inside.forEach((itemId) => copySheet(itemId, created));
+    children.forEach((childId) => copyFolder(childId, created));
+    return created;
   }
 
-  function renderFolderView(folder: { id: string; name: string; category: string }) {
-    const members = membersOf(folder)
-      .filter((item) => activeTag === FILTER_ALL || tagsOf(item).includes(activeTag))
-      .filter(matchesSearch)
-      .sort(compareItems);
-    const candidates = orderedIds
-      .map((id) => world[id])
-      .filter((item): item is WbItem => Boolean(item))
-      .filter((item) => item.wbType === folder.category && item.folderId !== folder.id)
-      .sort(compareNames);
-    const otherName = (id: string | null | undefined): string => (data.wbFolders ?? []).find((entry) => entry.id === id)?.name ?? "";
-    const editing = renaming !== null && renaming.id === folder.id;
-    return (
-      <section className="wb-cards-folder-view">
-        <div className="wb-cards-folder-head">
-          <button type="button" className="wb-cards-btn wb-cards-back" onClick={() => showFolder(null)}>
-            <Icon name="chevronLeft" size={14} /> {lang === "en" ? "Back to all sheets" : "Retour aux fiches"}
-          </button>
-          <Icon name="wbFolder" size={18} />
-          <strong className="wb-cards-folder-title">{folder.name}</strong>
-          <span className="wb-cards-folder-count">{countLabel(membersOf(folder).length)}</span>
-          <button type="button" className="wb-cards-btn wb-cards-add-open" onClick={() => { setPicked([]); setAdding(!adding); }}>
-            <Icon name="plus" size={14} /> {lang === "en" ? "Add sheets" : "Ajouter des fiches"}
-          </button>
-          {editing ? (
-            <>
-              <input type="text" autoFocus maxLength={80} className="wb-cards-folder-input" aria-label={t("wbFolderName")} value={renaming.name}
-                onChange={(event) => { setRenaming({ id: folder.id, name: event.target.value }); setFolderError(false); }}
-                onKeyDown={(event) => { if (event.key === "Enter") renameFolder(); if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setRenaming(null); } }} />
-              <button type="button" className="wb-cards-btn" onClick={renameFolder}>{t("rename")}</button>
-              <button type="button" className="wb-cards-btn" onClick={() => setRenaming(null)}>{t("cancel")}</button>
-              {folderError && <span>{t("wbFolderExists")}</span>}
-            </>
-          ) : (
-            <button type="button" className="wb-cards-btn" onClick={() => { setRenaming({ id: folder.id, name: folder.name }); setFolderError(false); }}>
-              <Icon name="pencil" size={14} /> {t("rename")}
-            </button>
-          )}
-          <button type="button" className="wb-cards-btn wb-cards-folder-delete"
-            onClick={() => { if (removing === folder.id) { controller.deleteWbFolder(folder.id); showFolder(null); } else { setRemoving(folder.id); } }}>
-            <Icon name="trash" size={14} /> {removing === folder.id ? (lang === "en" ? "Click again to delete" : "Cliquez encore pour supprimer") : t("wbFolderDelete")}
-          </button>
-        </div>
-        {removing === folder.id && <p className="wb-cards-hint">{t("wbFolderDeleteText")}</p>}
-        {adding && (
-          <div className="wb-cards-add">
-            {candidates.length === 0 ? (
-              <p className="wb-cards-hint">{(lang === "en" ? "No other sheet of this type: " : "Aucune autre fiche de ce type : ") + categoryLabel(folder.category)}</p>
-            ) : (
-              <>
-                <p className="wb-cards-hint">{lang === "en" ? "Tick the sheets to put in this folder." : "Cochez les fiches " + String.fromCharCode(224) + " mettre dans ce dossier."}</p>
-                <div className="wb-cards-add-list">
-                  {candidates.map((item) => (
-                    <label key={item.id} className="wb-cards-add-row">
-                      <input type="checkbox" data-pick={item.id} checked={picked.includes(item.id)}
-                        onChange={(event) => setPicked(event.target.checked ? picked.concat(item.id) : picked.filter((id) => id !== item.id))} />
-                      <span>{item.name}</span>
-                      {otherName(item.folderId) && <span className="wb-cards-folder-count">{(lang === "en" ? "now in " : "actuellement dans ") + otherName(item.folderId)}</span>}
-                    </label>
-                  ))}
-                </div>
-              </>
-            )}
-            <div className="wb-cards-folder-head">
-              <button type="button" id="wbCardsAddConfirm" className="wb-cards-btn wb-cards-add-confirm" disabled={picked.length === 0}
-                onClick={() => { picked.forEach((id) => controller.setWbItemFolder(id, folder.id)); setPicked([]); setAdding(false); }}>
-                {(lang === "en" ? "Add to the folder" : "Ajouter au dossier") + " (" + String(picked.length) + ")"}
-              </button>
-              <button type="button" className="wb-cards-btn" onClick={() => { setPicked([]); setAdding(false); }}>{t("cancel")}</button>
-            </div>
-          </div>
-        )}
-        {members.length > 0 ? renderGrid(members) : (
-          <p className="wb-cards-message">{membersOf(folder).length === 0 ? (lang === "en" ? "This folder is empty. Use the Add sheets button." : "Ce dossier est vide. Cliquez sur Ajouter des fiches.") : t("wbCardsNoResults")}</p>
-        )}
-      </section>
-    );
+  function paste(target: string | null): void {
+    const clip = explorerClipboard;
+    if (!clip) return;
+    const all = controller.data().world ?? {};
+    const isFolder = (id: string): boolean => (controller.data().wbFolders ?? []).some((folder) => folder.id === id);
+    const ids = clip.ids.filter((id) => Boolean(all[id]) || isFolder(id));
+    if (clip.cut) {
+      move(ids, target);
+      explorerClipboard = null;
+    } else {
+      const made = ids.map((id) => (isFolder(id) ? copyFolder(id, target) : copySheet(id, target)));
+      setSel(made.filter((id): id is string => Boolean(id)));
+    }
+    setNotice("");
   }
+
+  async function deleteSheets(ids: string[]): Promise<void> {
+    for (const id of ids) await controller.deleteItem(id, "world");
+  }
+
+  function askDelete(ids: string[]): void {
+    if (ids.some((id) => known.has(id))) setConfirmIds(ids);
+    else void deleteSheets(ids);
+  }
+
+  function confirmDelete(): void {
+    const ids = confirmIds ?? [];
+    ids.filter((id) => known.has(id)).forEach((id) => controller.deleteWbFolder(id));
+    setConfirmIds(null);
+    setSel([]);
+    void deleteSheets(ids.filter((id) => !known.has(id)));
+  }
+
+  function select(event: MouseEvent, id: string): void {
+    const from = anchorRef.current ? shown.indexOf(anchorRef.current) : -1;
+    if (event.shiftKey && from >= 0) {
+      const to = shown.indexOf(id);
+      setSel(shown.slice(Math.min(from, to), Math.max(from, to) + 1));
+      return;
+    }
+    anchorRef.current = id;
+    if (event.ctrlKey || event.metaKey) setSel(selection.includes(id) ? selection.filter((other) => other !== id) : selection.concat(id));
+    else setSel([id]);
+  }
+
+  function openMenu(event: MouseEvent, id: string | null): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (id && !selection.includes(id)) setSel([id]);
+    if (!id) setSel([]);
+    setMenu({ x: Math.min(event.clientX, window.innerWidth - 240), y: Math.min(event.clientY, window.innerHeight - 320), id });
+  }
+
+  function startDrag(event: DragEvent, id: string): void {
+    dragRef.current = selection.includes(id) ? selection : [id];
+    event.dataTransfer.setData("text/plain", id);
+    event.dataTransfer.effectAllowed = "move";
+  }
+
+  function dropProps(key: string, target: string | null) {
+    return {
+      onDragOver: (event: DragEvent) => {
+        if (dragRef.current.length === 0 || (target && dragRef.current.includes(target))) return;
+        event.preventDefault();
+        setHover(key);
+      },
+      onDragLeave: () => setHover(null),
+      onDrop: (event: DragEvent) => {
+        event.preventDefault();
+        event.stopPropagation();
+        move(dragRef.current, target);
+        dragRef.current = [];
+        setHover(null);
+      }
+    };
+  }
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = (event: globalThis.MouseEvent): void => {
+      if (!(event.target as HTMLElement).closest(".wb-explorer-menu")) setMenu(null);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [menu]);
+
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent): void => {
+      // Onglet cache, champ de saisie, fenetre ouverte ou autre zone : touches habituelles.
+      if (!rootRef.current || rootRef.current.offsetParent === null) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      if (target && target !== document.body && !target.closest(".wb-ws")) return;
+      if (document.querySelector(".modal,.modal-overlay,.modal-backdrop")) return;
+      const key = event.key.toLowerCase();
+      const command = event.ctrlKey || event.metaKey;
+      const done = (): void => event.preventDefault();
+      if (command && !event.altKey && !event.shiftKey) {
+        if (key === "a") { done(); setSel(shown); }
+        else if ((key === "c" || key === "x") && selection.length > 0 && !window.getSelection()?.toString()) { done(); copyToClipboard(selection, key === "x"); }
+        else if (key === "v" && explorerClipboard) { done(); paste(here); }
+        return;
+      }
+      if (key === "escape") {
+        if (menu) { done(); setMenu(null); }
+        else if (confirmIds) { done(); setConfirmIds(null); }
+        else if (selection.length > 0) { done(); setSel([]); }
+      } else if ((event.altKey && key === "arrowleft") || key === "backspace") {
+        if (past.length > 0) { done(); goBack(); }
+      } else if (key === "delete" && selection.length > 0) {
+        done();
+        askDelete(selection);
+      } else if (key === "f2" && selection.length === 1) {
+        const folder = folders.find((entry) => entry.id === selection[0]);
+        if (folder) { done(); setFolderError(false); setRenaming({ id: folder.id, name: folder.name }); }
+      } else if (key === "enter" && selection.length === 1 && (target === document.body || target?.closest("[data-entry]"))) {
+        done();
+        const id = selection[0] as string;
+        if (known.has(id)) goTo(id);
+        else openInTab(id);
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  });
 
   function renderCard(item: WbItem) {
     const color = itemColor(item);
@@ -822,38 +834,26 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
     }
 
     const aliases = (item.aliases ?? []).filter((alias) => alias.trim());
-    const isSelected = selectedId === item.id;
-    const cardClass = 'wb-card' + (isSelected ? ' selected' : '');
-    const cardStyle = { '--wb-card-color': color } as CSSProperties;
+    const isSelected = selection.includes(item.id);
+    const cardClass = "wb-card" + (isSelected ? " selected" : "");
+    const cardStyle = { "--wb-card-color": color } as CSSProperties;
+    const isCut = explorerClipboard?.cut && explorerClipboard.ids.includes(item.id);
 
     return (
       <li
         key={item.id}
-        className="wb-cards-cell"
+        className={"wb-cards-cell" + (isCut ? " is-cut" : "")}
         data-card={item.id}
+        data-entry={item.id}
         draggable
-        onDragStart={(event) => { event.dataTransfer.setData("text/plain", item.name); setDraggedId(item.id); }}
-        onDragEnd={() => { setDraggedId(null); setHoverFolder(null); }}
+        onDragStart={(event) => startDrag(event, item.id)}
+        onDragEnd={() => { dragRef.current = []; setHover(null); }}
+        onContextMenu={(event) => openMenu(event, item.id)}
+        onDoubleClick={() => openInTab(item.id)}
       >
-        <div className="wb-cards-actions">
-          {openFolder && item.folderId === openFolder ? (
-            <button type="button" className="wb-cards-btn wb-cards-remove" onClick={() => controller.setWbItemFolder(item.id, null)}>
-              {lang === "en" ? "Remove from folder" : "Retirer du dossier"}
-            </button>
-          ) : foldersFor(item.wbType).length > 0 ? (
-            <CardsSelect
-              ariaLabel={t("wbFolderMove")}
-              value={item.folderId ?? ""}
-              options={[{ value: "", label: t("wbFolderMove") }, ...foldersFor(item.wbType).map((folder) => ({ value: folder.id, label: folder.name }))]}
-              onChange={(value) => controller.setWbItemFolder(item.id, value || null)}
-            />
-          ) : null}
-          <button type="button" className="wb-cards-btn wb-cards-duplicate" title={t("wbDuplicateTitle")} aria-label={t("wbDuplicateTitle")} onClick={() => duplicateCard(item.id, item.folderId ?? null)}>
-            <Icon name="copy" size={14} />
-          </button>
-        </div>
         <button
           type="button"
+          aria-pressed={isSelected}
           className={cardClass}
           style={cardStyle}
           title={t('wbCardsCardTitle')}
@@ -919,7 +919,7 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
 
   function renderGrid(items: WbItem[]) {
     return (
-      <ul className={'wb-cards-grid size-' + size}>
+      <ul className={"wb-cards-grid size-" + size}>
         {items.map((item) => renderCard(item))}
       </ul>
     );
@@ -927,10 +927,9 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
 
   function renderCards(list: WbItem[]) {
     if (!grouped) return renderGrid(list);
-    const slugs = activeFilter === FILTER_ALL ? typeSlugs : [activeFilter];
     return (
       <>
-        {slugs.map((slug) => {
+        {typeSlugs.map((slug) => {
           const items = list.filter((item) => item.wbType === slug);
           if (items.length === 0) return null;
           return (
@@ -938,9 +937,7 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
               <h3 className="wb-cards-group-title">
                 <span className="wb-cards-group-icon">{categoryIcon(slug)}</span>
                 <span className="wb-cards-group-label">{categoryLabel(slug)}</span>
-                <span className="wb-cards-group-count">
-                  {fill(t("wbCardsGroupCount"), { count: items.length })}
-                </span>
+                <span className="wb-cards-group-count">{fill(t("wbCardsGroupCount"), { count: items.length })}</span>
               </h3>
               {renderGrid(items)}
             </section>
@@ -950,32 +947,100 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
     );
   }
 
+  function renderTiles() {
+    if (subFolders.length === 0) return null;
+    return (
+      <div className="wb-cards-tiles">
+        {subFolders.map((folder) => {
+          const count = folders.filter((entry) => entry.parentId === folder.id).length
+            + orderedIds.filter((id) => world[id]?.folderId === folder.id).length;
+          const isCut = explorerClipboard?.cut && explorerClipboard.ids.includes(folder.id);
+          return (
+            <div
+              key={folder.id}
+              role="button"
+              tabIndex={0}
+              data-folder={folder.id}
+              data-entry={folder.id}
+              aria-pressed={selection.includes(folder.id)}
+              className={"wb-cards-tile" + (selection.includes(folder.id) ? " is-selected" : "") + (hover === folder.id ? " is-over" : "") + (isCut ? " is-cut" : "")}
+              draggable={renaming?.id !== folder.id}
+              onDragStart={(event) => startDrag(event, folder.id)}
+              onDragEnd={() => { dragRef.current = []; setHover(null); }}
+              {...dropProps(folder.id, folder.id)}
+              onClick={(event) => { event.currentTarget.focus(); select(event, folder.id); }}
+              onDoubleClick={() => goTo(folder.id)}
+              onContextMenu={(event) => openMenu(event, folder.id)}
+            >
+              <Icon name="wbFolder" size={40} />
+              {renaming?.id === folder.id ? (
+                <input type="text" autoFocus maxLength={80} className="wb-cards-folder-input wb-explorer-rename" aria-label={t("wbFolderName")} value={renaming.name}
+                  onFocus={(event) => event.target.select()}
+                  onClick={(event) => event.stopPropagation()}
+                  onDoubleClick={(event) => event.stopPropagation()}
+                  onBlur={() => commitRename()}
+                  onChange={(event) => { setRenaming({ id: folder.id, name: event.target.value }); setFolderError(false); }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); commitRename(); }
+                    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setRenaming(null); }
+                  }} />
+              ) : (
+                <span className="wb-cards-tile-name">{folder.name}</span>
+              )}
+              {renaming?.id === folder.id && folderError && <span>{t("wbFolderExists")}</span>}
+              <span className="wb-cards-folder-count">{String(count) + say(" \u00e9l\u00e9ment", " item") + (count > 1 ? "s" : "")}</span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  function renderMenu() {
+    if (!menu) return null;
+    const id = menu.id;
+    const isFolder = id !== null && known.has(id);
+    const ids = id === null ? [] : selection.includes(id) ? selection : [id];
+    const entry = (label: string, action: () => void, disabled?: boolean) => (
+      <button type="button" role="menuitem" disabled={disabled} onClick={() => { setMenu(null); action(); }}>{label}</button>
+    );
+    return (
+      <div className="wb-explorer-menu" role="menu" style={{ left: menu.x, top: menu.y }}>
+        {id !== null && ids.length === 1 && entry(say("Ouvrir", "Open"), () => { if (isFolder) goTo(id); else openInTab(id); })}
+        {id !== null && entry(say("Couper (Ctrl+X)", "Cut (Ctrl+X)"), () => copyToClipboard(ids, true))}
+        {id !== null && entry(say("Copier (Ctrl+C)", "Copy (Ctrl+C)"), () => copyToClipboard(ids, false))}
+        {entry(say("Coller (Ctrl+V)", "Paste (Ctrl+V)"), () => paste(isFolder ? id : here), !explorerClipboard)}
+        {isFolder && ids.length === 1 && entry(say("Renommer (F2)", "Rename (F2)"), () => {
+          const folder = folders.find((other) => other.id === id);
+          if (folder) { setFolderError(false); setRenaming({ id: folder.id, name: folder.name }); }
+        })}
+        {id !== null && here !== null && entry(say("Sortir du dossier", "Move out of the folder"), () => {
+          const current = folders.find((folder) => folder.id === here);
+          move(ids, current ? parentOf(current) : null);
+        })}
+        {id !== null && entry(say("Supprimer (Suppr)", "Delete (Del)"), () => askDelete(ids))}
+        {id === null && entry(t("wbFolderNew"), newFolder)}
+        {id === null && entry(say("Tout s\u00e9lectionner (Ctrl+A)", "Select all (Ctrl+A)"), () => setSel(shown))}
+      </div>
+    );
+  }
+
   function renderBody() {
-    const folders = data.wbFolders ?? [];
-    const current = folders.find((entry) => entry.id === openFolder);
-    if (current) return renderFolderView(current);
     if (allCount === 0 && folders.length === 0) {
       return <div className="wb-cards-message">{t("wbCardsEmpty")}</div>;
     }
-    const filtering = needle !== "" || activeTag !== FILTER_ALL;
-    if (sortedItems.length === 0 && (filtering || foldersFor(activeFilter).length === 0)) {
+    if (shown.length === 0) {
       return (
         <div className="wb-cards-message">
-          <p>{t("wbCardsNoResults")}</p>
-          {filtersActive && (
-            <button type="button" className="wb-cards-btn" onClick={resetFilters}>{t("wbCardsResetFilters")}</button>
-          )}
+          <p>{filtersActive ? t("wbCardsNoResults") : say("Ce dossier est vide. Glissez des fiches dessus, ou collez avec Ctrl+V.", "This folder is empty. Drag sheets onto it, or paste with Ctrl+V.")}</p>
+          {filtersActive && <button type="button" className="wb-cards-btn" onClick={resetFilters}>{t("wbCardsResetFilters")}</button>}
         </div>
       );
     }
-    if (filtering) return renderCards(sortedItems);
-    const known = new Set(folders.map((entry) => entry.id));
-    const loose = sortedItems.filter((item) => !item.folderId || !known.has(item.folderId));
     return (
       <>
         {renderTiles()}
-        {foldersFor(activeFilter).length > 0 && <h3 className="wb-cards-loose">{lang === "en" ? "Sheets without a folder" : "Fiches sans dossier"}</h3>}
-        {renderCards(loose)}
+        {renderCards(sheets)}
       </>
     );
   }
@@ -990,7 +1055,7 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
       <div className="wb-cards-header">
         <h2 className="wb-cards-title">{t('wbCardsTitle')}</h2>
         <span className="wb-cards-count">{countText}</span>
-        <button type="button" className="wb-cards-btn wb-cards-folder-new" onClick={() => { setFolderError(false); setNewFolder({ name: "", category: activeFilter === FILTER_ALL ? typeSlugs[0] ?? "character" : activeFilter }); }}>
+        <button type="button" className="wb-cards-btn wb-cards-folder-new" onClick={newFolder}>
           <Icon name="wbFolder" size={14} /> {t("wbFolderNew")}
         </button>
         {notice && <span className="wb-cards-notice" role="status">{notice}</span>}
@@ -1070,20 +1135,36 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
         </div>
       </div>
 
-      {newFolder && (
-        <div className="wb-cards-folder-form">
-          <input type="text" id="wbCardsFolderName" autoFocus maxLength={80} className="wb-cards-folder-input" placeholder={t("wbFolderName")} aria-label={t("wbFolderName")} value={newFolder.name}
-            onChange={(event) => { setNewFolder({ ...newFolder, name: event.target.value }); setFolderError(false); }}
-            onKeyDown={(event) => { if (event.key === "Enter") createFolder(); if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setNewFolder(null); } }} />
-          <CardsSelect ariaLabel={t("wbFolderType")} value={newFolder.category} options={filterOptions.slice(1)} onChange={(value) => { setNewFolder({ ...newFolder, category: value }); setFolderError(false); }} />
-          <button type="button" id="wbCardsFolderCreate" className="wb-cards-btn" onClick={createFolder}>{t("create")}</button>
-          <button type="button" className="wb-cards-btn" onClick={() => setNewFolder(null)}>{t("cancel")}</button>
-          {folderError && <span>{t("wbFolderExists")}</span>}
+      <nav className="wb-explorer-path">
+        <button type="button" className="wb-cards-btn wb-cards-back" disabled={past.length === 0} title={say("Retour", "Back")} aria-label={say("Retour", "Back")} onClick={goBack}>
+          <Icon name="arrowLeft" size={14} />
+        </button>
+        <button type="button" className={"wb-explorer-crumb" + (hover === "root" ? " is-over" : "")} {...dropProps("root", null)} onClick={() => goTo(null)}>
+          {say("Fiches", "Sheets")}
+        </button>
+        {wbFolderPath(folders, here).map((folder) => (
+          <span key={folder.id} className="wb-explorer-step">
+            <Icon name="chevronRight" size={12} />
+            <button type="button" className={"wb-explorer-crumb" + (hover === "crumb" + folder.id ? " is-over" : "")} {...dropProps("crumb" + folder.id, folder.id)} onClick={() => goTo(folder.id)}>
+              {folder.name}
+            </button>
+          </span>
+        ))}
+        <span className="wb-cards-hint">{say("Double-clic pour ouvrir, clic droit pour le menu.", "Double-click to open, right-click for the menu.")}</span>
+      </nav>
+      {confirmIds && (
+        <div className="wb-explorer-confirm" role="alert">
+          <span>{say("Supprimer la s\u00e9lection ? Le contenu des dossiers est gard\u00e9 et remonte d\u2019un niveau.", "Delete the selection? Folder contents are kept and move up one level.")}</span>
+          <button type="button" className="wb-cards-btn wb-explorer-yes" onClick={confirmDelete}>{say("Supprimer", "Delete")}</button>
+          <button type="button" className="wb-cards-btn" onClick={() => setConfirmIds(null)}>{t("cancel")}</button>
         </div>
       )}
 
       <WbAlerts controller={controller} />
-      <div className="wb-cards-body">
+      {renderMenu()}
+      <div className="wb-cards-body"
+        onClick={(event) => { if (!(event.target as HTMLElement).closest("[data-entry]")) setSel([]); }}
+        onContextMenu={(event) => openMenu(event, null)}>
         {renderBody()}
       </div>
     </div>

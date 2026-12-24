@@ -21,6 +21,7 @@ import { WbIconContent } from '../common/WbItemIcon';
 import { Select } from '../common/Select';
 import { Icon } from '../common/Icon';
 import { Modal } from "../common/Modal";
+import { wbFolderPath } from "../../../shared/wb-folders";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { useI18n } from '../../i18n';
@@ -429,12 +430,12 @@ export function WbSidePanel({
   function folderRows(ids: string[], renderRow: (id: string) => ReactNode): ReactNode[] {
     const filtering = needle !== "" || activeTag !== FILTER_ALL;
     const folders = (data.wbFolders ?? []).filter(
-      (folder) => activeFilter === FILTER_ALL || folder.category === activeFilter
+      () => true
     );
     const placed = new Set<string>();
     const rows: ReactNode[] = [];
     for (const folder of folders) {
-      const members = ids.filter((id) => world[id]?.folderId === folder.id && world[id]?.wbType === folder.category);
+      const members = ids.filter((id) => world[id]?.folderId === folder.id);
       if (filtering && members.length === 0) continue;
       members.forEach((id) => placed.add(id));
       const open = filtering || !folder.collapsed;
@@ -443,7 +444,7 @@ export function WbSidePanel({
           <div
             className="wb-folder-head"
             onDragOver={(event) => {
-              if (draggedId && world[draggedId]?.wbType === folder.category) event.preventDefault();
+              if (draggedId) event.preventDefault();
             }}
             onDrop={(event) => {
               event.preventDefault();
@@ -454,7 +455,7 @@ export function WbSidePanel({
             <button type="button" className="wb-folder-toggle" aria-expanded={open} onClick={() => controller.toggleWbFolder(folder.id)}>
               <Icon name={open ? "chevronDown" : "chevronRight"} size={12} />
               <Icon name="wbFolder" size={14} />
-              <span className="wb-folder-name">{folder.name}</span>
+              <span className="wb-folder-name">{wbFolderPath(data.wbFolders ?? [], folder.id).map((entry) => entry.name).join(" / ")}</span>
               <span className="wb-side-panel-count">{members.length}</span>
             </button>
             <button type="button" className="wb-side-panel-row-btn wb-folder-rename" title={t("wbFolderRename")} aria-label={t("wbFolderRename")}
@@ -516,7 +517,7 @@ export function WbSidePanel({
         {dialog && dialog.mode === "move" && item && (
           <div className="wb-folder-form">
             <button type="button" className="wb-folder-choice" aria-pressed={!item.folderId} onClick={() => move(null)}>{t("wbFolderNone")}</button>
-            {(data.wbFolders ?? []).filter((folder) => folder.category === item.wbType).map((folder) => (
+            {(data.wbFolders ?? []).map((folder) => (
               <button type="button" key={folder.id} className="wb-folder-choice" aria-pressed={item.folderId === folder.id} onClick={() => move(folder.id)}>
                 <Icon name="wbFolder" size={14} /> {folder.name}
               </button>

@@ -6,6 +6,7 @@
 // createWorldbuildingActions pour que le code reste identique.
 
 import { pushWbHistory } from "../../../lib/wb-history";
+import { wbFolderPath } from "../../../../shared/wb-folders";
 import type { WbItem, WbRelation } from '../../../../shared/types';
 import { getSceneDisplayTitle } from '../../../lib/screenplay';
 import { cloneWbData } from '../../../lib/wb-history';
@@ -55,6 +56,8 @@ export interface WorldbuildingActionsContext {
 export type WorldbuildingActions = Pick<
   EditorController,
   | 'updateWbField'
+  | "addWbFolder"
+  | "moveWbEntries"
   | "createWbFolder"
   | "renameWbFolder"
   | "deleteWbFolder"
@@ -109,29 +112,57 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
     bump();
   };
 
-  // Nom deja pris par un autre dossier du meme type (casse ignoree).
-  const folderNameTaken = (name: string, category: string, exceptId: string): boolean =>
+  // Nom deja pris par un autre dossier au meme endroit (casse ignoree).
+  const folderNameTaken = (name: string, parentId: string | null, exceptId: string): boolean =>
     (s.projectData.wbFolders ?? []).some(
-      (folder) => folder.id !== exceptId && folder.category === category &&
+      (folder) => folder.id !== exceptId && (folder.parentId ?? null) === parentId &&
         folder.name.toLocaleLowerCase() === name.toLocaleLowerCase()
     );
 
+  const insertFolder = (name: string, category: string, parentId: string | null): string | null => {
+    const trimmed = name.trim().slice(0, 80);
+    if (!trimmed || folderNameTaken(trimmed, parentId, "")) return null;
+    const wbBefore = takeWbSnapshot();
+    const id = createWbId("wbf");
+    s.projectData.wbFolders = (s.projectData.wbFolders ?? []).concat([{ id, name: trimmed, category, parentId }]);
+    recordWbChange("wbHistFolderCreate", wbBefore);
+    saveFolders();
+    return id;
+  };
+
   return {
     createWbFolder(name, category) {
-      const trimmed = name.trim().slice(0, 80);
-      if (!trimmed || folderNameTaken(trimmed, category, "")) return null;
+      return insertFolder(name, category, null);
+    },
+
+    addWbFolder(name, parentId) {
+      return insertFolder(name, "character", parentId);
+    },
+
+    // Deplace fiches et dossiers en une seule etape annulable.
+    moveWbEntries(itemIds, folderIds, target) {
+      const folders = s.projectData.wbFolders ?? [];
+      if (target !== null && !folders.some((folder) => folder.id === target)) return;
+      const items = itemIds.filter((id) => s.projectData.world[id] && (s.projectData.world[id]?.folderId ?? null) !== target);
+      const above = wbFolderPath(folders, target).map((folder) => folder.id);
+      const moved = folderIds.filter((id) => !above.includes(id) && folders.some((folder) => folder.id === id && (folder.parentId ?? null) !== target));
+      if (items.length === 0 && moved.length === 0) return;
       const wbBefore = takeWbSnapshot();
-      const id = createWbId("wbf");
-      s.projectData.wbFolders = (s.projectData.wbFolders ?? []).concat([{ id, name: trimmed, category, parentId: null }]);
-      recordWbChange("wbHistFolderCreate", wbBefore);
+      items.forEach((id) => {
+        const item = s.projectData.world[id];
+        if (!item) return;
+        item.folderId = target;
+        touchWbItem(item);
+      });
+      s.projectData.wbFolders = folders.map((folder) => (moved.includes(folder.id) ? { ...folder, parentId: target } : folder));
+      recordWbChange("wbHistFolderMove", wbBefore);
       saveFolders();
-      return id;
     },
 
     renameWbFolder(folderId, name) {
       const trimmed = name.trim().slice(0, 80);
       const current = (s.projectData.wbFolders ?? []).find((folder) => folder.id === folderId);
-      if (!current || !trimmed || folderNameTaken(trimmed, current.category, folderId)) return false;
+      if (!current || !trimmed || folderNameTaken(trimmed, current.parentId ?? null, folderId)) return false;
       const wbBefore = takeWbSnapshot();
       s.projectData.wbFolders = (s.projectData.wbFolders ?? []).map((folder) =>
         folder.id === folderId ? { ...folder, name: trimmed } : folder
@@ -141,12 +172,15 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
       return true;
     },
 
-    // Les fiches du dossier sont gardees : elles reviennent dans la liste.
+    // Le contenu du dossier est garde : il remonte d un niveau.
     deleteWbFolder(folderId) {
       const wbBefore = takeWbSnapshot();
-      s.projectData.wbFolders = (s.projectData.wbFolders ?? []).filter((folder) => folder.id !== folderId);
+      const parent = (s.projectData.wbFolders ?? []).find((folder) => folder.id === folderId)?.parentId ?? null;
+      s.projectData.wbFolders = (s.projectData.wbFolders ?? [])
+        .filter((folder) => folder.id !== folderId)
+        .map((folder) => (folder.parentId === folderId ? { ...folder, parentId: parent } : folder));
       Object.values(s.projectData.world).forEach((item) => {
-        if (item.folderId === folderId) item.folderId = null;
+        if (item.folderId === folderId) item.folderId = parent;
       });
       recordWbChange("wbHistFolderDelete", wbBefore);
       saveFolders();
@@ -163,7 +197,7 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
       const item = s.projectData.world[itemId];
       if (!item || item.folderId === folderId) return;
       const folder = (s.projectData.wbFolders ?? []).find((entry) => entry.id === folderId);
-      if (folderId !== null && (!folder || folder.category !== item.wbType)) return;
+      if (folderId !== null && !folder) return;
       const wbBefore = takeWbSnapshot();
       item.folderId = folderId;
       touchWbItem(item);

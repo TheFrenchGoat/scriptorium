@@ -228,6 +228,8 @@ export interface EditorController {
   renameItem(key: string, newName: string, type: ItemType): Promise<boolean>;
   reorderSidebar(type: ItemType, newOrder: string[]): void;
   /** Dossiers de fiches : un niveau, propre a un type de fiche. */
+  addWbFolder(name: string, parentId: string | null): string | null;
+  moveWbEntries(itemIds: string[], folderIds: string[], target: string | null): void;
   createWbFolder(name: string, category: WbType): string | null;
   renameWbFolder(folderId: string, name: string): boolean;
   deleteWbFolder(folderId: string): void;

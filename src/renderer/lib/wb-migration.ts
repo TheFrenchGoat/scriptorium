@@ -824,7 +824,7 @@ function normalizeFolders(
 
     const parent = byId.get(folder.parentId);
 
-    if (!parent || parent.id === folder.id || parent.category !== folder.category) {
+    if (!parent || parent.id === folder.id) {
       folder.parentId = null;
     }
   }
@@ -863,7 +863,7 @@ function fixItemFolders(world: Record<string, WbItem>, folders: WbFolder[]): voi
 
     const folder = byId.get(item.folderId);
 
-    if (!folder || folder.category !== item.wbType) {
+    if (!folder) {
       item.folderId = null;
     }
   });

@@ -1,4 +1,4 @@
-// Atelier, onglet Fiches: dossiers et copier-coller.
+// Atelier, onglet Fiches : explorateur de dossiers.
 import { expect, test } from "@playwright/test";
 import { launchApp } from "./app";
 import { novelConfig, openProject } from "./projet";
@@ -10,7 +10,7 @@ function sheet(id: string, name: string) {
   return { id, name, wbType: "character", content: {}, folderId: null, tags: [], aliases: [], createdAt: STAMP, updatedAt: STAMP };
 }
 
-test("dossiers et copier-coller dans les fiches de l atelier", async () => {
+test("explorateur des fiches : dossiers, glisser, copier, couper, supprimer", async () => {
   const config = novelConfig(NAME, "Chapitre 1", ["Il etait une fois."]);
   const project = (config.projects as Record<string, Record<string, unknown>>)[NAME];
   if (!project) throw new Error("projet absent");
@@ -27,34 +27,43 @@ test("dossiers et copier-coller dans les fiches de l atelier", async () => {
     }).toPass();
     const cards = view.locator(".wb-card");
     const tiles = view.locator(".wb-cards-tile");
+    const rename = view.locator(".wb-explorer-rename");
     await view.locator(".wb-cards-folder-new").click();
-    await view.locator("#wbCardsFolderName").fill("Famille");
-    await view.locator("#wbCardsFolderCreate").click();
-    await view.locator("[data-pick=item_e2e_a]").check();
-    await view.locator("#wbCardsAddConfirm").click();
-    await expect(cards).toHaveCount(1);
-    await view.locator("[data-card=item_e2e_a] .wb-card").click();
-    await page.keyboard.press("Control+c");
-    await page.keyboard.press("Control+v");
-    await expect(cards).toHaveCount(2);
-    await view.locator(".wb-cards-back").click();
-    await expect(cards).toHaveCount(1);
-    await expect(tiles).toHaveCount(1);
-    await view.locator("[data-card=item_e2e_b] .wb-cards-duplicate").click();
-    await expect(cards).toHaveCount(2);
+    await rename.fill("Famille");
+    await rename.press("Enter");
+    await expect(tiles).toContainText("Famille");
     const transfer = await page.evaluateHandle(() => new DataTransfer());
-    await view.locator("[data-card=item_e2e_b]").dispatchEvent("dragstart", { dataTransfer: transfer });
+    await view.locator("[data-card=item_e2e_a]").dispatchEvent("dragstart", { dataTransfer: transfer });
     await tiles.dispatchEvent("dragover", { dataTransfer: transfer });
     await tiles.dispatchEvent("drop", { dataTransfer: transfer });
     await expect(cards).toHaveCount(1);
-    await tiles.click();
-    await expect(cards).toHaveCount(3);
-    await view.locator(".wb-cards-remove").first().click();
+    await view.locator("[data-card=item_e2e_b] .wb-card").click();
+    await page.keyboard.press("Control+c");
+    await page.keyboard.press("Control+v");
     await expect(cards).toHaveCount(2);
-    await view.locator(".wb-cards-folder-delete").click();
-    await view.locator(".wb-cards-folder-delete").click();
-    await expect(tiles).toHaveCount(0);
-    await expect(cards).toHaveCount(4);
+    await tiles.dblclick();
+    await expect(cards).toHaveCount(1);
+    await view.locator("[data-card=item_e2e_a] .wb-card").click();
+    await page.keyboard.press("Control+x");
+    await view.locator(".wb-cards-back").click();
+    await page.keyboard.press("Control+v");
+    await expect(cards).toHaveCount(3);
+    await tiles.dblclick();
+    await expect(cards).toHaveCount(0);
+    await view.locator(".wb-cards-folder-new").click();
+    await rename.press("Enter");
+    await expect(tiles).toHaveCount(1);
+    await view.locator(".wb-cards-back").click();
+    await tiles.click();
+    await page.keyboard.press("Control+c");
+    await page.keyboard.press("Control+v");
+    await expect(tiles).toHaveCount(2);
+    await tiles.first().click();
+    await page.keyboard.press("Delete");
+    await view.locator(".wb-explorer-yes").click();
+    await expect(tiles).toHaveCount(2);
+    await tiles.first().click({ button: "right" });
+    await expect(view.locator(".wb-explorer-menu")).toBeVisible();
   } finally {
     await app.close();
   }
