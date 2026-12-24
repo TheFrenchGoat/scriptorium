@@ -38,6 +38,7 @@ test("fiche : etat au chapitre ouvert, sans la suite, ajout enregistre", async (
     await expect(box).not.toContainText("chute");
     await box.locator(".wb-state-all input").check();
     await expect(box.locator(".wb-state-list")).toContainText("chute");
+    await box.locator(".wb-state-open").click();
     await box.locator(".wb-state-value").fill("fatiguee");
     await box.locator(".wb-state-add").click();
     await expect(box.locator(".wb-state-now")).toContainText("fatiguee");
