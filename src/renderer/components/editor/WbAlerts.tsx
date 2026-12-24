@@ -20,7 +20,7 @@ export function WbAlerts({ controller }: { controller: EditorController }): Reac
   const mentions = (itemId: string): string[] => controller.isScreenplayProject()
     ? controller.scenesContaining(itemId).map((scene) => scene.id)
     : controller.chaptersContaining(itemId);
-  const all = wbAlerts(world, points.map((point) => point.id), mentions);
+  const all = wbAlerts(world, points.map((point) => point.id), mentions, data.wbTimeline ?? []);
   if (all.length === 0) return null;
   const ignored = store.wbIgnoredAlerts ?? [];
   const active = all.filter((alert) => !ignored.includes(wbAlertKey(alert)));
@@ -44,6 +44,32 @@ export function WbAlerts({ controller }: { controller: EditorController }): Reac
       return say(
         name + " : mort ou d\u00e9truit (" + label(alert.since) + "), mais cit\u00e9 \u00e0 " + label(alert.at) + ". \u00c0 v\u00e9rifier (un souvenir ?).",
         name + ": dead or destroyed (" + label(alert.since) + "), but mentioned in " + label(alert.at) + ". To check (a memory?)."
+      );
+    }
+    const value = String(alert.value);
+    const ref = String(alert.ref);
+    if (alert.kind === "death-before-birth") {
+      return say(
+        name + " : d\u00e9c\u00e8s (" + value + ") dat\u00e9 avant la naissance (" + ref + ").",
+        name + ": death (" + value + ") dated before birth (" + ref + ")."
+      );
+    }
+    if (alert.kind === "age-too-high") {
+      return say(
+        name + " : \u00e2ge indiqu\u00e9 " + value + " ans, mais " + ref + " ans au plus entre la naissance et le d\u00e9c\u00e8s.",
+        name + ": age " + value + ", but at most " + ref + " years between birth and death."
+      );
+    }
+    if (alert.kind === "event-before-birth") {
+      return say(
+        name + " : li\u00e9 \u00e0 \u00ab " + alert.title + " \u00bb (" + value + "), avant sa naissance (" + ref + "). \u00c0 v\u00e9rifier.",
+        name + ": linked to \"" + alert.title + "\" (" + value + "), before birth (" + ref + "). To check."
+      );
+    }
+    if (alert.kind === "event-after-death") {
+      return say(
+        name + " : li\u00e9 \u00e0 \u00ab " + alert.title + " \u00bb (" + value + "), apr\u00e8s son d\u00e9c\u00e8s (" + ref + "). \u00c0 v\u00e9rifier.",
+        name + ": linked to \"" + alert.title + "\" (" + value + "), after death (" + ref + "). To check."
       );
     }
     const places = (alert.places || []).map((id) => world[id]?.name ?? "?").join(", ");

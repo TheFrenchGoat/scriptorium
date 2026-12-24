@@ -2,7 +2,12 @@
 import type { WbState } from "./wb-states";
 
 export interface WbAlert {
-  kind: "after-death" | "two-places" | "mentioned-after-death";
+  kind: "after-death" | "two-places" | "mentioned-after-death"
+    | "death-before-birth" | "age-too-high" | "event-before-birth" | "event-after-death";
+  // Pour les alertes de dates : valeur fautive, limite et nom de l evenement.
+  value?: number;
+  ref?: number;
+  title?: string;
   itemId: string;
   // Chapitre ou scene ou se trouve le probleme.
   at: string;
@@ -23,11 +28,22 @@ export function cleanIgnoredAlerts(value: unknown): string[] | undefined {
   return unique.length > 0 ? unique : undefined;
 }
 
+// Annee d une date libre. Au moindre doute : null, donc aucune alerte.
+export function yearOf(text: unknown): number | null {
+  if (typeof text !== "string" || /\bav\.|\bavant\b|\bB\.?C\b/i.test(text)) return null;
+  const long = text.match(/\b\d{3,4}\b/g);
+  if (long) return long.length === 1 ? Number(long[0]) : null;
+  const short = text.match(/\b(?:an|year)\s+(\d{1,2})\b/i);
+  return short ? Number(short[1]) : null;
+}
+
 export function wbAlerts(
-  world: Readonly<Record<string, { states?: WbState[] }>>,
+  world: Readonly<Record<string, { states?: WbState[]; content?: Record<string, string> }>>,
   order: readonly string[],
   // Chapitres ou scenes dont le texte cite la fiche.
-  mentions?: (itemId: string) => readonly string[]
+  mentions?: (itemId: string) => readonly string[],
+  // Evenements de la frise.
+  events: readonly { id: string; title: string; dateLabel: string; itemIds: readonly string[] }[] = []
 ): WbAlert[] {
   const alerts: WbAlert[] = [];
   for (const [itemId, item] of Object.entries(world)) {
@@ -50,6 +66,29 @@ export function wbAlerts(
         if (order.indexOf(at) > order.indexOf(death) && cited.includes(at)) {
           alerts.push({ kind: "mentioned-after-death", itemId, at, since: death });
         }
+      }
+    }
+    const birth = yearOf(item.content?.["birthdate"]);
+    const end = yearOf(item.content?.["deathdate"]);
+    if (birth !== null && end !== null) {
+      if (end < birth) {
+        alerts.push({ kind: "death-before-birth", itemId, at: "", since: birth + "/" + end, value: end, ref: birth });
+      } else {
+        // Un age plus petit reste possible : c est l age au moment du recit.
+        const age = /^\s*(\d{1,4})\s*(?:ans?|years?(?: old)?)?\s*$/i.exec(item.content?.["age"] ?? "");
+        if (age && Number(age[1]) > end - birth) {
+          alerts.push({ kind: "age-too-high", itemId, at: "", since: age[1] + "/" + birth + "/" + end, value: Number(age[1]), ref: end - birth });
+        }
+      }
+    }
+    for (const event of events) {
+      const year = yearOf(event.dateLabel);
+      if (year === null || !event.itemIds.includes(itemId)) continue;
+      const title = event.title || event.dateLabel;
+      if (birth !== null && year < birth) {
+        alerts.push({ kind: "event-before-birth", itemId, at: event.id, since: year + "/" + birth, value: year, ref: birth, title });
+      } else if (end !== null && year > end && (birth === null || end >= birth)) {
+        alerts.push({ kind: "event-after-death", itemId, at: event.id, since: year + "/" + end, value: year, ref: end, title });
       }
     }
   }
