@@ -7,6 +7,7 @@ import { pushWbHistory, useWbHistoryVersion } from "../../lib/wb-history";
 import { openWbPanel } from "./WbSidePanel";
 import type { EditorController } from "./useEditorController";
 import "./wb-map.css";
+import { WbMapScalePanel } from "./WbMapScale";
 import { useWbDrawing } from "./WbMapDrawing";
 import { writeWbDrawing } from "../../../shared/wb-draw";
 import { exportWbMap } from "../../lib/wb-map-export";
@@ -268,6 +269,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
         <div className="wb-map-body">
           <aside className="wb-map-side">
             {draw.tools}
+            <WbMapScalePanel controller={controller} mapId={mapId} ratio={ratio} pins={pins} stops={route.map((step) => pins[step.place])} />
             <div className="wb-map-section">
               <span className="wb-map-label">{say("Lieux \u00e0 placer", "Places to put")}</span>
               {places.length === 0 && <span>{say("Cr\u00e9ez d\u2019abord une fiche de lieu.", "Create a place sheet first.")}</span>}

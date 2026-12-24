@@ -799,6 +799,7 @@ export interface ProjectData {
   /** Carte (1.8) : image importee, et positions des lieux en proportion de l image. */
   wbMapImage?: string;
   wbMapName?: string;
+  wbMapScales?: Record<string, import("./wb-travel").WbMapScale>;
   wbMaps?: import("./wb-map").WbExtraMap[];
   wbMapDrawings?: Record<string, import("./wb-draw").WbDrawing>;
   wbMapPins?: Record<string, { x: number; y: number }>;

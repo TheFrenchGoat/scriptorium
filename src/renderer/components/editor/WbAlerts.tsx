@@ -2,6 +2,7 @@
 import React from "react";
 import { useI18n } from "../../i18n";
 import { wbAlerts, wbAlertKey, type WbAlert } from "../../../shared/wb-alerts";
+import { WB_TRANSPORTS, wbPlacesDistance, wbFormatKm, wbFormatTime } from "../../../shared/wb-travel";
 import { getSceneDisplayTitle } from "../../lib/screenplay";
 import { openWbPanel } from "./WbSidePanel";
 import type { EditorController } from "./useEditorController";
@@ -73,9 +74,11 @@ export function WbAlerts({ controller }: { controller: EditorController }): Reac
       );
     }
     const places = (alert.places || []).map((id) => world[id]?.name ?? "?").join(", ");
+    const km = wbPlacesDistance(alert.places || [], [{ pins: data.wbMapPins, scale: data.wbMapScales?.["main"] }, ...(data.wbMaps ?? []).map((map) => ({ pins: map.pins, scale: data.wbMapScales?.[map.id] }))]);
+    const far = km === null ? "" : " Distance : " + wbFormatKm(km, lang) + " (" + [0, 1, 2].map((index) => say(WB_TRANSPORTS[index].fr.toLowerCase(), WB_TRANSPORTS[index].en.toLowerCase()) + " " + wbFormatTime(km, WB_TRANSPORTS[index], lang)).join(", ") + ").";
     return say(
-      name + " : plusieurs lieux \u00e0 " + label(alert.at) + " (" + places + "). Un voyage ?",
-      name + ": several places in " + label(alert.at) + " (" + places + "). A journey?"
+      name + " : plusieurs lieux \u00e0 " + label(alert.at) + " (" + places + "). Un voyage ?" + far,
+      name + ": several places in " + label(alert.at) + " (" + places + "). A journey?" + far
     );
   };
   const row = (alert: WbAlert, isHidden: boolean): React.ReactElement => {

@@ -1,3 +1,4 @@
+import { cleanWbMapScales } from './wb-travel';
 import { cleanWbMapImage, cleanWbMapName, cleanWbMapPins, cleanWbMaps } from "./wb-map";
 import { cleanWbDrawings } from "./wb-draw";
 import { cleanWbStates } from "./wb-states";
@@ -1370,6 +1371,7 @@ type WorldBuildingData = Pick<
   | 'wbGraphPositions'
   | 'wbMapImage'
   | 'wbMapName'
+  | 'wbMapScales'
   | 'wbMaps'
   | 'wbMapDrawings'
   | 'wbMapPins'
@@ -1436,6 +1438,7 @@ function sanitizeWorldBuilding(projectData: Record<string, unknown>): WorldBuild
     wbGraphPositions: sanitizeWbGraphPositions(projectData.wbGraphPositions, itemIds),
     wbMapImage: cleanWbMapImage(projectData.wbMapImage),
     wbMapName: cleanWbMapName(projectData.wbMapName),
+    wbMapScales: cleanWbMapScales(projectData.wbMapScales),
     wbMaps: cleanWbMaps(projectData.wbMaps, itemIds),
     wbMapDrawings: cleanWbDrawings(projectData.wbMapDrawings, (cleanWbMaps(projectData.wbMaps, itemIds) ?? []).map((map) => map.id)),
     wbMapPins: cleanWbMapPins(projectData.wbMapPins, itemIds)
