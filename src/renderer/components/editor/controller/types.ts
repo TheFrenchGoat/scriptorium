@@ -204,6 +204,12 @@ export interface EditorController {
   /** Remplace les colonnes de la grille d'intrigue. */
   setPlotColumns(columns: import('../../../../shared/types').PlotColumn[]): void;
   setPlannedChapters(planned: import('../../../../shared/types').PlannedChapter[]): void;
+  commitTyping(): void;
+  getVersions(key: string): import('../../../../shared/types').ChapterVersion[];
+  saveVersion(key: string, name: string): boolean;
+  deleteVersion(key: string, id: string): void;
+  restoreVersion(key: string, id: string, autoName: string): boolean;
+  setFragments(fragments: import('../../../../shared/types').Fragment[]): void;
   /** Note libre du chapitre (texte simple) ; vide si aucune. */
   getChapterNote(name: string): string;
   /** Modifie la note du chapitre puis sauvegarde ; un texte vide supprime la note. */

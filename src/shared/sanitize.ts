@@ -1536,6 +1536,54 @@ function sanitizeChapterMeta(value: unknown, chapters: Record<string, string>): 
   return Object.keys(result).length > 0 ? result : undefined;
 }
 
+/** Versions gardées : uniquement pour des chapitres ou scènes existants. */
+function sanitizeChapterVersions(value: unknown, chapters: Record<string, string>): ProjectData['chapterVersions'] {
+  if (!isRecord(value)) return undefined;
+  const result: NonNullable<ProjectData['chapterVersions']> = {};
+  for (const [name, raw] of Object.entries(value)) {
+    if (name === '__proto__' || name === 'constructor' || name === 'prototype') continue;
+    if (!Object.prototype.hasOwnProperty.call(chapters, name) || !Array.isArray(raw)) continue;
+    const list: NonNullable<ProjectData['chapterVersions']>[string] = [];
+    for (const item of raw.slice(0, 60)) {
+      if (!isRecord(item)) continue;
+      const id = item['id'];
+      const created = item['created'];
+      if (typeof id !== 'string' || !/^v[a-z0-9]{4,40}$/.test(id)) continue;
+      const version: (typeof list)[number] = {
+ id,
+ name: typeof item['name'] === 'string' ? item['name'].slice(0, 100) : '',
+        created: typeof created === 'number' && Number.isFinite(created) && created > 0 ? created : 0
+      };
+      const html = item['html'];
+      const elements = item['elements'];
+      if (typeof html === 'string') version.html = sanitizeChapterHtml(html);
+      else if (Array.isArray(elements)) {
+ const used = new Set<string>();
+        version.elements = elements.map((element) => sanitizeScreenplayElement(element, used)).filter((element): element is ScreenplayElement => element !== null);
+      } else continue;
+      if (item['auto'] === true) version.auto = true;
+      list.push(version);
+    }
+    if (list.length > 0) result[name] = list;
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
+/** Réserve de fragments : texte simple. */
+function sanitizeFragments(value: unknown[]): NonNullable<ProjectData['fragments']> {
+  const result: NonNullable<ProjectData['fragments']> = [];
+  for (const raw of value) {
+    if (!isRecord(raw)) continue;
+    const id = raw['id'];
+    const title = raw['title'];
+    const text = raw['text'];
+    if (typeof id !== 'string' || !/^g[a-z0-9]{4,40}$/.test(id) || typeof text !== 'string') continue;
+    result.push({ id, title: typeof title === 'string' ? title.slice(0, 200) : '', text: text.slice(0, 200000) });
+    if (result.length >= 500) break;
+  }
+  return result;
+}
+
 /** Colonnes de la grille d'intrigue. */
 function sanitizePlotColumns(value: unknown[]): NonNullable<ProjectData['plotColumns']> {
   const result: NonNullable<ProjectData['plotColumns']> = [];
@@ -1681,6 +1729,14 @@ export function sanitizeProjectData(projectData: unknown): ProjectData {
   if (projectData.chapterMeta !== undefined) {
     const chapterMeta = sanitizeChapterMeta(projectData.chapterMeta, withSceneKeys(projectData, result.chapters));
     if (chapterMeta) result.chapterMeta = chapterMeta;
+  }
+  if (projectData.chapterVersions !== undefined) {
+    const versions = sanitizeChapterVersions(projectData.chapterVersions, withSceneKeys(projectData, result.chapters));
+    if (versions) result.chapterVersions = versions;
+  }
+  if (Array.isArray(projectData.fragments)) {
+    const fragments = sanitizeFragments(projectData.fragments);
+    if (fragments.length > 0) result.fragments = fragments;
   }
   if (Array.isArray(projectData.plotColumns)) {
     const columns = sanitizePlotColumns(projectData.plotColumns);

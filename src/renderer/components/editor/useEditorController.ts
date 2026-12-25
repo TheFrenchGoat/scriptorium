@@ -1797,7 +1797,7 @@ export function useEditorController({
         setSaveStatus,
         saveAll,
         flushPendingHistoryCommit,
-        ctrl: { handleInput: (options) => ctrl.handleInput(options) },
+        ctrl: { handleInput: (options) => ctrl.handleInput(options), updateScreenplay: (screenplay) => ctrl.updateScreenplay(screenplay) },
         history: historyRef.current,
         projectHistory: projectHistoryRef.current,
         scheduleChapterSave,

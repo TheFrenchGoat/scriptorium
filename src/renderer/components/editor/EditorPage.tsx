@@ -75,6 +75,7 @@ import { ProjectHistoryToast } from './ProjectHistoryToast';
 
 import { GrammarPopup } from './GrammarPopup';
 import { DicoPanel } from './DicoPanel';
+import { DraftsPanel } from './DraftsPanel';
 import { closeDico, useDico } from '../../lib/dico-store';
 
 import {
@@ -723,6 +724,12 @@ export function EditorPage({
     if (notesOpen && !notesWereOpen.current) closeDico();
     notesWereOpen.current = notesOpen;
   }, [notesOpen]);
+
+  // Volet Brouillons : lui aussi exclusif avec les notes et le dictionnaire.
+  const [draftsOpen, setDraftsOpen] = useState(false);
+  useLayoutEffect(() => {
+    if (dico.open || notesOpen) setDraftsOpen(false);
+  }, [dico.open, dico.n, notesOpen]);
 
   // Commentaires : Ctrl+Alt+M commente la selection du chapitre (le panneau s'ouvre).
   const [commentRequest, setCommentRequest] = useState<CommentCapture | null>(null);
@@ -1519,6 +1526,14 @@ export function EditorPage({
         notesOpen={notesOpen}
         notesHasContent={Boolean(activeTab && (activeType === 'chapter' || activeType === 'scene') && (controller.getChapterNote(activeTab).trim() || controller.getChapterComments(activeTab).some((comment) => !comment.resolved)))}
         onToggleNotes={() => { setNotesOpen((value) => !value); }}
+        draftsOpen={draftsOpen}
+        onToggleDrafts={() => {
+   if (!draftsOpen) {
+     setNotesOpen(false);
+     closeDico();
+   }
+   setDraftsOpen(!draftsOpen);
+        }}
         onOpenGlobalSearch={() => {
           setOpenModal(
             'globalSearch'
@@ -1756,6 +1771,14 @@ export function EditorPage({
           list={controller.isScreenplayProject() ? (controller.data().screenplay?.scenes ?? []).flatMap((scene) => controller.getChapterComments(scene.id).filter((comment) => !comment.resolved).map((comment) => ({ scene: scene.id, excerpt: comment.excerpt }))) : []}
         />
         <DicoPanel />
+        {draftsOpen && (
+          <DraftsPanel
+     controller={controller}
+     chapterKey={activeTab && (activeType === 'chapter' || activeType === 'scene') ? activeTab : null}
+     label={sceneLabel(controller.data(), activeTab)}
+     onClose={() => { setDraftsOpen(false); }}
+          />
+        )}
 {notesOpen && (
           <NotesPanel
             controller={controller}

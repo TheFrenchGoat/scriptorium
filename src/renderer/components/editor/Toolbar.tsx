@@ -71,6 +71,8 @@ export interface ToolbarProps {
   notesOpen?: boolean;
   notesHasContent?: boolean;
   onToggleNotes?: () => void;
+  draftsOpen?: boolean;
+  onToggleDrafts?: () => void;
 }
 
 interface FontChoice {
@@ -647,6 +649,8 @@ export function Toolbar({
   notesOpen = false,
   notesHasContent = false,
   onToggleNotes,
+  draftsOpen,
+  onToggleDrafts,
   onToggleFocusMode
 }: ToolbarProps): React.ReactElement {
   const { t, lang } = useI18n();
@@ -1669,6 +1673,19 @@ export function Toolbar({
 
       {/* Les outils d'aide sont colles au bord droit (voir .toolbar-dico-btn). */}
       <DicoButton />
+        {onToggleDrafts && (
+          <button
+            type="button"
+   id="btnDrafts"
+   className={draftsOpen ? 'active' : ''}
+   aria-pressed={draftsOpen}
+   title={lang === 'en' ? 'Chapter versions and reserve' : 'Versions du chapitre et réserve'}
+   onMouseDown={(event) => { event.preventDefault(); }}
+   onClick={onToggleDrafts}
+   >
+   {lang === 'en' ? 'Drafts' : 'Brouillons'}
+   </button>
+ )}
 
 {onToggleNotes && (
         <button

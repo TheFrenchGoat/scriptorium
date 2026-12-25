@@ -710,6 +710,25 @@ export interface ChapterMeta {
   plot?: Record<string, string>;
 }
 
+/** Ancienne version d'un chapitre (html) ou d'une scène (éléments). */
+export interface ChapterVersion {
+  id: string;
+  /** Nom donné par l'auteur ; vide si aucun. */
+  name: string;
+  created: number;
+  html?: string;
+  elements?: ScreenplayElement[];
+  /** Gardée automatiquement avant une restauration. */
+  auto?: boolean;
+}
+
+/** Passage mis en réserve (texte simple, jamais exporté). */
+export interface Fragment {
+  id: string;
+  title: string;
+  text: string;
+}
+
 /** Colonne d'intrigue de la grille. */
 export interface PlotColumn {
   id: string;
@@ -854,6 +873,8 @@ export interface ProjectData {
   chapterMeta?: Record<string, ChapterMeta>;
   /** Colonnes de la grille d'intrigue. */
   plotColumns?: PlotColumn[];
+  chapterVersions?: Record<string, ChapterVersion[]>;
+  fragments?: Fragment[];
   plannedChapters?: PlannedChapter[];
   /** Remplacements automatiques pendant la frappe (propres à ce livre). */
   autoReplace?: AutoReplaceSettings;

@@ -833,6 +833,7 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
         if (s.projectData.chapterMeta) delete s.projectData.chapterMeta[key];
         if (s.projectData.chapterNotes) delete s.projectData.chapterNotes[key];
         if (s.projectData.chapterComments) delete s.projectData.chapterComments[key];
+ if (s.projectData.chapterVersions) delete s.projectData.chapterVersions[key];
         mentionIndex.removeChapter(key);
 
         if (snap) {
@@ -967,7 +968,11 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
           s.projectData.chapterNotes[trimmed] = s.projectData.chapterNotes[key];
           delete s.projectData.chapterNotes[key];
         }
-        if (s.projectData.chapterComments && key !== trimmed && Object.prototype.hasOwnProperty.call(s.projectData.chapterComments, key)) {
+        if (s.projectData.chapterVersions && key !== trimmed && Object.prototype.hasOwnProperty.call(s.projectData.chapterVersions, key)) {
+   s.projectData.chapterVersions[trimmed] = s.projectData.chapterVersions[key]!;
+   delete s.projectData.chapterVersions[key];
+        }
+ if (s.projectData.chapterComments && key !== trimmed && Object.prototype.hasOwnProperty.call(s.projectData.chapterComments, key)) {
           s.projectData.chapterComments[trimmed] = s.projectData.chapterComments[key];
           delete s.projectData.chapterComments[key];
         }

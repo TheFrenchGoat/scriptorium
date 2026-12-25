@@ -29,6 +29,7 @@ export interface ChapterStore {
   chapterMeta?: Record<string, unknown>;
   chapterNotes?: Record<string, unknown>;
   chapterComments?: Record<string, unknown>;
+  chapterVersions?: Record<string, unknown>;
 }
 
 /** Valeur d'une table associee (fiche, notes, commentaires) pour un chapitre. */
@@ -41,6 +42,7 @@ export interface ChapterSides {
   chapterMeta: SideValue;
   chapterNotes: SideValue;
   chapterComments: SideValue;
+  chapterVersions: SideValue;
 }
 
 /** Tout ce qu'il faut pour remettre un chapitre a sa place. */
@@ -225,6 +227,7 @@ interface ChapterMaps {
   chapterMeta: SideMap;
   chapterNotes: SideMap;
   chapterComments: SideMap;
+  chapterVersions: SideMap;
 }
 
 interface Applied {
@@ -279,6 +282,7 @@ function readSides(store: ChapterStore, name: string): ChapterSides {
     chapterMeta: readSide(store.chapterMeta, name),
     chapterNotes: readSide(store.chapterNotes, name),
     chapterComments: readSide(store.chapterComments, name),
+    chapterVersions: readSide(store.chapterVersions, name),
   };
 }
 
@@ -330,7 +334,8 @@ function commitMaps(store: ChapterStore, maps: ChapterMaps): void {
   if (maps.chapterComments && maps.chapterComments !== store.chapterComments) {
     store.chapterComments = maps.chapterComments;
   }
-  store.chapters = maps.chapters;
+if (maps.chapterVersions && maps.chapterVersions !== store.chapterVersions) store.chapterVersions = maps.chapterVersions;
+    store.chapters = maps.chapters;
 }
 
 // ----- Contenu vide -----
@@ -371,7 +376,7 @@ export function isChapterBlank(store: ChapterStore, name: string): boolean {
   if (!hasOwn(store.chapters, name)) return true;
   if (!isHtmlBlank(store.chapters[name] ?? '')) return false;
   const sides = readSides(store, name);
-  return isSideBlank(sides.chapterMeta) && isSideBlank(sides.chapterNotes) && isSideBlank(sides.chapterComments);
+  return isSideBlank(sides.chapterMeta) && isSideBlank(sides.chapterNotes) && isSideBlank(sides.chapterComments) && isSideBlank(sides.chapterVersions);
 }
 
 // ----- Chapitres -----
@@ -405,6 +410,7 @@ export function removeChapterData(store: ChapterStore, name: string): ChapterSna
     chapterMeta: sideWithout(store.chapterMeta, name),
     chapterNotes: sideWithout(store.chapterNotes, name),
     chapterComments: sideWithout(store.chapterComments, name),
+    chapterVersions: sideWithout(store.chapterVersions, name),
   });
   return snap;
 }
@@ -419,6 +425,7 @@ export function insertChapterData(store: ChapterStore, snap: ChapterSnapshot): b
     chapterMeta: sideWith(store.chapterMeta, snap.name, snap.sides.chapterMeta),
     chapterNotes: sideWith(store.chapterNotes, snap.name, snap.sides.chapterNotes),
     chapterComments: sideWith(store.chapterComments, snap.name, snap.sides.chapterComments),
+    chapterVersions: sideWith(store.chapterVersions, snap.name, snap.sides.chapterVersions),
   });
   return true;
 }
@@ -438,6 +445,7 @@ export function renameChapterData(store: ChapterStore, from: string, to: string)
     chapterMeta: sideRenamed(store.chapterMeta, from, to),
     chapterNotes: sideRenamed(store.chapterNotes, from, to),
     chapterComments: sideRenamed(store.chapterComments, from, to),
+    chapterVersions: sideRenamed(store.chapterVersions, from, to),
   });
   return true;
 }

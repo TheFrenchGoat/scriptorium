@@ -2,7 +2,7 @@ import { hasEntry } from '../../../../shared/scene-keys';
 // src/renderer/components/editor/controller/chapter-meta-actions.ts
 // Notes, métadonnées et commentaires de chapitre (sortis de useEditorController, étape 4c-4).
 
-import type { ChapterComment, ChapterMeta, ChapterMetaPatch } from '../../../../shared/types';
+import type { ChapterComment, ChapterMeta, ChapterMetaPatch, ChapterVersion } from '../../../../shared/types';
 import { applyChapterMetaPatch } from '../../../lib/chapter-status';
 import {
   isCommentId,
@@ -23,7 +23,7 @@ export interface ChapterMetaActionsContext {
   saveAll: () => Promise<void>;
   flushPendingHistoryCommit: () => void;
   /** Relais vers ctrl, qui n’existe pas encore quand ces actions sont créées. */
-  ctrl: Pick<EditorController, 'handleInput'>;
+  ctrl: Pick<EditorController, 'handleInput' | 'updateScreenplay'>;
   /** Historique du texte : resynchronise sans creer d'etape quand un marquage est retire. */
   history: EditHistory;
   /** Historique des actions de projet : la suppression d'un commentaire peut etre annulee. */
@@ -37,6 +37,12 @@ export type ChapterMetaActions = Pick<
   | 'setChapterMeta'
   | 'setPlotColumns'
   | 'setPlannedChapters'
+  | 'commitTyping'
+  | 'getVersions'
+  | 'saveVersion'
+  | 'deleteVersion'
+  | 'restoreVersion'
+  | 'setFragments'
   | 'getChapterNote'
   | 'setChapterNote'
   | 'getChapterComments'
@@ -45,9 +51,98 @@ export type ChapterMetaActions = Pick<
   | 'deleteChapterComment'
 >;
 
+/** Versions gardées à la main, au maximum, par chapitre. */
+export const MAX_VERSIONS = 30;
+
 export function createChapterMetaActions(ctx: ChapterMetaActionsContext): ChapterMetaActions {
   const { s, bump, setSaveStatus, saveAll, flushPendingHistoryCommit, ctrl, history, projectHistory, scheduleChapterSave } = ctx;
+  /** Texte actuel d'un chapitre ou d'une scène, sous forme de version. */
+  const snapshot = (key: string, name: string): ChapterVersion | null => {
+    const data = s.projectData;
+    if (!data) return null;
+    const version: ChapterVersion = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name.trim().slice(0, 100), created: Date.now() };
+    const scene = data.screenplay?.scenes.find((item) => item.id === key);
+    if (scene) version.elements = scene.elements.map((element) => ({ ...element }));
+    else {
+      const open = s.activeType === 'chapter' && s.activeTab === key ? s.editorEl : null;
+      const html = open ? open.innerHTML : data.chapters[key];
+      if (typeof html !== 'string') return null;
+      version.html = html;
+    }
+    return version;
+  };
+  const storeVersions = (key: string, list: ChapterVersion[]): void => {
+    const data = s.projectData;
+    if (!data) return;
+    const map = { ...(data.chapterVersions ?? {}) };
+    if (list.length > 0) map[key] = list;
+    else delete map[key];
+    if (Object.keys(map).length > 0) data.chapterVersions = map;
+    else delete data.chapterVersions;
+    setSaveStatus('pending');
+    bump();
+    void saveAll();
+  };
   return {
+    commitTyping(): void {
+      flushPendingHistoryCommit();
+    },
+
+    getVersions(key) {
+      return s.projectData?.chapterVersions?.[key] ?? [];
+    },
+
+    saveVersion(key, name) {
+      const list = s.projectData?.chapterVersions?.[key] ?? [];
+      if (list.filter((item) => !item.auto).length >= MAX_VERSIONS) return false;
+      const version = snapshot(key, name);
+      if (!version) return false;
+      storeVersions(key, [version, ...list]);
+      return true;
+    },
+
+    deleteVersion(key, id) {
+      storeVersions(key, (s.projectData?.chapterVersions?.[key] ?? []).filter((item) => item.id !== id));
+    },
+
+    /** Remet une version ; le texte actuel est d'abord gardé (3 gardes automatiques au plus). */
+    restoreVersion(key, id, autoName) {
+      const data = s.projectData;
+      const list = data?.chapterVersions?.[key] ?? [];
+      const wanted = list.find((item) => item.id === id);
+      if (!data || !wanted) return false;
+      flushPendingHistoryCommit();
+      const current = snapshot(key, autoName);
+      if (!current) return false;
+      const screenplay = data.screenplay;
+      if (wanted.elements && screenplay) {
+ const elements = wanted.elements.map((element) => ({ ...element }));
+        ctrl.updateScreenplay({ ...screenplay, scenes: screenplay.scenes.map((scene) => (scene.id === key ? { ...scene, elements } : scene)) });
+      } else if (typeof wanted.html === 'string') {
+ const open = s.activeType === 'chapter' && s.activeTab === key ? s.editorEl : null;
+        data.chapters[key] = wanted.html;
+        if (open) {
+   open.innerHTML = wanted.html;
+   ctrl.handleInput();
+   flushPendingHistoryCommit();
+        }
+      } else return false;
+      current.auto = true;
+      let autos = 0;
+      storeVersions(key, [current, ...list].filter((item) => !item.auto || (autos += 1) <= 3));
+      return true;
+    },
+
+    setFragments(fragments) {
+      const data = s.projectData;
+      if (!data) return;
+      if (fragments.length > 0) data.fragments = fragments;
+      else delete data.fragments;
+      setSaveStatus('pending');
+      bump();
+      void saveAll();
+    },
+
     /** Réglages du chapitre (copie) ; objet vide si rien n’est défini. */
     getChapterMeta(name: string): ChapterMeta {
       const meta = s.projectData?.chapterMeta?.[name];
