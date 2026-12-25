@@ -1644,7 +1644,7 @@ export function sanitizeProjectData(projectData: unknown): ProjectData {
     if (chapterNotes) result.chapterNotes = chapterNotes;
   }
   if (projectData.chapterComments !== undefined) {
-    const chapterComments = sanitizeChapterComments(projectData.chapterComments, result.chapters);
+    const chapterComments = sanitizeChapterComments(projectData.chapterComments, withSceneKeys(projectData, result.chapters));
     if (chapterComments) result.chapterComments = chapterComments;
   }
   const ignoredAlerts = cleanIgnoredAlerts(projectData.wbIgnoredAlerts);

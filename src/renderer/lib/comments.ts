@@ -8,6 +8,8 @@
 // part, dans ProjectData.chapterComments. Ces span ne portent aucun style :
 // le surlignage est ajoute a l'affichage seulement (voir NotesPanel.tsx).
 
+import { captureSceneSelection } from './scene-comments';
+
 export const COMMENT_ATTR = 'data-comment-id';
 const ID_PATTERN = /^c[a-z0-9]{4,40}$/;
 
@@ -127,13 +129,14 @@ export function readCommentAnchors(editor: HTMLElement): Map<string, string> {
 export interface CommentCapture {
   range: Range | null;
   excerpt: string;
-  error: 'none' | 'noSelection' | 'overlap';
+  error: 'none' | 'noSelection' | 'overlap' | 'repeated';
 }
 
 /** Lit la selection du chapitre pour y poser un commentaire. */
 export function captureCommentSelection(): CommentCapture {
   const editor = document.getElementById('editor');
   const selection = window.getSelection();
+  if (!editor && document.querySelector('.screenplay-editor')) return captureSceneSelection();
   const empty: CommentCapture = { range: null, excerpt: '', error: 'noSelection' };
   if (!editor || !selection || selection.rangeCount === 0) return empty;
   const range = selection.getRangeAt(0);

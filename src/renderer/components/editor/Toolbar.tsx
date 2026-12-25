@@ -1,3 +1,4 @@
+import { sceneWords } from '../../lib/scene-comments';
 // src/renderer/components/editor/Toolbar.tsx
 //
 // Barre d’outils commune aux romans et aux scénarios.
@@ -1671,7 +1672,7 @@ export function Toolbar({
         <button
           type="button"
           className={notesOpen ? 'toolbar-notes-btn active' : 'toolbar-notes-btn'}
-          title={t('notesBtnTitle')}
+          title={sceneWords(t('notesBtnTitle'))}
           aria-pressed={notesOpen}
           onMouseDown={(event) => { event.preventDefault(); }}
           onClick={() => { onToggleNotes(); }}

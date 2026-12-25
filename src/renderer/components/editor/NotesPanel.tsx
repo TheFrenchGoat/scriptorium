@@ -1,3 +1,4 @@
+import { sceneWords } from '../../lib/scene-comments';
 // src/renderer/components/editor/NotesPanel.tsx
 //
 // Panneau Notes (romans seulement), a droite de la zone d'ecriture.
@@ -17,6 +18,7 @@ import {
   type CommentCapture
 } from '../../lib/comments';
 import type { EditorController } from './useEditorController';
+import { readSceneAnchors, selectSceneComment } from '../../lib/scene-comments';
 import { Icon } from '../common/Icon';
 
 const OPEN_KEY = 'scriptorium.notesPanelOpen';
@@ -226,9 +228,14 @@ export function NotesPanel({
       setMessage(t('commentErrOverlap'));
       return;
     }
+    if (capture.error === 'repeated') {
+      setDraft(null);
+      setMessage(lang === 'en' ? 'This text appears several times in the scene: select a longer passage.' : 'Ce texte appara\u00eet plusieurs fois dans la sc\u00e8ne : s\u00e9lectionnez un passage plus long.');
+      return;
+    }
     if (!capture.range) {
       setDraft(null);
-      setMessage(t('commentErrNoSelection'));
+      setMessage(sceneMode ? (lang === 'en' ? 'Select a passage inside a single paragraph of the scene.' : 'S\u00e9lectionnez un passage dans un seul paragraphe de la sc\u00e8ne.') : t('commentErrNoSelection'));
       return;
     }
     setMessage('');
@@ -299,6 +306,10 @@ export function NotesPanel({
   const goTo = (id: string): void => {
     const editor = document.getElementById('editor');
     if (editor) selectCommentPassage(editor, id);
+    else if (sceneMode && chapterName) {
+      const found = controller.getChapterComments(chapterName).find((comment) => comment.id === id);
+      if (found) selectSceneComment(chapterName, found.excerpt);
+    }
   };
 
   const formatDate = (ms: number): string => {
@@ -317,7 +328,8 @@ export function NotesPanel({
   };
 
   const comments = chapterName ? controller.getChapterComments(chapterName) : [];
-  const order = anchors ? Array.from(anchors.keys()) : [];
+  const shownAnchors = sceneMode && chapterName ? readSceneAnchors(chapterName, comments) : anchors;
+  const order = shownAnchors ? Array.from(shownAnchors.keys()) : [];
   const sorted = sortByText(comments, order);
   const visible = hideResolved ? sorted.filter((comment) => !comment.resolved) : sorted;
   const resolvedCount = comments.filter((comment) => comment.resolved === true).length;
@@ -357,7 +369,7 @@ export function NotesPanel({
           />
           <p className="notes-panel-hint">{sceneMode ? (lang === 'en' ? 'This note is not exported.' : 'Cette note n\u2019est pas export\u00e9e.') : t('notesChapterHint')}</p>
 
-          <div className="notes-comments" style={sceneMode ? { display: 'none' } : undefined}>
+          <div className="notes-comments">
             <div className="notes-comments-head">
               <span className="notes-panel-label">{t('commentsLabel')} ({comments.length})</span>
               {resolvedCount > 0 && (
@@ -379,7 +391,7 @@ export function NotesPanel({
               <button
                 type="button"
                 className="notes-comment-add"
-                title={t('commentAddTitle')}
+                title={sceneWords(t('commentAddTitle'))}
                 onMouseDown={(event) => { event.preventDefault(); }}
                 onClick={() => { applyCapture(captureCommentSelection()); }}
               >
@@ -418,8 +430,8 @@ export function NotesPanel({
             )}
 
             {visible.map((comment) => {
-              const live = anchors ? anchors.get(comment.id) : undefined;
-              const missing = anchors !== null && live === undefined;
+              const live = shownAnchors ? shownAnchors.get(comment.id) : undefined;
+              const missing = shownAnchors !== null && live === undefined;
               const editing = editingId === comment.id;
               return (
                 <div
@@ -489,7 +501,7 @@ export function NotesPanel({
           </div>
         </div>
       ) : (
-        <p className="notes-panel-empty">{t('notesPanelEmpty')}</p>
+        <p className="notes-panel-empty">{sceneWords(t('notesPanelEmpty'))}</p>
       )}
     </aside>
   );

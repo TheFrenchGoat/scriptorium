@@ -1,4 +1,5 @@
 import { sceneLabel } from '../../../shared/scene-keys';
+import { SceneCommentHighlights } from './SceneCommentHighlights';
 import { shortcutAction, shortcutFreed, shortcutKey } from '../../lib/shortcuts';
 // src/renderer/components/editor/EditorPage.tsx
 //
@@ -735,7 +736,7 @@ export function EditorPage({
       if (document.documentElement.classList.contains('focus-mode')) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('.notes-panel')) return;
-      if (!document.getElementById('editor')) return;
+      if (!document.getElementById('editor') && !document.querySelector('.screenplay-editor')) return;
       event.preventDefault();
       event.stopPropagation();
       setCommentRequest(captureCommentSelection());
@@ -745,7 +746,7 @@ export function EditorPage({
     // Clic droit "Ajouter un commentaire" (menu natif) : meme chemin que le raccourci.
     const offMenu = window.api.onAddCommentRequest(() => {
       if (document.documentElement.classList.contains('focus-mode')) return;
-      if (!document.getElementById('editor')) return;
+      if (!document.getElementById('editor') && !document.querySelector('.screenplay-editor')) return;
       setCommentRequest(captureCommentSelection());
       setNotesOpen(true);
     });
@@ -1706,6 +1707,10 @@ export function EditorPage({
             }}
           />
         )}
+        <SceneCommentHighlights
+          screenplay={controller.isScreenplayProject()}
+          list={controller.isScreenplayProject() ? (controller.data().screenplay?.scenes ?? []).flatMap((scene) => controller.getChapterComments(scene.id).filter((comment) => !comment.resolved).map((comment) => ({ scene: scene.id, excerpt: comment.excerpt }))) : []}
+        />
         {notesOpen && (
           <NotesPanel
             controller={controller}

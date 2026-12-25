@@ -1,3 +1,4 @@
+import { sceneWords } from '../../lib/scene-comments';
 // src/renderer/components/editor/ChapterStatusMenu.tsx
 //
 // Menu ouvert par la pastille de couleur d’un chapitre (barre latérale) :
@@ -308,7 +309,7 @@ export function ChapterStatusMenu({
       ref={menuRef}
       className="chapter-status-menu"
       role="dialog"
-      aria-label={`${t('chapterStatusMenuTitle')} : ${chapterName}`}
+      aria-label={`${sceneWords(t('chapterStatusMenuTitle'))} : ${chapterName}`}
       style={{
         top: position.top,
         left: position.left,
@@ -323,13 +324,13 @@ export function ChapterStatusMenu({
       </div>
 
       <div className="chapter-status-menu-section">
-        {t('chapterStatusMenuTitle')}
+        {sceneWords(t('chapterStatusMenuTitle'))}
       </div>
 
       <div
         className="chapter-status-menu-list"
         role="radiogroup"
-        aria-label={t('chapterStatusMenuTitle')}
+        aria-label={sceneWords(t('chapterStatusMenuTitle'))}
       >
         {CHAPTER_STATUSES.map((option) => (
           <button

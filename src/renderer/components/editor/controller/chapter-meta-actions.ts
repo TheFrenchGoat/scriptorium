@@ -100,6 +100,16 @@ export function createChapterMetaActions(ctx: ChapterMetaActionsContext): Chapte
       const data = s.projectData;
       const editor = s.editorEl;
       const body = text.trim();
+      // Scene : le texte reste intact, seul le commentaire est enregistre.
+      if (s.activeType === 'scene') {
+        if (!data || !body || s.activeTab !== name || !hasEntry(data, name) || !excerpt.trim()) return null;
+        const sceneComment: ChapterComment = { id: newCommentId(), text: body, excerpt: excerpt.slice(0, 300), created: Date.now() };
+        data.chapterComments = { ...(data.chapterComments ?? {}), [name]: [...(data.chapterComments?.[name] ?? []), sceneComment] };
+        setSaveStatus('pending');
+        bump();
+        void saveAll();
+        return sceneComment.id;
+      }
       if (!data || !editor || !body || s.activeType !== 'chapter' || s.activeTab !== name) return null;
       if (range.collapsed || !editor.contains(range.startContainer) || !editor.contains(range.endContainer)) return null;
       if (rangeTouchesComment(editor, range)) return null;
