@@ -12,6 +12,7 @@ import { useI18n } from '../../i18n';
 import type { ChapterComment } from '../../../shared/types';
 import { COMMENT_ATTR, isCommentId } from '../../lib/comments';
 import { findSceneExcerpt } from '../../lib/scene-comments';
+import { setCommentHitTest } from '../../lib/comment-hover';
 
 const SHOW_DELAY = 450;
 const SWITCH_DELAY = 150;
@@ -46,6 +47,8 @@ function lineRectAt(span: HTMLElement | Range, y: number): DOMRect {
 export function CommentBubble({ comments, onShowInPanel, scenes = [] }: CommentBubbleProps): React.ReactElement | null {
   const scenesRef = useRef(scenes);
   scenesRef.current = scenes;
+  const commentsRef = useRef(comments);
+  commentsRef.current = comments;
   const { t } = useI18n();
   const [bubble, setBubble] = useState<BubbleState | null>(null);
   const bubbleRef = useRef<HTMLDivElement | null>(null);
@@ -86,26 +89,33 @@ export function CommentBubble({ comments, onShowInPanel, scenes = [] }: CommentB
       if (hideTimer.current !== undefined) return;
       hideTimer.current = window.setTimeout(hideNow, HIDE_DELAY);
     };
+    const isOpen = (id: string): boolean => commentsRef.current.some((item) => item.id === id && !item.resolved);
+    const hitAt = (target: Element | null, x: number, y: number): { span: HTMLElement | Range; id: string } | null => {
+      if (!target) return null;
+      const marked = target.closest<HTMLElement>(`#editor [${COMMENT_ATTR}]`);
+      if (marked) {
+        const id = marked.getAttribute(COMMENT_ATTR);
+        return id && isOpen(id) ? { span: marked, id } : null;
+      }
+      if (!target.closest("[data-screenplay-element-id]")) return null;
+      for (const entry of scenesRef.current) {
+        if (!isOpen(entry.id)) continue;
+        const range = findSceneExcerpt(entry.scene, entry.excerpt);
+        if (!range) continue;
+        const over = Array.from(range.getClientRects()).some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+        if (over) return { span: range, id: entry.id };
+      }
+      return null;
+    };
     const onMove = (event: MouseEvent): void => {
       const target = event.target instanceof Element ? event.target : null;
       if (target && bubbleRef.current && bubbleRef.current.contains(target)) {
         cancelHide();
         return;
       }
-      let span: HTMLElement | Range | null = target ? target.closest<HTMLElement>(`#editor [${COMMENT_ATTR}]`) : null;
-      let id = span instanceof HTMLElement ? span.getAttribute(COMMENT_ATTR) : null;
-      if (!span && target && target.closest('[data-screenplay-element-id]')) {
-        for (const entry of scenesRef.current) {
-          const range = findSceneExcerpt(entry.scene, entry.excerpt);
-          if (!range) continue;
-          const over = Array.from(range.getClientRects()).some((r) => event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom);
-          if (over) {
-            span = range;
-            id = entry.id;
-            break;
-          }
-        }
-      }
+      const hit = hitAt(target, event.clientX, event.clientY);
+      const span = hit ? hit.span : null;
+      const id = hit ? hit.id : null;
       if (!span || !id || !isCommentId(id)) {
         scheduleHide();
         return;
@@ -150,6 +160,9 @@ export function CommentBubble({ comments, onShowInPanel, scenes = [] }: CommentB
     const onScroll = (): void => {
       hideNow();
     };
+    const unregister = setCommentHitTest(
+      (target, x, y) => !document.documentElement.classList.contains("focus-mode") && hitAt(target, x, y) !== null
+    );
     document.addEventListener('mousemove', onMove, true);
     document.addEventListener('mousedown', onDown, true);
     document.addEventListener('keydown', onKey, true);
@@ -157,6 +170,7 @@ export function CommentBubble({ comments, onShowInPanel, scenes = [] }: CommentB
     document.addEventListener('scroll', onScroll, true);
     window.addEventListener('blur', hideNow);
     return () => {
+      unregister();
       document.removeEventListener('mousemove', onMove, true);
       document.removeEventListener('mousedown', onDown, true);
       document.removeEventListener('keydown', onKey, true);

@@ -21,6 +21,7 @@ import { useI18n } from '../../i18n';
 import type { BuiltinWbType, WbCategoryDef, WbField, WbItem } from '../../../shared/types';
 import type { EditorController } from './useEditorController';
 import { openWbPanel } from './WbSidePanel';
+import { isOverComment } from '../../lib/comment-hover';
 import './wb-hover.css';
 
 /** Délai avant l'affichage de la carte (millisecondes). */
@@ -159,6 +160,8 @@ export function WbHoverPreview({ controller }: WbHoverPreviewProps) {
   function show(element: HTMLElement): void {
     const id = element.dataset.wbKey;
     if (!id || !element.isConnected) return;
+    const { x, y } = pointer.current;
+    if (isOverComment(document.elementFromPoint(x, y), x, y)) return;
     const world = controllerRef.current.data().world ?? {};
     if (!world[id]) return;
     const next: HoverState = {
@@ -199,6 +202,12 @@ export function WbHoverPreview({ controller }: WbHoverPreviewProps) {
       if (cardRef.current && cardRef.current.contains(target)) {
         clearHide();
         clearShow();
+        return;
+      }
+
+      // Passage commente : seule la bulle du commentaire s'affiche.
+      if (isOverComment(target, event.clientX, event.clientY)) {
+        scheduleHide();
         return;
       }
 
