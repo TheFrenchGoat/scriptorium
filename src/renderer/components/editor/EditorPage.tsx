@@ -76,6 +76,7 @@ import { ProjectHistoryToast } from './ProjectHistoryToast';
 import { GrammarPopup } from './GrammarPopup';
 import { DicoPanel } from './DicoPanel';
 import { DraftsPanel } from './DraftsPanel';
+import { GuidedTour } from '../common/GuidedTour';
 import { closeDico, useDico } from '../../lib/dico-store';
 
 import {
@@ -1770,6 +1771,7 @@ export function EditorPage({
           screenplay={controller.isScreenplayProject()}
           list={controller.isScreenplayProject() ? (controller.data().screenplay?.scenes ?? []).flatMap((scene) => controller.getChapterComments(scene.id).filter((comment) => !comment.resolved).map((comment) => ({ scene: scene.id, excerpt: comment.excerpt }))) : []}
         />
+ <GuidedTour />
         <DicoPanel />
         {draftsOpen && (
           <DraftsPanel

@@ -7,6 +7,7 @@ import { ShortcutsEditor } from './ShortcutsEditor';
 
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useI18n, type TranslationKey } from '../../i18n';
+import { TOUR_EVENT, TOUR_SEEN_KEY } from '../common/GuidedTour';
 import { useDialogs } from '../common/Dialogs';
 import { Select } from '../common/Select';
 import { describeError } from '../../lib/errors';
@@ -804,10 +805,20 @@ const SHORTCUTS: { labelKey: TranslationKey; kbd?: string; kbdKey?: TranslationK
 const EDITABLE_KEYS: string[] = ['shortcutSave', 'shortcutBold', 'shortcutItalic', 'shortcutUnderline', 'shortcutAlign', 'shortcutReplace', 'shortcutGlobalSearch'];
 
 export function HelpSection(): ReactElement {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const [asked, setAsked] = useState(false);
+  // Dans l'editeur la visite repart tout de suite ; depuis l'accueil, au prochain projet ouvert.
+  const replayTour = (): void => {
+    window.localStorage.removeItem(TOUR_SEEN_KEY);
+    window.dispatchEvent(new CustomEvent(TOUR_EVENT));
+    setAsked(true);
+  };
 
   return (
     <div className="settings-section">
+      <h4 className="settings-section-title">{lang === 'en' ? 'Guided tour' : 'Visite guidée'}</h4>
+      <button type="button" className="tour-replay" onClick={replayTour}>{lang === 'en' ? 'Show the tour again' : 'Revoir la visite guidée'}</button>
+      {asked && <p className="tour-replay-note">{lang === 'en' ? 'Close this window: the tour is in the editor (or appears when you open a project).' : 'Fermez cette fenêtre : la visite est dans l’éditeur (ou apparaîtra à l’ouverture d’un projet).'}</p>}
       <h4 className="settings-section-title">{t('helpModalTitle')}</h4>
       <ShortcutsEditor />
       <ul className="shortcut-list">

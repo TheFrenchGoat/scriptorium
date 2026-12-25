@@ -160,6 +160,7 @@ export async function launchApp(config?: Record<string, unknown>, options?: Laun
   const launched = await launchAppBase(config, options);
   await launched.page.evaluate(() => {
     window.localStorage.setItem("scriptorium.wbSheet.tab", "all");
+    window.localStorage.setItem('scriptorium.tour.seen', '1');
     window.dispatchEvent(new CustomEvent("scriptorium:wb-sheet-tab"));
   });
   return launched;

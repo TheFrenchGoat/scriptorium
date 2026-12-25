@@ -1,0 +1,9 @@
+/* Visite guidee (1.11) */
+.tour-card { position: fixed; z-index: 9000; width: 300px; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--bg-panel); color: var(--text-main); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
+.tour-count { font-size: 11px; color: var(--text-muted); }
+.tour-title { display: block; margin: 2px 0 4px; font-size: 14px; }
+.tour-text { margin: 0 0 10px; font-size: 13px; line-height: 1.45; }
+.tour-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.tour-actions button { width: auto; margin: 0; padding: 4px 12px; font-size: 12px; }
+.tour-next { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tour-target { outline: 2px solid var(--accent); outline-offset: -2px; }
