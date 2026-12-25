@@ -41,14 +41,16 @@ const TAB_LABELS: Record<WbWorkspaceTab, TranslationKey> = {
   cards: 'wbWsTabCards',
   relations: 'wbWsTabRelations',
   timeline: 'wbWsTabTimeline',
-  map: 'wbWsTabMap'
+  map: 'wbWsTabMap',
+  plan: 'wbWsTabPlan'
 };
 
 const TAB_ICONS: Record<WbWorkspaceTab, IconName> = {
   cards: 'cards',
   relations: 'relations',
   timeline: 'timeline',
-  map: 'target'
+  map: 'target',
+  plan: 'book'
 };
 
 /** Fenêtres ouvertes : Échap leur est laissé. */
@@ -71,11 +73,9 @@ export interface WbWorkspaceProps {
    * le document qu'on vient d'ouvrir.
    */
   activeDocKey?: string | null;
-  /** Libelle du bouton qui ouvre le plan du livre (ou des scenes). */
-  planLabel?: string;
 }
 
-export function WbWorkspace({ views, activeDocKey, planLabel }: WbWorkspaceProps) {
+export function WbWorkspace({ views, activeDocKey }: WbWorkspaceProps) {
   const { t } = useI18n();
 
   // Ctrl+Z / Ctrl+Y du World Building, atelier ouvert ou fermé.
@@ -358,17 +358,6 @@ export function WbWorkspace({ views, activeDocKey, planLabel }: WbWorkspaceProps
             );
           })}
         </div>
-
-        {planLabel && (
-   <button
-     type="button"
-            className="wb-ws-tab wb-ws-plan"
-     onClick={() => window.dispatchEvent(new CustomEvent('scriptorium:open-plan'))}
-   >
-     <Icon name="book" size={14} />{' '}
-     {planLabel}
-          </button>
- )}
 
         <div className="wb-ws-spacer" />
 

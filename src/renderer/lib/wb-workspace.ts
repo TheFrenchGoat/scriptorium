@@ -16,10 +16,10 @@ import { useEffect, useId, useRef } from 'react';
 // ONGLETS
 // ---------------------------------------------------------------------------
 
-export type WbWorkspaceTab = 'cards' | 'relations' | 'timeline' | 'map';
+export type WbWorkspaceTab = 'cards' | 'relations' | 'timeline' | 'map' | 'plan';
 
 /** Onglets réellement disponibles. */
-export const WB_WORKSPACE_TABS: WbWorkspaceTab[] = ['cards', 'relations', 'timeline', 'map'];
+export const WB_WORKSPACE_TABS: WbWorkspaceTab[] = ['cards', 'relations', 'timeline', 'map', 'plan'];
 
 const TAB_STORAGE_KEY = 'scriptorium.wbWorkspace.tab';
 

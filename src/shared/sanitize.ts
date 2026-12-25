@@ -1512,6 +1512,21 @@ function sanitizeChapterMeta(value: unknown, chapters: Record<string, string>): 
     }
     const summary = raw["summary"];
     if (typeof summary === "string" && summary.trim().length > 0) meta.summary = summary.slice(0, 2000);
+    const when = raw['when'];
+    if (typeof when === 'string' && when.trim()) meta.when = when.slice(0, 100);
+    const cast = raw['cast'];
+    if (Array.isArray(cast)) {
+      const ids = cast.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 100);
+      if (ids.length > 0) meta.cast = ids.slice(0, 100);
+    }
+    const plot = raw['plot'];
+    if (isRecord(plot)) {
+      const cells: Record<string, string> = {};
+      for (const [id, text] of Object.entries(plot)) {
+        if (/^p[a-z0-9]{4,40}$/.test(id) && typeof text === 'string' && text.trim()) cells[id] = text.slice(0, 2000);
+      }
+      if (Object.keys(cells).length > 0) meta.plot = cells;
+    }
     const target = raw['targetWords'];
     if (typeof target === 'number' && Number.isFinite(target) && target >= 1) {
       meta.targetWords = Math.min(Math.floor(target), CHAPTER_TARGET_MAX);
@@ -1519,6 +1534,25 @@ function sanitizeChapterMeta(value: unknown, chapters: Record<string, string>): 
     if (Object.keys(meta).length > 0) result[name] = meta;
   }
   return Object.keys(result).length > 0 ? result : undefined;
+}
+
+/** Colonnes de la grille d'intrigue. */
+function sanitizePlotColumns(value: unknown[]): NonNullable<ProjectData['plotColumns']> {
+  const result: NonNullable<ProjectData['plotColumns']> = [];
+  for (const raw of value) {
+    if (!isRecord(raw)) continue;
+    const id = raw['id'];
+    const name = raw['name'];
+    const color = raw['color'];
+    if (typeof id !== 'string' || !/^p[a-z0-9]{4,40}$/.test(id) || result.some((column) => column.id === id)) continue;
+    result.push({
+      id,
+      name: typeof name === 'string' ? name.slice(0, 80) : '',
+      color: typeof color === 'string' && CHAPTER_COLOR_PATTERN.test(color) ? color.toLowerCase() : '#3b82f6'
+    });
+    if (result.length >= 40) break;
+  }
+  return result;
 }
 
 /** Nettoie les remplacements automatiques : seules les paires de textes sont conservées. */
@@ -1631,6 +1665,10 @@ export function sanitizeProjectData(projectData: unknown): ProjectData {
   if (projectData.chapterMeta !== undefined) {
     const chapterMeta = sanitizeChapterMeta(projectData.chapterMeta, withSceneKeys(projectData, result.chapters));
     if (chapterMeta) result.chapterMeta = chapterMeta;
+  }
+  if (Array.isArray(projectData.plotColumns)) {
+    const columns = sanitizePlotColumns(projectData.plotColumns);
+    if (columns.length > 0) result.plotColumns = columns;
   }
   if (projectData.autoReplace !== undefined) {
     const autoReplace = sanitizeAutoReplace(projectData.autoReplace);

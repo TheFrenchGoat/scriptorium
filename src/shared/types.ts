@@ -702,6 +702,19 @@ export interface ChapterMeta {
   targetWords?: number;
   /** Resume libre du chapitre (plan du livre). */
   summary?: string;
+  /** Grille d'intrigue : moment de l'action. */
+  when?: string;
+  /** Grille d'intrigue : fiches des personnages presents. */
+  cast?: string[];
+  /** Grille d'intrigue : texte par colonne (identifiant de PlotColumn). */
+  plot?: Record<string, string>;
+}
+
+/** Colonne d'intrigue de la grille. */
+export interface PlotColumn {
+  id: string;
+  name: string;
+  color: string;
 }
 
 /** Modification partielle des réglages d’un chapitre : null efface la valeur. */
@@ -833,6 +846,8 @@ export interface ProjectData {
   exportSettings?: ExportSettings;
   /** Réglages par chapitre (état, couleur, objectif), indexés par nom de chapitre. */
   chapterMeta?: Record<string, ChapterMeta>;
+  /** Colonnes de la grille d'intrigue. */
+  plotColumns?: PlotColumn[];
   /** Remplacements automatiques pendant la frappe (propres à ce livre). */
   autoReplace?: AutoReplaceSettings;
   /** Typographie : langue du texte, espaces, dialogues et cas ignores (shared/typography-project.ts). */

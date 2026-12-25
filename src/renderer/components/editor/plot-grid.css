@@ -1,0 +1,33 @@
+/* Grille d'intrigue (1.11) */
+.plot { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--text-main); }
+.plot-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--bg-panel); }
+.plot-hint { color: var(--text-muted); font-size: 12px; }
+.plot-add { display: inline-flex; align-items: center; gap: 4px; width: auto; margin: 0; padding: 4px 10px; font-size: 12px; white-space: nowrap; }
+.plot-scroll { flex: 1; min-height: 0; overflow: auto; }
+.plot-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: max-content; }
+.plot-table th, .plot-table td { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 6px; vertical-align: top; text-align: left; }
+.plot-table thead th { position: sticky; top: 0; z-index: 2; background: var(--bg-panel); border-top: 3px solid transparent; font-size: 12px; }
+.plot-table .plot-first { position: sticky; left: 0; z-index: 1; width: 210px; min-width: 210px; background: var(--bg-panel); border-left: 4px solid transparent; font-weight: 400; }
+.plot-table thead .plot-first { z-index: 3; }
+.plot-when { width: 110px; min-width: 110px; }
+.plot-summary { width: 280px; min-width: 280px; }
+.plot-people { width: 200px; min-width: 200px; }
+.plot-line { width: 220px; min-width: 220px; }
+.plot-row-head { display: flex; align-items: center; gap: 6px; }
+.plot-number { color: var(--text-muted); font-size: 12px; font-weight: 700; }
+.plot-title { flex: 1; min-width: 0; margin: 0; padding: 2px 0; border: none; background: transparent; box-shadow: none; color: var(--text-main); font: inherit; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.plot-title:hover { color: var(--accent); }
+.plot-tools { display: flex; align-items: center; gap: 4px; margin: 4px 0; }
+.plot-none { color: var(--text-muted); font-size: 11px; }
+.plot-words { color: var(--text-muted); font-size: 11px; margin-right: auto; }
+.plot-icon { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 22px; margin: 0; padding: 2px 4px; border: none; border-radius: 4px; background: transparent; box-shadow: none; color: var(--text-muted); font-size: 12px; cursor: pointer; }
+.plot-icon:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-main); }
+.plot-icon:disabled { opacity: 0.3; cursor: default; }
+.plot-name { width: 100%; box-sizing: border-box; margin: 0; padding: 3px 6px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-input); color: var(--text-main); font: inherit; font-weight: 600; }
+.plot-tools input[type="color"] { width: 22px; height: 18px; padding: 0; border: none; background: transparent; cursor: pointer; margin-right: auto; }
+.plot-cell { width: 100%; min-height: 96px; box-sizing: border-box; margin: 0; padding: 5px 7px; resize: vertical; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-main); font: inherit; font-size: 13px; line-height: 1.4; }
+.plot-cell:hover { border-color: var(--border); }
+.plot-cell:focus { border-color: var(--accent); background: var(--bg-input); }
+.plot-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.plot-chip { display: inline-flex; align-items: center; gap: 4px; width: auto; margin: 0; padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-panel); box-shadow: none; color: var(--text-main); font-size: 12px; cursor: pointer; }
+.plot-suggested { border-style: dashed; background: transparent; color: var(--text-muted); }

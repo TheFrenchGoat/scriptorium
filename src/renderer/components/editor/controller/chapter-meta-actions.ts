@@ -35,6 +35,7 @@ export type ChapterMetaActions = Pick<
   EditorController,
   | 'getChapterMeta'
   | 'setChapterMeta'
+  | 'setPlotColumns'
   | 'getChapterNote'
   | 'setChapterNote'
   | 'getChapterComments'
@@ -61,6 +62,28 @@ export function createChapterMetaActions(ctx: ChapterMetaActionsContext): Chapte
       if (next) map[name] = next;
       else delete map[name];
       data.chapterMeta = map;
+      setSaveStatus('pending');
+      bump();
+      void saveAll();
+    },
+
+    /** Colonnes de la grille ; les cases d'une colonne supprimee sont effacees. */
+    setPlotColumns(columns): void {
+      const data = s.projectData;
+      if (!data) return;
+      const kept = new Set(columns.map((column) => column.id));
+      const map: Record<string, ChapterMeta> = {};
+      for (const [name, meta] of Object.entries(data.chapterMeta ?? {})) {
+        if (!meta.plot) {
+   map[name] = meta;
+   continue;
+        }
+        const plot = Object.fromEntries(Object.entries(meta.plot).filter(([id]) => kept.has(id)));
+        map[name] = { ...meta, plot };
+      }
+      data.chapterMeta = map;
+      if (columns.length > 0) data.plotColumns = columns;
+      else delete data.plotColumns;
       setSaveStatus('pending');
       bump();
       void saveAll();

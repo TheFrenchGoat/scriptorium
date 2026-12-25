@@ -33,7 +33,6 @@ import React, {
 
 import { useI18n } from '../../i18n';
 import { Icon } from '../common/Icon';
-import { BookPlan } from "./BookPlan";
 import {
   getCachedChapterStats,
   getCachedChapterWordCounts
@@ -331,13 +330,6 @@ export function Sidebar({
     setWorldCollapsed
   ] = useState(false);
 
-  const [planOpen, setPlanOpen] = useState(false);
-  // Le plan s'ouvre aussi depuis l'Atelier.
-  useEffect(() => {
-    const openPlan = (): void => setPlanOpen(true);
-    window.addEventListener('scriptorium:open-plan', openPlan);
-    return () => window.removeEventListener('scriptorium:open-plan', openPlan);
-  }, []);
 
   const wbMenuRef =
     useRef<HTMLDivElement | null>(
@@ -1052,10 +1044,9 @@ export function Sidebar({
               type="button"
               className="btn-add-mini"
               style={{ marginLeft: "auto", marginRight: 4 }}
-              title={isScreenplay ? (lang === "en" ? "Scene board" : "Plan des sc" + String.fromCharCode(232) + "nes") : (lang === "en" ? "Book outline" : "Plan du livre")}
-              aria-label={lang === "en" ? "Book outline" : "Plan du livre"}
-              aria-pressed={planOpen}
-              onClick={() => setPlanOpen((opened) => !opened)}
+              title={t(isScreenplay ? 'planBtnScenes' : 'planBtnNovel')}
+       aria-label={t(isScreenplay ? 'planBtnScenes' : 'planBtnNovel')}
+       onClick={() => toggleWbWorkspace('plan')}
             >
               <Icon name="book" size={16} />
             </button>
@@ -1558,10 +1549,6 @@ export function Sidebar({
       {/* ----------------------------------------------------------------- */}
       {/* NOUVEAU CHAPITRE                                                  */}
       {/* ----------------------------------------------------------------- */}
-
-      {planOpen ? (
-        <BookPlan controller={controller} workspaceOpen={workspaceOpen} onClose={() => setPlanOpen(false)} />
-      ) : null}
 
       {chapterStatusMenu &&
       hasEntry(data, chapterStatusMenu.name) ? (

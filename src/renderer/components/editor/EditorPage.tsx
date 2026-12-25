@@ -68,6 +68,7 @@ import { WbCardsView } from './WbCardsView';
 import { WbRelationsView } from './WbRelationsView';
 import { WbTimelineView } from './WbTimelineView';
 import { WbMapView } from "./WbMapView";
+import { PlotGrid } from './PlotGrid';
 import { WbWorkspace } from './WbWorkspace';
 import { WbHoverPreview } from './WbHoverPreview';
 import { ProjectHistoryToast } from './ProjectHistoryToast';
@@ -1701,7 +1702,6 @@ export function EditorPage({
 
           {/* Atelier : cartes et relations en onglets (par-dessus la zone d'écriture) */}
           <WbWorkspace
-   planLabel={t(controller.isScreenplayProject() ? 'planBtnScenes' : 'planBtnNovel')}
             views={{
               cards: (
                 <WbCardsView
@@ -1714,6 +1714,7 @@ export function EditorPage({
                 />
               ),
               map: <WbMapView controller={controller} />,
+       plan: <PlotGrid controller={controller} />,
               timeline: (
                 <WbTimelineView
                   controller={controller}

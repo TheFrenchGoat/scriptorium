@@ -201,6 +201,8 @@ export interface EditorController {
   getChapterMeta(name: string): ChapterMeta;
   /** Modifie les réglages du chapitre puis sauvegarde ; null efface une valeur. */
   setChapterMeta(name: string, patch: ChapterMetaPatch): void;
+  /** Remplace les colonnes de la grille d'intrigue. */
+  setPlotColumns(columns: import('../../../../shared/types').PlotColumn[]): void;
   /** Note libre du chapitre (texte simple) ; vide si aucune. */
   getChapterNote(name: string): string;
   /** Modifie la note du chapitre puis sauvegarde ; un texte vide supprime la note. */

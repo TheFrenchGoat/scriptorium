@@ -70,6 +70,18 @@ export function applyChapterMetaPatch(current: ChapterMeta | undefined, patch: C
     if (summary.trim()) next.summary = summary.slice(0, 2000);
     else delete next.summary;
   }
+  const when = patch.when;
+  if (when === null) delete next.when;
+  else if (typeof when === 'string') {
+    if (when.trim()) next.when = when.slice(0, 100);
+    else delete next.when;
+  }
+  const cast = patch.cast;
+  if (cast === null) delete next.cast;
+  else if (cast !== undefined) next.cast = cast.slice(0, 100);
+  const plot = patch.plot;
+  if (plot === null) delete next.plot;
+  else if (plot !== undefined) next.plot = { ...plot };
   const target = patch.targetWords;
   if (target === null) delete next.targetWords;
   else if (typeof target === 'number' && Number.isFinite(target)) {
