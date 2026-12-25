@@ -73,6 +73,7 @@ import { ProjectHistoryToast } from './ProjectHistoryToast';
 
 import { GrammarPopup } from './GrammarPopup';
 import { DicoPanel } from './DicoPanel';
+import { closeDico, useDico } from '../../lib/dico-store';
 
 import {
   useEditorController,
@@ -705,6 +706,18 @@ export function EditorPage({
   const [notesOpen, setNotesOpen] = useState<boolean>(() => readNotesPanelOpen());
   useEffect(() => {
     saveNotesPanelOpen(notesOpen);
+  }, [notesOpen]);
+
+  // Un seul panneau a droite : ouvrir le dictionnaire ferme les notes,
+  // et ouvrir les notes ferme le dictionnaire.
+  const dico = useDico();
+  useEffect(() => {
+    if (dico.open) setNotesOpen(false);
+  }, [dico.open, dico.n]);
+  const notesWereOpen = useRef(notesOpen);
+  useEffect(() => {
+    if (notesOpen && !notesWereOpen.current) closeDico();
+    notesWereOpen.current = notesOpen;
   }, [notesOpen]);
 
   // Commentaires : Ctrl+Alt+M commente la selection du chapitre (le panneau s'ouvre).
