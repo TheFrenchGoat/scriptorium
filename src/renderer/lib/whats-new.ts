@@ -9,6 +9,25 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: "1.11.0",
+    fr: [
+      "Grille d\u2019intrigue dans l\u2019Atelier : une ligne par chapitre, vos propres colonnes d\u2019intrigue et des chapitres pr\u00e9vus \u00e0 l\u2019avance.",
+      "Brouillons : gardez des versions d\u2019un chapitre, comparez-les, restaurez-les, et mettez des passages en r\u00e9serve.",
+      "Export : aper\u00e7u du sc\u00e9nario avant de cr\u00e9er le fichier, et mod\u00e8les Livre de poche et Grand format pour les romans.",
+      "Survol des commentaires de sc\u00e9nario beaucoup plus l\u00e9ger.",
+      "Barre d\u2019outils et menus mieux rang\u00e9s, lecteur de musique masquable.",
+      "Une courte visite guid\u00e9e, \u00e0 revoir depuis Param\u00e8tres, onglet Aide."
+    ],
+    en: [
+      "Plot grid in the Workshop: one row per chapter, your own plot line columns and chapters planned ahead.",
+      "Drafts: keep versions of a chapter, compare and restore them, and put passages aside.",
+      "Export: screenplay preview before creating the file, and Paperback and Trade templates for novels.",
+      "Much lighter hovering over screenplay comments.",
+      "Tidier toolbar and menus, and the music player can be hidden.",
+      "A short guided tour, available again from Settings, Help tab."
+    ]
+  },
+  {
     version: "1.10.0",
     fr: [
       "Dictionnaire fran\u00e7ais hors ligne : d\u00e9finitions, synonymes, antonymes, champ lexical, rimes, allit\u00e9rations et figures de style (bouton, clic droit ou Ctrl+D).",
