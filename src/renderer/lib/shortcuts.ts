@@ -1,5 +1,5 @@
 // Raccourcis clavier modifiables. Le choix est garde sur cet ordinateur.
-export type ShortcutId = 'save' | 'bold' | 'italic' | 'underline' | 'left' | 'center' | 'right' | 'justify' | 'replace' | 'globalSearch' | 'comment' | 'focus';
+export type ShortcutId = 'save' | 'bold' | 'italic' | 'underline' | 'left' | 'center' | 'right' | 'justify' | 'replace' | 'globalSearch' | 'comment' | 'focus' | 'dico';
 
 export interface ShortcutDef { id: ShortcutId; fr: string; en: string; combo: string; key: string }
 
@@ -15,7 +15,8 @@ export const SHORTCUT_DEFS: readonly ShortcutDef[] = [
   { id: 'replace', fr: 'Rechercher / Remplacer', en: 'Find / Replace', combo: 'Ctrl+F', key: 'f' },
   { id: 'globalSearch', fr: 'Recherche globale', en: 'Global search', combo: 'Ctrl+Shift+F', key: 'f' },
   { id: 'comment', fr: 'Ajouter un commentaire', en: 'Add a comment', combo: 'Ctrl+Alt+M', key: '' },
-  { id: 'focus', fr: 'Mode concentration', en: 'Focus mode', combo: 'F11', key: '' }
+  { id: 'focus', fr: 'Mode concentration', en: 'Focus mode', combo: 'F11', key: '' },
+  { id: 'dico', fr: 'Dictionnaire', en: 'Dictionary', combo: 'Ctrl+D', key: '' }
 ];
 
 // Gardes pour le systeme : presse-papiers, annuler, retablir, zoom, rechargement, console.

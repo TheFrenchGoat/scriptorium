@@ -1,5 +1,6 @@
 // Etat du panneau Dictionnaire : ouvert ou non, et mot demande.
 import { useSyncExternalStore } from "react";
+import { shortcutAction } from "./shortcuts";
 
 export interface DicoState { open: boolean; word: string; n: number; }
 
@@ -65,3 +66,13 @@ function wordAtPoint(): string {
   const selected = window.getSelection()?.toString().trim() ?? "";
   openDico(cleanWord(selected || wordAtPoint()));
 };
+
+// Raccourci clavier (modifiable) : dans un projet ouvert, hors concentration.
+document.addEventListener("keydown", (event) => {
+  if (event.repeat || shortcutAction(event) !== "dico") return;
+  if (!document.body.classList.contains("editor-page")) return;
+  if (document.documentElement.classList.contains("focus-mode")) return;
+  event.preventDefault();
+  event.stopPropagation();
+  toggleDico();
+}, true);
