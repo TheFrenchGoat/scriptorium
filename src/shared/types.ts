@@ -717,6 +717,12 @@ export interface PlotColumn {
   color: string;
 }
 
+/** Grille d'intrigue : chapitre (ou scène) préparé mais pas encore créé. */
+export interface PlannedChapter extends Pick<ChapterMeta, 'summary' | 'when' | 'cast' | 'plot'> {
+  id: string;
+  title: string;
+}
+
 /** Modification partielle des réglages d’un chapitre : null efface la valeur. */
 export type ChapterMetaPatch = {
   [K in keyof ChapterMeta]?: ChapterMeta[K] | null;
@@ -848,6 +854,7 @@ export interface ProjectData {
   chapterMeta?: Record<string, ChapterMeta>;
   /** Colonnes de la grille d'intrigue. */
   plotColumns?: PlotColumn[];
+  plannedChapters?: PlannedChapter[];
   /** Remplacements automatiques pendant la frappe (propres à ce livre). */
   autoReplace?: AutoReplaceSettings;
   /** Typographie : langue du texte, espaces, dialogues et cas ignores (shared/typography-project.ts). */

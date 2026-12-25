@@ -1555,6 +1555,22 @@ function sanitizePlotColumns(value: unknown[]): NonNullable<ProjectData['plotCol
   return result;
 }
 
+/** Chapitres prévus de la grille : mêmes champs et mêmes limites qu'un chapitre. */
+function sanitizePlannedChapters(value: unknown[]): NonNullable<ProjectData['plannedChapters']> {
+  const result: NonNullable<ProjectData['plannedChapters']> = [];
+  for (const raw of value) {
+    if (!isRecord(raw)) continue;
+    const id = raw['id'];
+    const title = raw['title'];
+    if (typeof id !== 'string' || !/^q[a-z0-9]{4,40}$/.test(id) || result.some((item) => item.id === id)) continue;
+    const fields = { summary: raw['summary'], when: raw['when'], cast: raw['cast'], plot: raw['plot'] };
+    const meta = sanitizeChapterMeta({ line: fields }, { line: '' })?.['line'] ?? {};
+    result.push({ ...meta, id, title: typeof title === 'string' ? title.slice(0, 200) : '' });
+    if (result.length >= 500) break;
+  }
+  return result;
+}
+
 /** Nettoie les remplacements automatiques : seules les paires de textes sont conservées. */
 function sanitizeAutoReplace(value: unknown): ProjectData['autoReplace'] {
   if (!isRecord(value)) return undefined;
@@ -1669,6 +1685,10 @@ export function sanitizeProjectData(projectData: unknown): ProjectData {
   if (Array.isArray(projectData.plotColumns)) {
     const columns = sanitizePlotColumns(projectData.plotColumns);
     if (columns.length > 0) result.plotColumns = columns;
+  }
+  if (Array.isArray(projectData.plannedChapters)) {
+    const planned = sanitizePlannedChapters(projectData.plannedChapters);
+    if (planned.length > 0) result.plannedChapters = planned;
   }
   if (projectData.autoReplace !== undefined) {
     const autoReplace = sanitizeAutoReplace(projectData.autoReplace);

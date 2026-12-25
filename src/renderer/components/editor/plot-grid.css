@@ -34,3 +34,9 @@
 .plot-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
 .plot-chip { display: inline-flex; align-items: center; gap: 4px; width: auto; margin: 0; padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-panel); box-shadow: none; color: var(--text-main); font-size: 12px; cursor: pointer; }
 .plot-suggested { border-style: dashed; background: transparent; color: var(--text-muted); }
+
+.plot-bar .plot-hint { flex: 1; }
+.plot-planned .plot-first { border-left: 4px dashed var(--text-muted); }
+.plot-planned td, .plot-planned th { border-bottom-style: dashed; }
+.plot-planned-title { flex: 1; min-width: 0; }
+.plot-create { margin-top: 4px; }

@@ -12,7 +12,7 @@ import { chapterStatusText } from './ChapterStatusMenu';
 import { getCachedChapterWordCounts } from '../../lib/project-word-cache';
 import { getSceneDisplayTitle } from '../../lib/screenplay';
 import { closeWbWorkspace } from '../../lib/wb-workspace';
-import type { ChapterStatus, PlotColumn } from '../../../shared/types';
+import type { ChapterMetaPatch, ChapterStatus, PlannedChapter, PlotColumn } from '../../../shared/types';
 import type { EditorController } from './useEditorController';
 import './plot-grid.css';
 
@@ -111,6 +111,142 @@ export function PlotGrid({ controller }: { controller: EditorController }): Reac
     closeWbWorkspace();
   };
 
+const planned: PlannedChapter[] = data.plannedChapters ?? [];
+  const latestPlanned = (): PlannedChapter[] => controller.data().plannedChapters ?? [];
+
+  const addPlanned = (): void => {
+    const id = 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    controller.setPlannedChapters(latestPlanned().concat([{ id, title: '' }]));
+  };
+
+  const patchPlanned = (id: string, patch: ChapterMetaPatch & { title?: string }): void => {
+    controller.setPlannedChapters(latestPlanned().map((item) => {
+      if (item.id !== id) return item;
+      const next: Record<string, unknown> = { ...item, ...patch };
+      for (const key of Object.keys(next)) if (next[key] === null) delete next[key];
+      return next as unknown as PlannedChapter;
+    }));
+  };
+
+  const movePlanned = (from: number, to: number): void => {
+    const next = latestPlanned().slice();
+    if (to < 0 || to >= next.length) return;
+    const moved = next.splice(from, 1);
+    next.splice(to, 0, ...moved);
+    controller.setPlannedChapters(next);
+  };
+
+  const removePlanned = (id: string): void => {
+    if (confirm !== id) {
+      setConfirm(id);
+      return;
+    }
+    setConfirm(null);
+    controller.setPlannedChapters(latestPlanned().filter((item) => item.id !== id));
+  };
+
+  // Crée le vrai chapitre (ou la scène) et lui transmet ce qui était préparé.
+  const createFromPlan = (id: string): void => {
+    const item = latestPlanned().find((entry) => entry.id === id);
+    if (!item) return;
+    let key: string | null;
+    if (isScreenplay) {
+      key = controller.createScene({ workingTitle: item.title.trim() });
+    } else {
+      const chapters = controller.data().chapters;
+      const base = item.title.trim() || say('Chapitre', 'Chapter') + ' ' + (rows.length + 1);
+      let name = base;
+      for (let n = 2; chapters[name] !== undefined; n += 1) name = base + ' (' + n + ')';
+      key = controller.createChapter(name) ? name : null;
+    }
+    if (!key) return;
+    controller.setChapterMeta(key, {
+      when: item.when ?? null,
+      summary: item.summary ?? null,
+      cast: item.cast ?? null,
+      plot: item.plot ?? null
+    });
+    controller.setPlannedChapters(latestPlanned().filter((entry) => entry.id !== id));
+  };
+
+  const renderFields = (
+    title: string,
+    info: Partial<PlannedChapter>,
+    suggestions: string[],
+    save: (patch: ChapterMetaPatch) => void,
+    latestPlot: () => Record<string, string>
+  ): React.ReactElement => {
+    const chosen = (info.cast ?? []).filter((id) => people.some((person) => person.id === id));
+    const suggested = suggestions.filter((id) => !chosen.includes(id));
+    const nameOf = (id: string): string => people.find((person) => person.id === id)?.name ?? '';
+    const setCast = (next: string[]): void => save({ cast: next.length > 0 ? next : null });
+    return (
+      <>
+ <td>
+   <Cell
+     className="plot-cell-when"
+     value={info.when ?? ''}
+     label={say('Quand', 'When') + ' : ' + title}
+     maxLength={100}
+     onSave={(text) => save({ when: text.trim() ? text : null })}
+   />
+        </td>
+        <td>
+   <Cell
+            className="plot-cell-summary"
+     value={info.summary ?? ''}
+     label={say('Résumé', 'Summary') + ' : ' + title}
+            maxLength={2000}
+     onSave={(text) => save({ summary: text.trim() ? text : null })}
+          />
+        </td>
+        <td className="plot-people">
+          <div className="plot-chips">
+     {chosen.map((id) => (
+       <button key={id} type="button" className="plot-chip" title={say('Retirer', 'Remove')} onClick={() => setCast(chosen.filter((other) => other !== id))}>
+         {nameOf(id)} <Icon name="close" size={10} />
+       </button>
+     ))}
+     {suggested.map((id) => (
+       <button key={id} type="button" className="plot-chip plot-suggested" title={say('Cité dans le texte : cliquer pour ajouter', 'Mentioned in the text: click to add')} onClick={() => setCast(chosen.concat([id]))}>
+  <Icon name="plus" size={10} /> {nameOf(id)}
+       </button>
+     ))}
+   </div>
+          {people.length > chosen.length && (
+            <Select
+       block
+       ariaLabel={say('Ajouter un personnage', 'Add a character') + ' : ' + title}
+       value=""
+       options={[{ value: '', label: say('Ajouter…', 'Add…') }].concat(
+         people.filter((person) => !chosen.includes(person.id)).map((person) => ({ value: person.id, label: person.name }))
+       )}
+       onChange={(value) => {
+         if (value) setCast(chosen.concat([value]));
+       }}
+     />
+   )}
+   {people.length === 0 && <span className="plot-none">{say('Aucune fiche de personnage.', 'No character sheet yet.')}</span>}
+        </td>
+        {columns.map((column) => (
+   <td key={column.id} style={{ background: column.color + '12' }}>
+     <Cell
+       value={info.plot?.[column.id] ?? ''}
+       label={(column.name || say('Intrigue', 'Plot line')) + ' : ' + title}
+       maxLength={2000}
+       onSave={(text) => {
+         const plot: Record<string, string> = { ...latestPlot() };
+  if (text.trim()) plot[column.id] = text;
+         else delete plot[column.id];
+  save({ plot: Object.keys(plot).length > 0 ? plot : null });
+       }}
+     />
+   </td>
+        ))}
+      </>
+    );
+  };
+
   const addColumn = (): void => {
     const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const color = COLORS[columns.length % COLORS.length] as string;
@@ -145,7 +281,10 @@ export function PlotGrid({ controller }: { controller: EditorController }): Reac
    {say('Une ligne par ', 'One row per ') + (isScreenplay ? say('scène', 'scene') : say('chapitre', 'chapter'))
      + say(', une colonne par intrigue. Rien n’est exporté.', ', one column per plot line. Nothing is exported.')}
         </span>
- <button type="button" className="plot-add" onClick={addColumn}>
+ <button type="button" className="plot-add plot-add-planned" onClick={addPlanned}>
+          <Icon name="plus" size={14} /> {isScreenplay ? say('Scène prévue', 'Planned scene') : say('Chapitre prévu', 'Planned chapter')}
+        </button>
+        <button type="button" className="plot-add plot-add-line" onClick={addColumn}>
    <Icon name="plus" size={14} /> {say('Intrigue', 'Plot line')}
         </button>
       </div>
@@ -200,10 +339,6 @@ export function PlotGrid({ controller }: { controller: EditorController }): Reac
           <tbody>
             {rows.map((row, index) => {
 const meta = data.chapterMeta?.[row.key];
-       const chosen = (meta?.cast ?? []).filter((id) => people.some((person) => person.id === id));
-       const suggested = (cited.get(row.key) ?? []).filter((id) => !chosen.includes(id));
-       const nameOf = (id: string): string => people.find((person) => person.id === id)?.name ?? '';
-       const setCast = (next: string[]): void => controller.setChapterMeta(row.key, { cast: next.length > 0 ? next : null });
        return (
   <tr key={row.key}>
     <th scope="row" className="plot-first" style={isScreenplay ? undefined : { borderLeftColor: chapterColorOf(meta) }}>
@@ -226,73 +361,64 @@ const meta = data.chapterMeta?.[row.key];
         />
       )}
     </th>
-    <td>
-      <Cell
-        className="plot-cell-when"
-        value={meta?.when ?? ''}
- label={say('Quand', 'When') + ' : ' + row.title}
-        maxLength={100}
- onSave={(text) => controller.setChapterMeta(row.key, { when: text.trim() ? text : null })}
-      />
-    </td>
-           <td>
-      <Cell
-        className="plot-cell-summary"
-        value={meta?.summary ?? ''}
-        label={say('Résumé', 'Summary') + ' : ' + row.title}
-        maxLength={2000}
-        onSave={(text) => controller.setChapterMeta(row.key, { summary: text.trim() ? text : null })}
-      />
-           </td>
-    <td className="plot-people">
-      <div className="plot-chips">
-        {chosen.map((id) => (
-   <button key={id} type="button" className="plot-chip" title={say('Retirer', 'Remove')} onClick={() => setCast(chosen.filter((other) => other !== id))}>
-     {nameOf(id)} <Icon name="close" size={10} />
-          </button>
-        ))}
- {suggested.map((id) => (
-   <button key={id} type="button" className="plot-chip plot-suggested" title={say('Cité dans le texte : cliquer pour ajouter', 'Mentioned in the text: click to add')} onClick={() => setCast(chosen.concat([id]))}>
-     <Icon name="plus" size={10} /> {nameOf(id)}
-          </button>
-        ))}
-      </div>
-      {people.length > chosen.length && (
-        <Select
-   block
-          ariaLabel={say('Ajouter un personnage', 'Add a character') + ' : ' + row.title}
-          value=""
-          options={[{ value: '', label: say('Ajouter…', 'Add…') }].concat(
-     people.filter((person) => !chosen.includes(person.id)).map((person) => ({ value: person.id, label: person.name }))
-   )}
-   onChange={(value) => {
-     if (value) setCast(chosen.concat([value]));
-   }}
-        />
-      )}
-      {people.length === 0 && <span className="plot-none">{say('Aucune fiche de personnage.', 'No character sheet yet.')}</span>}
-    </td>
-    {columns.map((column) => (
-      <td key={column.id} style={{ background: column.color + '12' }}>
-        <Cell
-          value={meta?.plot?.[column.id] ?? ''}
-          label={(column.name || say('Intrigue', 'Plot line')) + ' : ' + row.title}
-   maxLength={2000}
-   onSave={(text) => {
-     const plot: Record<string, string> = { ...(controller.getChapterMeta(row.key).plot ?? {}) };
-            if (text.trim()) plot[column.id] = text;
-     else delete plot[column.id];
-     controller.setChapterMeta(row.key, { plot: Object.keys(plot).length > 0 ? plot : null });
-   }}
-        />
-      </td>
-           ))}
+    {renderFields(
+      row.title,
+      meta ?? {},
+      cited.get(row.key) ?? [],
+      (patch) => controller.setChapterMeta(row.key, patch),
+      () => controller.getChapterMeta(row.key).plot ?? {}
+    )}
          </tr>
        );
      })}
-   </tbody>
+     {planned.map((item, index) => {
+       const title = item.title || say('Sans titre', 'Untitled');
+return (
+         <tr key={item.id} className="plot-planned">
+    <th scope="row" className="plot-first">
+      <div className="plot-row-head">
+        <span className="plot-number">{rows.length + index + 1}</span>
+ <input
+          className="plot-name plot-planned-title"
+   defaultValue={item.title}
+          maxLength={200}
+   autoFocus={item.title === ''}
+   aria-label={say('Titre prévu', 'Planned title')}
+          placeholder={say('Titre prévu', 'Planned title')}
+          onBlur={(event) => {
+     const next = event.target.value.trim();
+     if (next !== item.title) patchPlanned(item.id, { title: next });
+          }}
+          onKeyDown={(event) => {
+     if (event.key === 'Enter') event.currentTarget.blur();
+          }}
+        />
+      </div>
+      <div className="plot-tools">
+        <span className="plot-words">{isScreenplay ? say('Prévue', 'Planned') : say('Prévu', 'Planned')}</span>
+        <button type="button" className="plot-icon plot-up" disabled={index === 0} title={say('Monter', 'Move up')} aria-label={say('Monter', 'Move up')} onClick={() => movePlanned(index, index - 1)}>↑</button>
+        <button type="button" className="plot-icon plot-down" disabled={index === planned.length - 1} title={say('Descendre', 'Move down')} aria-label={say('Descendre', 'Move down')} onClick={() => movePlanned(index, index + 1)}>↓</button>
+        <button type="button" className="plot-icon plot-remove" title={say('Supprimer la ligne', 'Delete row')} aria-label={say('Supprimer la ligne', 'Delete row')} onClick={() => removePlanned(item.id)} onBlur={() => setConfirm(null)}>
+          {confirm === item.id ? say('Supprimer ?', 'Delete?') : <Icon name="trash" size={12} />}
+        </button>
+      </div>
+      <button type="button" className="plot-add plot-create" onClick={() => createFromPlan(item.id)}>
+        {isScreenplay ? say('Créer la scène', 'Create the scene') : say('Créer le chapitre', 'Create the chapter')}
+      </button>
+    </th>
+           {renderFields(
+      title,
+      item,
+      [],
+      (patch) => patchPlanned(item.id, patch),
+      () => latestPlanned().find((entry) => entry.id === item.id)?.plot ?? {}
+    )}
+  </tr>
+       );
+     })}
+          </tbody>
         </table>
-        {rows.length === 0 && (
+        {rows.length === 0 && planned.length === 0 && (
    <p className="plot-hint">{isScreenplay ? say('Créez d’abord une scène.', 'Create a scene first.') : say('Créez d’abord un chapitre.', 'Create a chapter first.')}</p>
         )}
       </div>

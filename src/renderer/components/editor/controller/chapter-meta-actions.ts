@@ -36,6 +36,7 @@ export type ChapterMetaActions = Pick<
   | 'getChapterMeta'
   | 'setChapterMeta'
   | 'setPlotColumns'
+  | 'setPlannedChapters'
   | 'getChapterNote'
   | 'setChapterNote'
   | 'getChapterComments'
@@ -82,8 +83,22 @@ export function createChapterMetaActions(ctx: ChapterMetaActionsContext): Chapte
         map[name] = { ...meta, plot };
       }
       data.chapterMeta = map;
+      data.plannedChapters?.forEach((item) => {
+ if (item.plot) item.plot = Object.fromEntries(Object.entries(item.plot).filter(([id]) => kept.has(id)));
+      });
       if (columns.length > 0) data.plotColumns = columns;
       else delete data.plotColumns;
+      setSaveStatus('pending');
+      bump();
+      void saveAll();
+    },
+
+    /** Chapitres prévus de la grille (liste complète). */
+    setPlannedChapters(planned): void {
+      const data = s.projectData;
+      if (!data) return;
+      if (planned.length > 0) data.plannedChapters = planned;
+      else delete data.plannedChapters;
       setSaveStatus('pending');
       bump();
       void saveAll();

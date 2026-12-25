@@ -9,6 +9,7 @@ interface Saved {
   projects: Record<string, {
     chapters: Record<string, string>;
     plotColumns?: { id: string; name: string }[];
+    plannedChapters?: unknown[];
     chapterMeta?: Record<string, { summary?: string; when?: string; plot?: Record<string, string> }>;
   }>;
 }
@@ -24,7 +25,7 @@ test("grille d intrigue : colonne, resume, ordre et ouverture", async () => {
     const rows = page.locator(".plot-table tbody tr");
     await expect(rows).toHaveCount(2);
     await expect(rows.first().locator(".plot-words")).toContainText("2 mots");
-    await page.locator(".plot-add").click();
+    await page.locator(".plot-add-line").click();
     await page.locator(".plot-name").fill("Mystere");
     await page.locator(".plot-name").press("Enter");
     await rows.first().locator("textarea.plot-cell-when").fill("Printemps");
@@ -41,6 +42,23 @@ test("grille d intrigue : colonne, resume, ordre et ouverture", async () => {
     await rows.first().locator(".plot-down").click();
     await expect(rows.first().locator(".plot-title")).toHaveText("Deux");
     await expect(rows.nth(1).locator("textarea.plot-cell-summary")).toHaveValue("Le depart");
+    // Chapitre prevu : prepare dans la grille, puis cree avec ses informations.
+    await page.locator(".plot-add-planned").click();
+    await page.locator(".plot-planned-title").fill("Trois");
+    await rows.nth(2).locator("textarea.plot-cell-summary").fill("La trahison");
+    await rows.nth(2).locator("textarea.plot-cell").last().fill("Aveu");
+    await rows.nth(2).locator(".plot-create").click();
+    // La creation ouvre le nouveau chapitre ; la grille se rouvre ensuite.
+    await expect(page.locator(".plot")).toHaveCount(0);
+    await page.locator("#btnBookPlan").click();
+    await expect(page.locator(".plot-planned")).toHaveCount(0);
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(2).locator(".plot-title")).toHaveText("Trois");
+    await expect(rows.nth(2).locator("textarea.plot-cell-summary")).toHaveValue("La trahison");
+    // Une ligne prevue non creee est conservee.
+    await page.locator(".plot-add-planned").click();
+    await page.locator(".plot-planned-title").fill("Plus tard");
+    await page.locator(".plot-planned-title").press("Enter");
     await rows.first().locator(".plot-title").click();
     await expect(page.locator(".plot")).toHaveCount(0);
     await expect(page.locator("#editor")).toContainText("Second texte ici.");
@@ -48,12 +66,59 @@ test("grille d intrigue : colonne, resume, ordre et ouverture", async () => {
     const saved = (await app.closeAndRead()) as Saved;
     const project = saved.projects[name];
     const column = project?.plotColumns?.[0];
-    expect(Object.keys(project?.chapters ?? {})).toEqual(["Deux", "Un"]);
+    expect(Object.keys(project?.chapters ?? {})).toEqual(["Deux", "Un", "Trois"]);
+    expect(project?.chapterMeta?.["Trois"]?.summary).toBe("La trahison");
+    expect(project?.chapterMeta?.["Trois"]?.plot?.[column?.id ?? ""]).toBe("Aveu");
+    expect(project?.plannedChapters).toHaveLength(1);
     expect(column?.name).toBe("Mystere");
     expect(project?.chapterMeta?.["Un"]?.summary).toBe("Le depart");
     expect(project?.chapterMeta?.["Un"]?.when).toBe("Printemps");
     expect(project?.chapterMeta?.["Un"]?.plot?.[column?.id ?? ""]).toBe("Premier indice");
   } finally {
     if (!closed) await app.close();
+  }
+});
+
+test("grille d intrigue : creer une scene prevue", async () => {
+  const name = "Essai scenario";
+  const app = await launchApp({
+    language: "fr",
+    currentProject: null,
+    projects: {
+      [name]: {
+        projectType: "screenplay", chapters: {}, world: {}, writingSessions: [], goals: [],
+        screenplay: {
+          version: 1,
+   settings: { conventionLanguage: "fr", pageFormat: "a4", showSceneNumbersInExport: true, boldSceneHeadings: false, enableShotElement: false },
+          titlePage: { enabled: false, title: "", authors: "", contact: "", version: "", date: "", sourceNote: "" },
+   scenes: []
+ }
+      }
+    }
+  });
+  try {
+    const page = app.page;
+    const card = page.locator('#projectsList [role="button"][aria-label="' + name + '"]');
+    await expect(card).toBeVisible({ timeout: 30000 });
+    await page.evaluate(() => window.localStorage.setItem("scriptorium.whatsNew.lastSeenVersion", "999.0.0"));
+    await page.reload();
+    await card.focus();
+    await expect(async () => {
+      if ((await page.locator("body.editor-page").count()) === 0) await card.press("Enter", { timeout: 2000 });
+      await expect(page.locator("body")).toHaveClass(/editor-page/, { timeout: 5000 });
+    }).toPass({ timeout: 40000 });
+    await page.locator("#btnBookPlan").click();
+    await page.locator(".plot-add-planned").click();
+    await page.locator(".plot-planned-title").fill("Le quai");
+    await page.locator(".plot-planned textarea.plot-cell-summary").fill("Ils se retrouvent");
+    await page.locator(".plot-create").click();
+    await expect(page.locator(".plot")).toHaveCount(0);
+    await page.locator("#btnBookPlan").click();
+    await expect(page.locator(".plot-planned")).toHaveCount(0);
+    await expect(page.locator(".plot-table tbody tr")).toHaveCount(2);
+    await expect(page.locator(".plot-title").nth(1)).toContainText(/le quai/i);
+    await expect(page.locator("textarea.plot-cell-summary").nth(1)).toHaveValue("Ils se retrouvent");
+  } finally {
+    await app.close();
   }
 });
