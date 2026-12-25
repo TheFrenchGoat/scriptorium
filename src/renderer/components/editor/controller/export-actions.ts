@@ -41,6 +41,7 @@ export type ExportActions = Pick<
   | 'exportChapterNames'
   | 'exportBibleCategories'
   | 'buildExportPreview'
+  | 'buildScreenplayPreview'
   | 'saveExportSettings'
   | 'exportAs'
 >;
@@ -70,6 +71,14 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
 
     exportBibleCategories() {
       return listBibleCategories(s.projectData, registry);
+    },
+
+    // Le meme document que l'export PDF du scenario.
+    buildScreenplayPreview(settings) {
+      const complete = isScreenplayData(s.projectData) ? s.projectData.screenplay : null;
+      if (!complete) return '';
+      const chosen = chooseScreenplayExport({ ...s.projectData, exportSettings: normalizeExportSettings(settings) }, complete, registry);
+      return appendixHtml(buildBasicScreenplayPrintHtml(projectName, chosen.screenplay), chosen.appendix);
     },
 
     buildExportPreview(settings) {

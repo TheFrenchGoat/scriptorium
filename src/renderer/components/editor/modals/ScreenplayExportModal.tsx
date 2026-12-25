@@ -6,6 +6,7 @@ import type { ExportBibleCategory } from "../../../lib/export/build-bible";
 import { getSceneDisplayTitle, getSceneHeadingText } from "../../../lib/screenplay";
 import { Modal } from "../../common/Modal";
 import { Select } from "../../common/Select";
+import { ScreenplayPreview } from "./ScreenplayPreview";
 
 type ScreenplayFormat = "pdf" | "docx" | "odt" | "txt" | "md" | "fountain";
 
@@ -24,9 +25,10 @@ interface Props {
   initialSettings: ExportSettings;
   onCancel: () => void;
   onExport: (settings: ExportSettings, format: ScreenplayFormat) => void;
+  buildPreview: (settings: ExportSettings) => string;
 }
 
-export function ScreenplayExportModal({ screenplay, bibleCategories, initialSettings, onCancel, onExport }: Props) {
+export function ScreenplayExportModal({ screenplay, bibleCategories, initialSettings, onCancel, onExport, buildPreview }: Props) {
   const { t, lang } = useI18n();
   const en = lang === "en";
   const [settings, setSettings] = useState<ExportSettings>(initialSettings);
@@ -66,7 +68,7 @@ export function ScreenplayExportModal({ screenplay, bibleCategories, initialSett
     <Modal
       open
       title={t("exportModalTitle")}
-      width="min(620px, 95vw)"
+      width="min(1080px, 95vw)"
       onCancel={onCancel}
       footer={
         <>
@@ -77,6 +79,7 @@ export function ScreenplayExportModal({ screenplay, bibleCategories, initialSett
         </>
       }
     >
+      <div className="export-layout">
       <div className="export-modal screenplay-export">
         <section className="export-section">
           <h4>{t("exportSectionDocument")}</h4>
@@ -151,6 +154,13 @@ export function ScreenplayExportModal({ screenplay, bibleCategories, initialSett
             </>
           )}
         </section>
+      </div>
+      <ScreenplayPreview
+ settings={settings}
+        buildHtml={buildPreview}
+ hasLayout={format === "pdf" || format === "docx" || format === "odt"}
+        letter={screenplay?.settings.pageFormat === "letter"}
+      />
       </div>
     </Modal>
   );

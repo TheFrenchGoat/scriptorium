@@ -292,6 +292,7 @@ export interface EditorController {
   saveExportSettings(settings: ExportSettings): Promise<void>;
   /** Debut du document pour l'apercu de la fenetre d'export. */
   buildExportPreview(settings: ExportSettings): ExportPreviewSource;
+  buildScreenplayPreview(settings: ExportSettings): string;
   restoreBackup(fileName: string): Promise<void>;
   /** Crée une version nommée du projet (enregistre d'abord les modifications). */
   createNamedVersion(label: string): Promise<void>;

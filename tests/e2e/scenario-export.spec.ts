@@ -172,3 +172,14 @@ test("export scenario: sans bible, et rien de coche", async () => {
     await expect(launched.page.locator(".export-confirm")).toBeDisabled();
   });
 });
+
+test("export scenario: l'apercu suit les reglages", async () => {
+  await withApp("appendix", async (launched) => {
+    const panel = await openModal(launched);
+    const preview = launched.page.locator(".screenplay-preview");
+    await expect(preview.locator(".sheet").first()).toContainText("Le portail grince.");
+    await expect(preview.locator(".sheet").last()).toContainText("Kerbriant");
+    await panel.locator(".export-check", { hasText: "Scene cave" }).locator("input").uncheck();
+    await expect(preview.locator(".sheet").first()).not.toContainText("Une lampe vacille.");
+  });
+});

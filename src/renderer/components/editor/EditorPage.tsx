@@ -1844,6 +1844,7 @@ export function EditorPage({
           screenplay={controller.data().screenplay}
           bibleCategories={controller.exportBibleCategories()}
           initialSettings={controller.getExportSettings()}
+          buildPreview={(settings) => controller.buildScreenplayPreview(settings)}
           onCancel={() => { setExportModalOpen(false); }}
           onExport={(settings, format) => {
             setExportModalOpen(false);
