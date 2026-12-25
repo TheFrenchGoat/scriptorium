@@ -826,6 +826,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-corner { background: var(--bg-app); }
 ::-webkit-scrollbar-track { background: var(--bg-app); }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; border: 2px solid var(--bg-app); }
 
