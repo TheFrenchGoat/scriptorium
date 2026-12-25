@@ -67,7 +67,7 @@ export const fr = {
   exportMdItem: 'Markdown (.md)',
   exportPdfItem: 'PDF (.pdf)',
   exportDocxItem: 'Word (.docx)',
-  exportOdtItem: '\uD83D\uDCC4 OpenDocument (.odt)',
+  exportOdtItem: 'OpenDocument (.odt)',
   exportProjectItem: 'Projet complet (.scriptorium)',
   backToProjects: 'Retour aux projets',
 
@@ -1324,7 +1324,7 @@ export const fr = {
   importPreviewReset: 'Réinitialiser',
   importPreviewImport: 'Importer',
   importPreviewNoneSelected: 'Cochez au moins un chapitre à importer.',
-  exportFountainItem: '\uD83C\uDFAC Fountain (.fountain)',
+  exportFountainItem: 'Fountain (.fountain)',
   exportFountainSuccess: 'Export Fountain réussi !',
   exportFountainError:
     "Erreur lors de l'export Fountain : ",
@@ -1484,7 +1484,7 @@ export const en: Record<TranslationKey, string> = {
   exportMdItem: 'Markdown (.md)',
   exportPdfItem: 'PDF (.pdf)',
   exportDocxItem: 'Word (.docx)',
-  exportOdtItem: '\uD83D\uDCC4 OpenDocument (.odt)',
+  exportOdtItem: 'OpenDocument (.odt)',
   exportProjectItem:
     'Full project (.scriptorium)',
   backToProjects: 'Back to projects',
@@ -2597,7 +2597,7 @@ export const en: Record<TranslationKey, string> = {
   importPreviewReset: 'Reset',
   importPreviewImport: 'Import',
   importPreviewNoneSelected: 'Select at least one chapter to import.',
-  exportFountainItem: '\uD83C\uDFAC Fountain (.fountain)',
+  exportFountainItem: 'Fountain (.fountain)',
   exportFountainSuccess: 'Fountain export successful!',
   exportFountainError: 'Error during Fountain export: ',
   screenplayImportSummary: 'Fountain screenplay: {scenes} scene(s), {characters} character(s), {words} words',
