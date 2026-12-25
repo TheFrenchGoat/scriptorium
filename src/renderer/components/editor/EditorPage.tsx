@@ -37,6 +37,7 @@ import {
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState
 } from 'react';
@@ -711,11 +712,13 @@ export function EditorPage({
   // Un seul panneau a droite : ouvrir le dictionnaire ferme les notes,
   // et ouvrir les notes ferme le dictionnaire.
   const dico = useDico();
-  useEffect(() => {
+  // useLayoutEffect : avant le dessin, sinon les deux panneaux apparaissent
+  // pendant une image et la page tressaute.
+  useLayoutEffect(() => {
     if (dico.open) setNotesOpen(false);
   }, [dico.open, dico.n]);
   const notesWereOpen = useRef(notesOpen);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (notesOpen && !notesWereOpen.current) closeDico();
     notesWereOpen.current = notesOpen;
   }, [notesOpen]);
