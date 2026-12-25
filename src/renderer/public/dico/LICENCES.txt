@@ -1,0 +1,5 @@
+Wiktionnaire francais (extraction kaikki.org) : CC BY-SA.
+https://fr.wiktionary.org - https://kaikki.org
+Lexique 3.83 (lexique.org) : CC BY-SA 4.0.
+Thesaurus francais : LGPL 2.1 ou ulterieure, voir README_thes_fr.txt.
+Les donnees ont ete filtrees et reorganisees pour Scriptorium.

@@ -1,0 +1,181 @@
+// Dictionnaire hors ligne : lecture des fichiers de public/dico et recherches.
+export interface DicoGroup { title?: string; words?: string[]; lines?: string[]; }
+
+type Defs = Record<string, [string, string[]][]>;
+type Lists = Record<string, string[]>;
+type Son = [string, string, string, number];
+
+const cache = new Map<string, Promise<unknown>>();
+
+async function read(name: string): Promise<unknown> {
+  const response = await fetch("./dico/" + name + ".json.gz");
+  if (!response.ok) throw new Error("Fichier absent : " + name);
+  const buffer = await response.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return JSON.parse(await new Response(stream).text()) as unknown;
+  }
+  return JSON.parse(new TextDecoder().decode(buffer)) as unknown;
+}
+
+function load<T>(name: string): Promise<T> {
+  let found = cache.get(name);
+  if (!found) {
+    found = read(name);
+    cache.set(name, found);
+    found.catch(() => cache.delete(name));
+  }
+  return found as Promise<T>;
+}
+
+const VOWELS = "aieEoOuy29@\u00a7\u00a51\u00b0";
+const SEMI = "jw8";
+
+const norm = (w: string): string => w.toLowerCase().replace(/\u2019/g, "\u0027").trim();
+const fold = (w: string): string => w.replace(/\u0153/g, "oe").replace(/\u00e6/g, "ae");
+const pretty = (w: string): string => w.replace(/oeu/g, "\u0153u").replace(/^oeil/, "\u0153il");
+
+function own<T>(object: Record<string, T>, key: string): T | undefined {
+  return Object.prototype.hasOwnProperty.call(object, key) ? object[key] : undefined;
+}
+
+interface Sounds { words: Map<string, Son>; lemmas: Map<string, number>; list: Son[]; }
+let soundIndex: Sounds | null = null;
+
+async function sounds(): Promise<Sounds> {
+  if (soundIndex) return soundIndex;
+  const list = await load<Son[]>("sons");
+  const words = new Map<string, Son>();
+  const lemmas = new Map<string, number>();
+  for (const son of list) {
+    words.set(son[0], son);
+    lemmas.set(son[2], (lemmas.get(son[2]) ?? 0) + son[3]);
+  }
+  soundIndex = { words, lemmas, list: [...list].sort((a, b) => b[3] - a[3]) };
+  return soundIndex;
+}
+
+// Le mot tel quel, puis sa forme de base (vagues -> vague).
+async function lookup<T>(table: Record<string, T>, word: string): Promise<{ head: string; value: T } | null> {
+  const w = norm(word);
+  const lemma = (await sounds()).words.get(fold(w))?.[2];
+  const keys = [w, pretty(w), fold(w)];
+  if (lemma) keys.push(lemma, pretty(lemma));
+  for (const key of keys) {
+    const value = own(table, key);
+    if (value !== undefined) return { head: key, value };
+  }
+  return null;
+}
+
+const POS: Record<string, string> = { noun: "Nom", verb: "Verbe", adj: "Adjectif", adv: "Adverbe", name: "Nom propre", pron: "Pronom", prep: "Pr\u00e9position", conj: "Conjonction", intj: "Interjection" };
+
+export async function definitions(word: string): Promise<DicoGroup[]> {
+  const found = await lookup(await load<Defs>("definitions"), word);
+  if (!found) return [];
+  return found.value.map(([pos, glosses]) => ({ title: found.head + " \u00b7 " + (POS[pos] ?? pos), lines: glosses }));
+}
+
+export async function synonyms(word: string): Promise<DicoGroup[]> {
+  const data = await load<{ syn: Lists; ant: Lists }>("synonymes");
+  const groups: DicoGroup[] = [];
+  const syn = await lookup(data.syn, word);
+  const ant = await lookup(data.ant, word);
+  if (syn) groups.push({ title: "Synonymes de " + syn.head, words: syn.value });
+  if (ant) groups.push({ title: "Antonymes de " + ant.head, words: ant.value });
+  return groups;
+}
+
+// Mots parasites des champs lexicaux.
+const NOISE = new Set("non pas nom fran\u00e7ais son ses leur avant voir entrer produire partir terme mot forme sorte mani\u00e8re fa\u00e7on usage utiliser chose certain deux quatorze z\u00e9ro g\u00e9n\u00e9ralement particulier ancien commun nombreux d\u00e9signer putain merde con d\u00e9couvrir sortir revenir venir".split(" "));
+
+export async function field(word: string): Promise<DicoGroup[]> {
+  const found = await lookup(await load<Lists>("champs"), word);
+  if (!found) return [];
+  return [{ title: "Champ lexical de " + found.head, words: found.value.filter((w) => !NOISE.has(w)) }];
+}
+
+function rhymeKey(p: string): string {
+  let i = p.length - 1;
+  while (i >= 0 && !VOWELS.includes(p.charAt(i))) i -= 1;
+  if (i < 0) return p;
+  if (i > 0 && SEMI.includes(p.charAt(i - 1))) i -= 1;
+  return p.slice(i);
+}
+
+function common(a: string, b: string): number {
+  let n = 0;
+  while (n < a.length && n < b.length && a[a.length - 1 - n] === b[b.length - 1 - n]) n += 1;
+  return n;
+}
+
+export async function rhymes(word: string): Promise<DicoGroup[]> {
+  const index = await sounds();
+  const son = index.words.get(fold(norm(word)));
+  if (!son) return [];
+  const key = rhymeKey(son[1]);
+  const rich: string[] = [];
+  const enough: string[] = [];
+  const poor: string[] = [];
+  for (const other of index.list) {
+    if (other[2] === son[2] || other[3] < 1 || rhymeKey(other[1]) !== key) continue;
+    const n = common(son[1], other[1]);
+    const target = n >= 3 ? rich : n === 2 ? enough : poor;
+    if (target.length < 30) target.push(pretty(other[0]));
+  }
+  return [
+    { title: "Rimes riches", words: rich },
+    { title: "Rimes suffisantes", words: enough },
+    { title: "Rimes pauvres", words: poor }
+  ].filter((group) => group.words.length > 0);
+}
+
+function onset(p: string): string {
+  let i = 0;
+  while (i < p.length && !VOWELS.includes(p.charAt(i))) i += 1;
+  if (i === 0) return p.charAt(0);
+  return p.slice(0, i).replace(/(.)[jw8]+$/, "$1");
+}
+
+export async function alliterations(word: string): Promise<DicoGroup[]> {
+  const index = await sounds();
+  const son = index.words.get(fold(norm(word)));
+  if (!son) return [];
+  const start = onset(son[1]);
+  const words: string[] = [];
+  for (const other of index.list) {
+    if (words.length >= 60) break;
+    if (other[2] !== son[2] && other[0] === other[2] && other[0].length > 2 && onset(other[1]) === start) words.push(pretty(other[0]));
+  }
+  return [{ title: "M\u00eame son de d\u00e9part", words }];
+}
+
+const SKIP = new Set("les des une aux avec pour dans sur par qui que quoi est son ses elle lui leur quand comme quelque chose qu on".split(" "));
+
+// Recherche inverse : les mots courants dont une definition contient tous les mots saisis.
+export async function byDefinition(query: string): Promise<DicoGroup[]> {
+  const wanted = norm(query)
+    .split(/[^\p{L}-]+/u)
+    .filter((t) => t.length > 2 && !SKIP.has(t))
+    .map((t) => (t.length > 4 ? t.replace(/[sx]$/, "") : t));
+  if (wanted.length === 0) return [];
+  const defs = await load<Defs>("definitions");
+  const index = await sounds();
+  const hits: { word: string; first: number; freq: number }[] = [];
+  for (const [lemma, freq] of index.lemmas) {
+    const head = own(defs, lemma) ? lemma : pretty(lemma);
+    const entries = own(defs, head);
+    if (!entries || wanted.includes(lemma)) continue;
+    let first = -1;
+    for (const [, glosses] of entries) {
+      glosses.forEach((gloss, rank) => {
+        const text = " " + gloss.toLowerCase().replace(/[\u0027\u2019,.;:()]/g, " ");
+        if (wanted.every((t) => text.includes(" " + t))) first = Math.max(first, rank === 0 ? 1 : 0);
+      });
+    }
+    if (first >= 0) hits.push({ word: head, first, freq });
+  }
+  hits.sort((a, b) => b.first - a.first || b.freq - a.freq);
+  return hits.length ? [{ title: "Mots possibles", words: hits.slice(0, 60).map((h) => h.word) }] : [];
+}

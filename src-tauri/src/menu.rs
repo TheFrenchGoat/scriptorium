@@ -113,7 +113,25 @@ unsafe fn prepare(
         item.add_CustomItemSelected(&selected, &mut token)?;
         items.InsertValueAtIndex(count(&items)?, &item)?;
     }
-    // Tests (version de developpement) : le menu est note, pas affiche.
+    // Dictionnaire : mot selectionne ou mot sous la souris.
+    if editable.as_bool() || selection.as_bool() {
+        let text = if label.starts_with("Add") { "Look up in dictionary" } else { "Chercher dans le dictionnaire" };
+        let item = environment.CreateContextMenuItem(
+            &HSTRING::from(text),
+            None,
+            COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND,
+        )?;
+        let page = view.clone();
+        let selected = CustomItemSelectedEventHandler::create(Box::new(move |_, _| {
+            let _ = page.eval("window.__scriptoriumDico && window.__scriptoriumDico()");
+            Ok(())
+        }));
+        let mut token = 0;
+        item.add_CustomItemSelected(&selected, &mut token)?;
+        items.InsertValueAtIndex(count(&items)?, &item)?;
+    }
+    
+// Tests (version de developpement) : le menu est note, pas affiche.
     if let Some(dir) = crate::test_data_dir() {
         let mut lines = Vec::new();
         for index in 0..count(&items)? {

@@ -72,6 +72,7 @@ import { WbHoverPreview } from './WbHoverPreview';
 import { ProjectHistoryToast } from './ProjectHistoryToast';
 
 import { GrammarPopup } from './GrammarPopup';
+import { DicoPanel } from './DicoPanel';
 
 import {
   useEditorController,
@@ -1722,7 +1723,8 @@ export function EditorPage({
           screenplay={controller.isScreenplayProject()}
           list={controller.isScreenplayProject() ? (controller.data().screenplay?.scenes ?? []).flatMap((scene) => controller.getChapterComments(scene.id).filter((comment) => !comment.resolved).map((comment) => ({ scene: scene.id, excerpt: comment.excerpt }))) : []}
         />
-        {notesOpen && (
+        <DicoPanel />
+{notesOpen && (
           <NotesPanel
             controller={controller}
             chapterName={activeTab && (activeType === 'chapter' || activeType === 'scene') ? activeTab : null}

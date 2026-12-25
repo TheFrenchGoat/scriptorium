@@ -1,3 +1,4 @@
+import { DicoButton } from './DicoPanel';
 import { sceneWords } from '../../lib/scene-comments';
 // src/renderer/components/editor/Toolbar.tsx
 //
@@ -1668,7 +1669,9 @@ export function Toolbar({
 
       <span className="toolbar-separator" aria-hidden="true" />
 
-      {onToggleNotes && (
+      <DicoButton />
+
+{onToggleNotes && (
         <button
           type="button"
           className={notesOpen ? 'toolbar-notes-btn active' : 'toolbar-notes-btn'}
