@@ -2334,3 +2334,10 @@ button.typo-restore-btn:disabled,
 html.focus-mode .dico-panel { display: none !important; }
 @media (max-width: 1100px) { .dico-panel { width: 240px; } }
 .dico-link { width: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* 1.10 : barre d outils resserree, sans defilement sur un ecran de 1536 px. */
+.toolbar { gap: 5px; padding-left: 10px; padding-right: 10px; }
+.toolbar button { padding-left: 9px; padding-right: 9px; }
+.toolbar > .toolbar-notes-btn, .toolbar > .toolbar-dico-btn, .toolbar > .toolbar-focus-btn, .toolbar > .toolbar-session-slot { margin-left: 0; }
+.toolbar .toolbar-font-size-control::after, .toolbar .toolbar-color-control::after { right: -3px; }
+.toolbar .toolbar-font-size-control::before { left: -3px; }
