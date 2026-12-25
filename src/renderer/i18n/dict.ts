@@ -159,6 +159,10 @@ export const fr = {
   updateDownloadingToast: 'Téléchargement de la mise à jour… {percent} %',
   updateRetryBtn: 'Réessayer',
   settingsSectionTimer: 'Minuteur',
+  settingsSectionSessionsTimer: 'Sessions et minuteur',
+  statsHeaderBtn: 'Statistiques',
+  exportGroupQuick: 'Export rapide',
+  exportGroupBackup: 'Copie de secours',
   settingsSectionSessions: 'Sessions d’écriture',
 
   timerSoundEnabledLabel:
@@ -1571,6 +1575,10 @@ export const en: Record<TranslationKey, string> = {
   updateDownloadingToast: 'Downloading update… {percent}%',
   updateRetryBtn: 'Retry',
   settingsSectionTimer: 'Timer',
+  settingsSectionSessionsTimer: 'Sessions and timer',
+  statsHeaderBtn: 'Statistics',
+  exportGroupQuick: 'Quick export',
+  exportGroupBackup: 'Backup copy',
   settingsSectionSessions:
     'Writing sessions',
 

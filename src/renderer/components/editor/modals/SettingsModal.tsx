@@ -41,7 +41,6 @@ type EditorSettingsTab =
   | 'appearance'
   | 'writing'
   | 'correction'
-  | 'timer'
   | 'sessions'
   | 'backups'
   | 'updates'
@@ -53,8 +52,7 @@ const EDITOR_TABS: SettingsTabDef<EditorSettingsTab>[] = [
   { id: 'appearance', labelKey: 'settingsSectionAppearance' },
   { id: 'writing', labelKey: 'settingsSectionWriting' },
   { id: 'correction', labelKey: 'settingsSectionCorrection' },
-  { id: 'timer', labelKey: 'settingsSectionTimer' },
-  { id: 'sessions', labelKey: 'settingsSectionSessions' },
+  { id: 'sessions', labelKey: 'settingsSectionSessionsTimer' },
   { id: 'backups', labelKey: 'settingsSectionBackups' },
   { id: 'updates', labelKey: 'settingsSectionUpdates' },
   { id: 'help', labelKey: 'settingsSectionHelp' },
@@ -265,7 +263,8 @@ export function SettingsModal({
           />
         )}
 
-        {tab === 'timer' && (
+        {/* Un seul onglet : le minuteur, puis les sessions. */}
+        {tab === 'sessions' && (
           <div className="settings-section">
             <h4 className="settings-section-title">
               {t('settingsSectionTimer')}

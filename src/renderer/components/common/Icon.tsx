@@ -45,6 +45,7 @@ export type IconName =
   | 'relations'
   | 'timeline'
   | 'notes'
+  | 'stats'
   | 'refresh'
   | "copy"
   | "wbFolder"
@@ -95,6 +96,7 @@ const ICON_PATHS: Record<IconName, string> = {
   relations: 'M4 6A2 2 0 1 0 8 6A2 2 0 1 0 4 6ZM16 6A2 2 0 1 0 20 6A2 2 0 1 0 16 6ZM10 18A2 2 0 1 0 14 18A2 2 0 1 0 10 18ZM8 6H16M6.9 7.8L11.1 16.2M17.1 7.8L12.9 16.2',
   timeline: 'M3 12H21M7 8V16M12 10V14M17 8V16',
   notes: 'M6 3H14L19 8V20A1 1 0 0 1 18 21H6A1 1 0 0 1 5 20V4A1 1 0 0 1 6 3ZM14 3V8H19M8.5 12.5H15.5M8.5 16.5H15.5',
+  stats: 'M4 20H20M7 20V12M12 20V5M17 20V9',
   refresh: 'M21 12A9 9 0 1 1 12 3C14.52 3 16.93 4 18.74 5.74L21 8M21 3V8H16'
 };
 

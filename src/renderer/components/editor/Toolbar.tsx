@@ -1667,8 +1667,7 @@ export function Toolbar({
         <Icon name="replace" />
       </button>
 
-      <span className="toolbar-separator" aria-hidden="true" />
-
+      {/* Les outils d'aide sont colles au bord droit (voir .toolbar-dico-btn). */}
       <DicoButton />
 
 {onToggleNotes && (

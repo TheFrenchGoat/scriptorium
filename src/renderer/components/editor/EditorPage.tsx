@@ -1420,7 +1420,16 @@ export function EditorPage({
         </div>
 
         <div className="header-actions">
-          <Dropdown
+          <button
+            id="btnStats"
+     type="button"
+     onClick={() => { setStatsOpen(true); }}
+   >
+     <Icon name="stats" size={15} />{' '}
+     {t('statsHeaderBtn')}
+          </button>
+
+   <Dropdown
             label={
               <>
                 <Icon name="exportFile" size={15} />{' '}
@@ -1452,10 +1461,14 @@ export function EditorPage({
                   )
                   .map(
                   (action) => (
-                    <DropdownItem
-                      key={
-                        action.key
-                      }
+      <React.Fragment key={action.key}>
+        {controller.isScreenplayProject() && action.key === 'txt' && (
+          <div className="dropdown-group-title">{t('exportGroupQuick')}</div>
+        )}
+ {controller.isScreenplayProject() && action.key === 'project' && (
+   <div className="dropdown-group-title">{t('exportGroupBackup')}</div>
+ )}
+      <DropdownItem
                       onSelect={() => {
                         close();
 
@@ -1468,6 +1481,7 @@ export function EditorPage({
                         action.labelKey
                       )}
                     </DropdownItem>
+      </React.Fragment>
                   )
                 )}
               </>
