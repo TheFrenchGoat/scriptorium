@@ -67,7 +67,7 @@ test('Derniers symboles en icones et ordre de la barre d outils', async () => {
       const debut = noms.indexOf('replace');
       return debut < 0 ? '' : noms.slice(debut).join(',');
     });
-    expect(ordre).toBe('replace,sep,notes,session,focus');
+    expect(ordre).toBe('replace,sep,autre,notes,session,focus');
 
     // Session et Concentration restent colles a Notes (plus de marge automatique).
     const mesures = await page.evaluate(() => {
