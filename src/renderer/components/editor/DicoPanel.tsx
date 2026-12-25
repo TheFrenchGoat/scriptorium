@@ -1,6 +1,7 @@
 // Panneau Dictionnaire (roman et scenario), entierement hors ligne.
 import React, { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
+import { Icon } from "../common/Icon";
 import { alliterations, byDefinition, definitions, field, rhymes, synonyms, type DicoGroup } from "../../lib/dico-data";
 import { FIGURES } from "../../lib/dico-figures";
 import { closeDico, toggleDico, useDico } from "../../lib/dico-store";
@@ -22,7 +23,7 @@ export function DicoButton(): React.ReactElement {
   return (
     <button type="button" className={open ? "toolbar-dico-btn active" : "toolbar-dico-btn"} title={label + " (FR)"} aria-pressed={open}
       onMouseDown={(event) => { event.preventDefault(); }} onClick={() => { toggleDico(); }}>
-      {label}
+      <Icon name="dictionary" size={15} />{label}
     </button>
   );
 }

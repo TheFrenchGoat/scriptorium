@@ -41,6 +41,7 @@
 }
 
 .toolbar-session-slot:empty { display: none; }
+#btnSession { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
 /* ---------- Petit panneau de session, sous le bouton (portail sur body) ---------- */
 .session-pop {

@@ -21,6 +21,7 @@ import React, {
 import { createPortal } from 'react-dom';
 import { useI18n } from '../../i18n';
 import { Modal } from '../common/Modal';
+import { Icon } from '../common/Icon';
 import {
   startTimerSoundLoop,
   type TimerSoundId
@@ -1778,13 +1779,15 @@ export function Timer({
         type="button"
         className={buttonClassName || undefined}
         title={t('sessionBtnTitle')}
+        aria-label={currentSession ? undefined : t('sessionBtn')}
         aria-haspopup="dialog"
         aria-expanded={panelOpen}
         onClick={() => {
           setPanelOpen((open) => !open);
         }}
       >
-        {buttonLabel}
+        <Icon name="stopwatch" size={15} />
+        {currentSession ? buttonLabel : null}
       </button>
     </div>
   );

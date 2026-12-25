@@ -1676,11 +1676,12 @@ export function Toolbar({
           type="button"
           className={notesOpen ? 'toolbar-notes-btn active' : 'toolbar-notes-btn'}
           title={sceneWords(t('notesBtnTitle'))}
+          aria-label={t('notesBtn')}
           aria-pressed={notesOpen}
           onMouseDown={(event) => { event.preventDefault(); }}
           onClick={() => { onToggleNotes(); }}
         >
-          <Icon name="notes" size={15} />{' '}{t('notesBtn')}
+          <Icon name="notes" size={15} />
           {notesHasContent && <span className="toolbar-notes-dot" aria-hidden="true" />}
         </button>
       )}

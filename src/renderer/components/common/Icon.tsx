@@ -47,10 +47,14 @@ export type IconName =
   | 'notes'
   | 'refresh'
   | "copy"
-  | "wbFolder";
+  | "wbFolder"
+  | 'stopwatch'
+  | 'dictionary';
 
 // Traces sur une grille de 24 x 24.
 const ICON_PATHS: Record<IconName, string> = {
+  stopwatch: 'M12 6A8 8 0 1 0 12 22A8 8 0 1 0 12 6ZM12 14V10M9.5 2H14.5M12 2V6M18.5 7.5L20 6',
+  dictionary: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19V21H6.5A1.5 1.5 0 0 1 5 19.5ZM5 19.5A1.5 1.5 0 0 1 6.5 18H19M9 14L12 7L15 14M10.1 11.5H13.9',
   wbFolder: "M3 6.5A1.5 1.5 0 0 1 4.5 5H9L11 7.5H19.5A1.5 1.5 0 0 1 21 9V17.5A1.5 1.5 0 0 1 19.5 19H4.5A1.5 1.5 0 0 1 3 17.5Z",
   copy: 'M9 9H19A1 1 0 0 1 20 10V20A1 1 0 0 1 19 21H9A1 1 0 0 1 8 20V10A1 1 0 0 1 9 9ZM5 15H4.5A1.5 1.5 0 0 1 3 13.5V4.5A1.5 1.5 0 0 1 4.5 3H13.5A1.5 1.5 0 0 1 15 4.5V5',
   undo: 'M9 14L4 9L9 4M4 9H14.5A5.5 5.5 0 0 1 14.5 20H11',
