@@ -884,9 +884,9 @@ export interface AutoReplaceSettings {
 export type ExportFormat = 'pdf' | 'docx' | 'odt' | 'epub' | 'txt' | 'md';
 
 /** Modèle de mise en page appliqué à un roman. */
-export type ExportTemplateId = 'manuscript' | 'novel';
+export type ExportTemplateId = 'manuscript' | 'novel' | 'pocket' | 'large';
 
-export type ExportPageSize = 'a4' | 'a5' | 'letter';
+export type ExportPageSize = 'a4' | 'a5' | 'letter' | 'pocket' | 'large';
 
 /** Place de la bible de l’univers dans l’export. */
 export type ExportBibleMode = 'none' | 'appendix' | 'only';

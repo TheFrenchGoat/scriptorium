@@ -18,9 +18,9 @@ import type {
 
 export const EXPORT_FORMATS: readonly ExportFormat[] = ['pdf', 'docx', 'odt', 'epub', 'txt', 'md'];
 
-export const EXPORT_TEMPLATE_IDS: readonly ExportTemplateId[] = ['manuscript', 'novel'];
+export const EXPORT_TEMPLATE_IDS: readonly ExportTemplateId[] = ['manuscript', 'novel', 'pocket', 'large'];
 
-export const EXPORT_PAGE_SIZES: readonly ExportPageSize[] = ['a4', 'a5', 'letter'];
+export const EXPORT_PAGE_SIZES: readonly ExportPageSize[] = ['a4', 'a5', 'letter', 'pocket', 'large'];
 
 export const EXPORT_BIBLE_MODES: readonly ExportBibleMode[] = ['none', 'appendix', 'only'];
 
@@ -47,7 +47,11 @@ export const EXPORT_PAGE_SIZES_MM: Readonly<
 > = {
   a4: { width: 210, height: 297 },
   a5: { width: 148, height: 210 },
-  letter: { width: 215.9, height: 279.4 }
+  letter: { width: 215.9, height: 279.4 },
+  /** Livre de poche (11 x 18 cm). */
+  pocket: { width: 110, height: 180 },
+  /** Grand format (15,5 x 24 cm). */
+  large: { width: 155, height: 240 }
 };
 
 /** Polices proposées dans la fenêtre d’export. */
@@ -107,6 +111,40 @@ export const EXPORT_TEMPLATES: Readonly<Record<ExportTemplateId, ExportTemplateP
       fontFamily: 'Georgia',
       fontSize: 11,
       lineHeight: 1.3,
+      marginCm: 2,
+      justify: true,
+      firstLineIndentCm: 0.8,
+      pageNumbers: true
+    },
+    runningHeader: false,
+    chapterOnNewPage: true,
+    sceneSeparator: 'asterism'
+  },
+
+  /** Livre de poche, prêt à imprimer. */
+  pocket: {
+    layout: {
+      pageSize: 'pocket',
+      fontFamily: 'Georgia',
+      fontSize: 10,
+      lineHeight: 1.3,
+      marginCm: 1.4,
+      justify: true,
+      firstLineIndentCm: 0.6,
+      pageNumbers: true
+    },
+    runningHeader: false,
+    chapterOnNewPage: true,
+    sceneSeparator: 'asterism'
+  },
+
+  /** Grand format broché, prêt à imprimer. */
+  large: {
+    layout: {
+      pageSize: 'large',
+      fontFamily: 'Georgia',
+      fontSize: 11,
+      lineHeight: 1.35,
       marginCm: 2,
       justify: true,
       firstLineIndentCm: 0.8,

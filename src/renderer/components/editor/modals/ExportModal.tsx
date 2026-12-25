@@ -53,13 +53,17 @@ const FORMAT_CHOICES: Choice<ExportFormat>[] = [
 
 const TEMPLATE_CHOICES: Choice<ExportTemplateId>[] = [
   { value: 'manuscript', labelKey: 'exportTemplateManuscript' },
-  { value: 'novel', labelKey: 'exportTemplateNovel' }
+  { value: 'novel', labelKey: 'exportTemplateNovel' },
+  { value: 'pocket', labelKey: 'exportTemplatePocket' },
+  { value: 'large', labelKey: 'exportTemplateLarge' }
 ];
 
 const PAGE_SIZE_CHOICES: Choice<ExportPageSize>[] = [
   { value: 'a4', labelKey: 'exportPageA4' },
   { value: 'a5', labelKey: 'exportPageA5' },
-  { value: 'letter', labelKey: 'exportPageLetter' }
+  { value: 'letter', labelKey: 'exportPageLetter' },
+  { value: 'pocket', labelKey: 'exportPagePocket' },
+  { value: 'large', labelKey: 'exportPageLarge' }
 ];
 
 const LINE_HEIGHT_CHOICES: Choice<number>[] = [
