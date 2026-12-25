@@ -1,3 +1,4 @@
+import { watchSceneResume } from '../../lib/scene-resume';
 // src/renderer/components/editor/ScreenplayEditor.tsx
 //
 // Éditeur principal d’un scénario.
@@ -688,6 +689,9 @@ export function ScreenplayEditor({
   }, [publishHistoryState]);
 
   const scenes = screenplay.scenes ?? [];
+
+  // Reprendre la ou l'on ecrivait dans la scene choisie.
+  useEffect(() => watchSceneResume(activeSceneId), [activeSceneId]);
   const language = screenplay.settings.conventionLanguage;
 
   /*

@@ -89,6 +89,9 @@ interface NotesPanelProps {
   focusRequest?: { id: string; n: number } | null;
   request?: CommentCapture | null;
   onRequestHandled?: () => void;
+  /** Scenario : titre de la scene, et pas encore de commentaires. */
+  label?: string;
+  sceneMode?: boolean;
 }
 
 interface Draft {
@@ -103,6 +106,7 @@ export function NotesPanel({
   request = null,
   focusRequest = null,
   onRequestHandled
+  , label, sceneMode = false
 }: NotesPanelProps): React.ReactElement {
   const { t, lang } = useI18n();
 
@@ -338,9 +342,9 @@ export function NotesPanel({
       {chapterName ? (
         <div className="notes-panel-body">
           <label className="notes-panel-label" htmlFor="notesChapterText">
-            {t('notesChapterLabel')}
+            {sceneMode ? (lang === 'en' ? 'Scene note' : 'Note de la sc\u00e8ne') : t('notesChapterLabel')}
           </label>
-          <div className="notes-panel-chapter" title={chapterName}>{chapterName}</div>
+          <div className="notes-panel-chapter" title={label ?? chapterName}>{label ?? chapterName}</div>
           <textarea
             id="notesChapterText"
             className="notes-panel-textarea"
@@ -351,9 +355,9 @@ export function NotesPanel({
             onBlur={() => { flushRef.current(); }}
             onKeyDown={stopEditorKeys}
           />
-          <p className="notes-panel-hint">{t('notesChapterHint')}</p>
+          <p className="notes-panel-hint">{sceneMode ? (lang === 'en' ? 'This note is not exported.' : 'Cette note n\u2019est pas export\u00e9e.') : t('notesChapterHint')}</p>
 
-          <div className="notes-comments">
+          <div className="notes-comments" style={sceneMode ? { display: 'none' } : undefined}>
             <div className="notes-comments-head">
               <span className="notes-panel-label">{t('commentsLabel')} ({comments.length})</span>
               {resolvedCount > 0 && (

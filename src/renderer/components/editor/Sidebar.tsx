@@ -1,3 +1,4 @@
+import { hasEntry, sceneLabel, sceneWordCounts } from '../../../shared/scene-keys';
 // src/renderer/components/editor/Sidebar.tsx
 //
 // Barre latérale de l’éditeur.
@@ -203,6 +204,7 @@ export function Sidebar({
         (chapterMetaMap[chapterName]?.targetWords ?? 0) > 0
     )
       ? getCachedChapterWordCounts(data)
+      : isScreenplay ? sceneWordCounts(scenes)
       : {};
 
   const [
@@ -1106,6 +1108,12 @@ export function Sidebar({
                             1
                           }
                           type="scene"
+                          statusColor={chapterColorOf(chapterMetaMap[scene.id])}
+                          statusTitle={chapterStatusTitle(scene.id)}
+                          progress={chapterProgress(chapterWordCounts[scene.id] ?? 0, chapterMetaMap[scene.id])}
+                          onStatusClick={(anchor) => {
+                            setChapterStatusMenu((previous) => (previous && previous.name === scene.id ? null : { name: scene.id, anchor }));
+                          }}
                           current={
                             activeTab ===
                               scene.id &&
@@ -1550,17 +1558,18 @@ export function Sidebar({
       ) : null}
 
       {chapterStatusMenu &&
-      data.chapters[chapterStatusMenu.name] !== undefined ? (
+      hasEntry(data, chapterStatusMenu.name) ? (
         <ChapterStatusMenu
           key={chapterStatusMenu.name}
           anchor={chapterStatusMenu.anchor}
-          chapterName={chapterStatusMenu.name}
+          chapterName={sceneLabel(data, chapterStatusMenu.name) ?? chapterStatusMenu.name}
           meta={chapterMetaMap[chapterStatusMenu.name] ?? {}}
-          words={getCachedChapterStats(
+          words={isScreenplay ? (chapterWordCounts[chapterStatusMenu.name] ?? 0) : getCachedChapterStats(
             data,
             chapterStatusMenu.name
           ).words}
-          onChange={(chapterName, patch) => {
+          onChange={(_label, patch) => {
+            const chapterName = chapterStatusMenu.name;
             controller.setChapterMeta(
               chapterName,
               patch

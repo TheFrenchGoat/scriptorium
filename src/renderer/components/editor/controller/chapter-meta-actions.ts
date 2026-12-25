@@ -1,3 +1,4 @@
+import { hasEntry } from '../../../../shared/scene-keys';
 // src/renderer/components/editor/controller/chapter-meta-actions.ts
 // Notes, métadonnées et commentaires de chapitre (sortis de useEditorController, étape 4c-4).
 
@@ -54,7 +55,7 @@ export function createChapterMetaActions(ctx: ChapterMetaActionsContext): Chapte
     /** Modifie l’état, la couleur ou l’objectif d’un chapitre, puis sauvegarde. */
     setChapterMeta(name: string, patch: ChapterMetaPatch): void {
       const data = s.projectData;
-      if (!data || !Object.prototype.hasOwnProperty.call(data.chapters, name)) return;
+      if (!data || !hasEntry(data, name)) return;
       const map: Record<string, ChapterMeta> = { ...(data.chapterMeta ?? {}) };
       const next = applyChapterMetaPatch(map[name], patch);
       if (next) map[name] = next;
@@ -74,7 +75,7 @@ export function createChapterMetaActions(ctx: ChapterMetaActionsContext): Chapte
     /** Modifie la note du chapitre puis sauvegarde ; un texte vide supprime la note. */
     setChapterNote(name: string, text: string): void {
       const data = s.projectData;
-      if (!data || !Object.prototype.hasOwnProperty.call(data.chapters, name)) return;
+      if (!data || !hasEntry(data, name)) return;
       const nextText = text.trim().length > 0 ? text : '';
       const before = data.chapterNotes?.[name] ?? '';
       if (before === nextText) return;

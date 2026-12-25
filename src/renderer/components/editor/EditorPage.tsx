@@ -1,3 +1,4 @@
+import { sceneLabel } from '../../../shared/scene-keys';
 import { shortcutAction, shortcutFreed, shortcutKey } from '../../lib/shortcuts';
 // src/renderer/components/editor/EditorPage.tsx
 //
@@ -1484,8 +1485,8 @@ export function EditorPage({
         focusMode={focusMode}
         onToggleFocusMode={() => { setFocusMode((value) => !value); }}
         notesOpen={notesOpen}
-        notesHasContent={Boolean(activeTab && activeType === 'chapter' && (controller.getChapterNote(activeTab).trim() || controller.getChapterComments(activeTab).some((comment) => !comment.resolved)))}
-        onToggleNotes={controller.isScreenplayProject() ? undefined : () => { setNotesOpen((value) => !value); }}
+        notesHasContent={Boolean(activeTab && (activeType === 'chapter' || activeType === 'scene') && (controller.getChapterNote(activeTab).trim() || controller.getChapterComments(activeTab).some((comment) => !comment.resolved)))}
+        onToggleNotes={() => { setNotesOpen((value) => !value); }}
         onOpenGlobalSearch={() => {
           setOpenModal(
             'globalSearch'
@@ -1705,10 +1706,12 @@ export function EditorPage({
             }}
           />
         )}
-        {notesOpen && !controller.isScreenplayProject() && (
+        {notesOpen && (
           <NotesPanel
             controller={controller}
-            chapterName={activeTab && activeType === 'chapter' ? activeTab : null}
+            chapterName={activeTab && (activeType === 'chapter' || activeType === 'scene') ? activeTab : null}
+            sceneMode={controller.isScreenplayProject()}
+            label={sceneLabel(controller.data(), activeTab)}
             onClose={() => { setNotesOpen(false); }}
             request={commentRequest}
             onRequestHandled={() => { setCommentRequest(null); }}

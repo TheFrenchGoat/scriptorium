@@ -56,7 +56,7 @@ export function ShortcutsEditor(): ReactElement {
       </ul>
       {message && <p role="alert">{message}</p>}
       <button type="button" data-shortcut-reset onClick={() => { resetShortcuts(); setWaiting(null); setMessage(''); setVersion((value) => value + 1); }}>{say('R\u00e9tablir les raccourcis d\u2019origine', 'Restore default shortcuts')}</button>
-      <p className="backup-section-hint">{say('Raccourcis fixes :', 'Fixed shortcuts:')}</p>
+      <p className="backup-section-hint" style={{ marginTop: 18 }}>{say('Raccourcis fixes :', 'Fixed shortcuts:')}</p>
     </>
   );
 }

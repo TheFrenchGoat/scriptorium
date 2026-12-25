@@ -1,3 +1,4 @@
+import { withSceneKeys } from './scene-keys';
 import { cleanWbMapScales } from './wb-travel';
 import { cleanWbMapImage, cleanWbMapName, cleanWbMapPins, cleanWbMaps } from "./wb-map";
 import { cleanWbDrawings } from "./wb-draw";
@@ -1628,7 +1629,7 @@ export function sanitizeProjectData(projectData: unknown): ProjectData {
   };
 
   if (projectData.chapterMeta !== undefined) {
-    const chapterMeta = sanitizeChapterMeta(projectData.chapterMeta, result.chapters);
+    const chapterMeta = sanitizeChapterMeta(projectData.chapterMeta, withSceneKeys(projectData, result.chapters));
     if (chapterMeta) result.chapterMeta = chapterMeta;
   }
   if (projectData.autoReplace !== undefined) {
@@ -1639,7 +1640,7 @@ export function sanitizeProjectData(projectData: unknown): ProjectData {
     result.typography = sanitizeTypography(projectData.typography);
   }
   if (projectData.chapterNotes !== undefined) {
-    const chapterNotes = sanitizeChapterNotes(projectData.chapterNotes, result.chapters);
+    const chapterNotes = sanitizeChapterNotes(projectData.chapterNotes, withSceneKeys(projectData, result.chapters));
     if (chapterNotes) result.chapterNotes = chapterNotes;
   }
   if (projectData.chapterComments !== undefined) {
