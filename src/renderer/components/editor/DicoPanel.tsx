@@ -102,8 +102,12 @@ export function DicoPanel(): React.ReactElement | null {
         {groups !== null && groups.length === 0 && <p className="dico-note">{en ? "No result." : "Aucun r\u00e9sultat."}</p>}
         {tab !== "figures" && groups?.map((group, index) => (
           <div key={index}>
-            {group.title && <h5>{group.title}</h5>}
-            {group.lines && <ol>{group.lines.map((line, i) => <li key={i}>{line}</li>)}</ol>}
+            {group.title && (group.link
+              ? <h5><button type="button" className="dico-link" onClick={() => { setTab("def"); search(group.link ?? ""); }}>{group.title}</button></h5>
+              : <h5>{group.title}</h5>)}
+            {group.lines && (group.link
+              ? group.lines.map((line, i) => <p key={i}>{line}</p>)
+              : <ol>{group.lines.map((line, i) => <li key={i}>{line}</li>)}</ol>)}
             {group.words && (
               <div className="dico-words">
                 {group.words.map((item) => (

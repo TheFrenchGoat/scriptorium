@@ -2333,3 +2333,4 @@ button.typo-restore-btn:disabled,
 .dico-source { margin: 0; padding: 6px 12px; font-size: 10px; color: var(--text-muted); border-top: 1px solid var(--border); }
 html.focus-mode .dico-panel { display: none !important; }
 @media (max-width: 1100px) { .dico-panel { width: 240px; } }
+.dico-link { width: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }

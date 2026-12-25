@@ -6,6 +6,15 @@ type Credit = { name: string; license: string; site?: string; fr?: string; en?: 
 
 const GROUPS: { fr: string; en: string; items: Credit[] }[] = [
   {
+    fr: "Dictionnaire (donn\u00e9es filtr\u00e9es pour Scriptorium)",
+    en: "Dictionary (data filtered for Scriptorium)",
+    items: [
+      { name: "Wiktionnaire, via kaikki.org", license: "CC BY-SA", site: "fr.wiktionary.org" },
+      { name: "Lexique 3.83 (B. New, C. Pallier)", license: "CC BY-SA 4.0", site: "lexique.org" },
+      { name: "Thesaurus fran\u00e7ais (Fr\u00e9d\u00e9ric Labb\u00e9)", license: "LGPL 2.1+", site: "grammalecte.net" }
+    ]
+  },
+  {
     fr: "Correction",
     en: "Proofreading",
     items: [

@@ -1,5 +1,5 @@
 // Dictionnaire hors ligne : lecture des fichiers de public/dico et recherches.
-export interface DicoGroup { title?: string; words?: string[]; lines?: string[]; }
+export interface DicoGroup { link?: string; title?: string; words?: string[]; lines?: string[]; }
 
 type Defs = Record<string, [string, string[]][]>;
 type Lists = Record<string, string[]>;
@@ -73,7 +73,7 @@ const POS: Record<string, string> = { noun: "Nom", verb: "Verbe", adj: "Adjectif
 
 export async function definitions(word: string): Promise<DicoGroup[]> {
   const found = await lookup(await load<Defs>("definitions"), word);
-  if (!found) return [];
+  if (!found) return word.trim().includes(" ") ? byDefinition(word) : [];
   return found.value.map(([pos, glosses]) => ({ title: found.head + " \u00b7 " + (POS[pos] ?? pos), lines: glosses }));
 }
 
@@ -153,7 +153,7 @@ export async function alliterations(word: string): Promise<DicoGroup[]> {
 
 const SKIP = new Set("les des une aux avec pour dans sur par qui que quoi est son ses elle lui leur quand comme quelque chose qu on".split(" "));
 
-// Recherche inverse : les mots courants dont une definition contient tous les mots saisis.
+// Recherche dans les definitions : mots dont une definition contient la saisie.
 export async function byDefinition(query: string): Promise<DicoGroup[]> {
   const wanted = norm(query)
     .split(/[^\p{L}-]+/u)
@@ -162,20 +162,27 @@ export async function byDefinition(query: string): Promise<DicoGroup[]> {
   if (wanted.length === 0) return [];
   const defs = await load<Defs>("definitions");
   const index = await sounds();
-  const hits: { word: string; first: number; freq: number }[] = [];
-  for (const [lemma, freq] of index.lemmas) {
-    const head = own(defs, lemma) ? lemma : pretty(lemma);
-    const entries = own(defs, head);
-    if (!entries || wanted.includes(lemma)) continue;
-    let first = -1;
-    for (const [, glosses] of entries) {
-      glosses.forEach((gloss, rank) => {
-        const text = " " + gloss.toLowerCase().replace(/[\u0027\u2019,.;:()]/g, " ");
-        if (wanted.every((t) => text.includes(" " + t))) first = Math.max(first, rank === 0 ? 1 : 0);
-      });
+  // Laisse le temps d'afficher le message de recherche.
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const little = "(?:(?:de|du|des|d|la|le|les|l|\u00e0|au|un|une|en) ){0,2}";
+  const phrase = new RegExp(" " + wanted.join("\\p{L}* " + little), "u");
+  const hits: { word: string; pos: string; gloss: string; score: number; freq: number }[] = [];
+  for (const head of Object.keys(defs)) {
+    if (wanted.includes(head)) continue;
+    let best: { pos: string; gloss: string; score: number } | null = null;
+    for (const [pos, glosses] of own(defs, head) ?? []) {
+      for (let rank = 0; rank < glosses.length; rank += 1) {
+        const gloss = glosses[rank] ?? "";
+        const lower = gloss.toLowerCase();
+        if (!wanted.every((t) => lower.includes(t))) continue;
+        const text = " " + lower.replace(/[^\p{L}-]+/gu, " ") + " ";
+        if (!wanted.every((t) => text.includes(" " + t))) continue;
+        const score = (phrase.test(text) ? 2 : 0) + (rank === 0 ? 1 : 0);
+        if (!best || score > best.score) best = { pos, gloss, score };
+      }
     }
-    if (first >= 0) hits.push({ word: head, first, freq });
+    if (best) hits.push({ word: head, ...best, freq: index.lemmas.get(fold(head)) ?? 0 });
   }
-  hits.sort((a, b) => b.first - a.first || b.freq - a.freq);
-  return hits.length ? [{ title: "Mots possibles", words: hits.slice(0, 60).map((h) => h.word) }] : [];
+  hits.sort((a, b) => b.score - a.score || b.freq - a.freq);
+  return hits.slice(0, 60).map((h) => ({ title: h.word + " \u00b7 " + (POS[h.pos] ?? h.pos), link: h.word, lines: [h.gloss] }));
 }
