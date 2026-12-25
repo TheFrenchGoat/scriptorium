@@ -9,6 +9,27 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: "1.10.0",
+    fr: [
+      "Dictionnaire fran\u00e7ais hors ligne : d\u00e9finitions, synonymes, antonymes, champ lexical, rimes, allit\u00e9rations et figures de style (bouton, clic droit ou Ctrl+D).",
+      "Retrouvez un mot par sa d\u00e9finition, par exemple en tapant quelques mots qui le d\u00e9crivent.",
+      "Sc\u00e9nario : \u00e9tat, couleur, objectif et note pour chaque sc\u00e8ne, commentaires et reprise \u00e0 l\u2019endroit o\u00f9 vous \u00e9criviez.",
+      "Export du sc\u00e9nario : choisissez les sc\u00e8nes et ajoutez votre bible.",
+      "Raccourcis clavier modifiables et tri des projets.",
+      "Barre d\u2019outils all\u00e9g\u00e9e avec de nouvelles ic\u00f4nes, et pourcentage de zoom dans la barre du bas.",
+      "Nouvel onglet Cr\u00e9dits dans les Param\u00e8tres."
+    ],
+    en: [
+      "Offline French dictionary: definitions, synonyms, antonyms, related words, rhymes, alliteration and figures of speech (button, right-click or Ctrl+D).",
+      "Find a word from its meaning by typing a few words that describe it.",
+      "Screenplays: status, color, goal and note for each scene, comments, and resume where you were writing.",
+      "Screenplay export: choose the scenes and add your story bible.",
+      "Customizable keyboard shortcuts and project sorting.",
+      "Lighter toolbar with new icons, and zoom percentage in the bottom bar.",
+      "New Credits tab in Settings."
+    ]
+  },
+  {
     version: "1.9.0",
     fr: [
       "Cartes : cr\u00e9ez-en plusieurs, partez d\u2019une page vierge et dessinez terrains, routes, rivi\u00e8res, voies ferr\u00e9es, b\u00e2timents et textes.",
