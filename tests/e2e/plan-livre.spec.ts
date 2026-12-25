@@ -31,6 +31,13 @@ test("grille d intrigue : colonne, resume, ordre et ouverture", async () => {
     await rows.first().locator("textarea.plot-cell-summary").fill("Le depart");
     await rows.first().locator("textarea.plot-cell").last().fill("Premier indice");
     await rows.first().locator("textarea.plot-cell").last().press("Tab");
+    // Un long resume agrandit la ligne : toutes ses zones de texte suivent.
+    await rows.first().locator("textarea.plot-cell-summary").fill("Une ligne\n".repeat(12));
+    const heights = await rows.first().locator("textarea.plot-cell").evaluateAll((cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().height)));
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+    expect(heights[0]).toBeGreaterThan(150);
+    await rows.first().locator("textarea.plot-cell-summary").fill("Le depart");
+    await rows.first().locator("textarea.plot-cell-summary").press("Tab");
     await rows.first().locator(".plot-down").click();
     await expect(rows.first().locator(".plot-title")).toHaveText("Deux");
     await expect(rows.nth(1).locator("textarea.plot-cell-summary")).toHaveValue("Le depart");
