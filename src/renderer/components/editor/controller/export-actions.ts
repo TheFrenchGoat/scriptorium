@@ -153,7 +153,7 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
       try { // indicateur export : debut
       const complete = isScreenplayData(s.projectData) ? s.projectData.screenplay : null;
       // Fenetre d export : scenes choisies et bible de l univers.
-      const chosen = selection && complete ? chooseScreenplayExport(s.projectData, complete, registry) : null;
+      const chosen = selection && complete ? chooseScreenplayExport(kind === "fountain" ? { ...s.projectData, exportSettings: { ...normalizeExportSettings(s.projectData.exportSettings), bible: { ...normalizeExportSettings(s.projectData.exportSettings).bible, mode: "none" } } } : s.projectData, complete, registry) : null;
       const screenplay = chosen ? chosen.screenplay : complete;
       const appendix: ScreenplayAppendix[] = chosen ? chosen.appendix : [];
 

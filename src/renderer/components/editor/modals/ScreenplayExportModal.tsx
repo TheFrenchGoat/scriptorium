@@ -59,7 +59,7 @@ export function ScreenplayExportModal({ screenplay, bibleCategories, initialSett
   const confirm = () => {
     const next: ExportSettings = fountain ? settings : { ...settings, format: format as ExportFormat };
     // Fountain est un format de scenario : la bible n y est jamais ajoutee.
-    onExport(fountain ? { ...next, bible: { ...next.bible, mode: "none" } } : next, format);
+    onExport(next, format);
   };
 
   return (
