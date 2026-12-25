@@ -242,7 +242,7 @@ function docxScenes(doc: ScreenplayExportDocument, g: PageGeometry): Paragraph[]
   const out: Paragraph[] = [];
 
   doc.scenes.forEach((scene, index) => {
-    const headingChildren = doc.sceneNumbers
+    const headingChildren = doc.sceneNumbers && !scene.appendix
       ? [
           new TextRun({
             children: [String(scene.number), new Tab(), scene.heading],
@@ -256,11 +256,12 @@ function docxScenes(doc: ScreenplayExportDocument, g: PageGeometry): Paragraph[]
 
     out.push(
       new Paragraph({
+        pageBreakBefore: scene.appendix === "first" && index > 0,
         outlineLevel: 0,
         keepNext: true,
         keepLines: true,
         spacing: { before: index === 0 ? 0 : ptTwips(SCREENPLAY_HEADING_SPACE_PT) },
-        indent: doc.sceneNumbers ? { left: 0, hanging: twips(SCREENPLAY_NUMBER_OFFSET_CM) } : undefined,
+        indent: doc.sceneNumbers && !scene.appendix ? { left: 0, hanging: twips(SCREENPLAY_NUMBER_OFFSET_CM) } : undefined,
         children: headingChildren
       })
     );
@@ -563,6 +564,11 @@ function buildOdtContent(doc: ScreenplayExportDocument, title: TitleLayout | nul
   ];
   const body: string[] = [];
 
+  automatic.push(
+    "<style:style style:name=\"P3\" style:family=\"paragraph\" style:parent-style-name=\"Screenplay_20_Heading\">" +
+      "<style:paragraph-properties fo:break-before=\"page\"/></style:style>"
+  );
+
   const paragraph = (styleName: string, inner: string): string =>
     inner === ''
       ? `<text:p text:style-name="${styleName}"/>`
@@ -599,8 +605,8 @@ function buildOdtContent(doc: ScreenplayExportDocument, title: TitleLayout | nul
   }
 
   doc.scenes.forEach((scene, index) => {
-    const styleName = index === 0 ? 'P2' : 'Screenplay_20_Heading';
-    const inner = (doc.sceneNumbers ? `${scene.number}<text:tab/>` : '') + encodeText(scene.heading);
+    const styleName = scene.appendix === "first" && index > 0 ? "P3" : index === 0 ? 'P2' : 'Screenplay_20_Heading';
+    const inner = (doc.sceneNumbers && !scene.appendix ? `${scene.number}<text:tab/>` : '') + encodeText(scene.heading);
 
     body.push(`<text:h text:style-name="${styleName}" text:outline-level="1">${inner}</text:h>`);
 

@@ -1,3 +1,4 @@
+import { appendixDocument, appendixHtml, appendixText, chooseScreenplayExport, type ScreenplayAppendix } from "../../../lib/screenplay-appendix";
 // src/renderer/components/editor/controller/export-actions.ts
 // Actions d'export du controleur de l'editeur : reglages et apercu d'export,
 // export Word, PDF, ePub, texte, Markdown, Fountain et projet.
@@ -139,7 +140,7 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
       await window.api.saveProjects(s.projects);
     },
 
-    async exportAs(kind) {
+    async exportAs(kind, selection) {
       if (isExportBusy()) {
         showInfo(t('exportAlreadyRunning'));
         return;
@@ -150,9 +151,11 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
         return picked;
       };
       try { // indicateur export : debut
-      const screenplay = isScreenplayData(s.projectData)
-        ? s.projectData.screenplay
-        : null;
+      const complete = isScreenplayData(s.projectData) ? s.projectData.screenplay : null;
+      // Fenetre d export : scenes choisies et bible de l univers.
+      const chosen = selection && complete ? chooseScreenplayExport(s.projectData, complete, registry) : null;
+      const screenplay = chosen ? chosen.screenplay : complete;
+      const appendix: ScreenplayAppendix[] = chosen ? chosen.appendix : [];
 
       if (kind === 'fountain') {
         // Fountain : scenario uniquement (texte brut UTF-8).
@@ -197,7 +200,7 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
       if (
         kind !== 'project' &&
         screenplay &&
-        screenplay.scenes.length === 0
+        screenplay.scenes.length + appendix.length === 0
       ) {
         showInfo(t('nothingToExport'));
         return;
@@ -235,7 +238,7 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
           let fullText = '';
 
           if (screenplay) {
-            fullText = buildScreenplayPlainText(screenplay);
+            fullText = appendixText(buildScreenplayPlainText(screenplay), appendix, false);
           } else {
             fullText = renderExportText(buildNovelExportDocument());
           }
@@ -259,7 +262,7 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
           }
 
           const markdown = screenplay
-            ? buildScreenplayPlainText(screenplay)
+            ? appendixText(buildScreenplayPlainText(screenplay), appendix, true)
             : renderExportMarkdown(buildNovelExportDocument());
 
           await window.api.exportTxt(result.filePath, markdown);
@@ -281,7 +284,7 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
           }
 
           const html = screenplay
-            ? buildBasicScreenplayPrintHtml(projectName, screenplay)
+            ? appendixHtml(buildBasicScreenplayPrintHtml(projectName, screenplay), appendix)
             : renderExportHtml(buildNovelExportDocument());
 
           await window.api.exportPdf(result.filePath, html);
@@ -302,7 +305,7 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
             if (!screenplayResult.canceled && screenplayResult.filePath) {
               await window.api.exportScreenplayDocx(
                 screenplayResult.filePath,
-                buildScreenplayExportDocument(projectName, screenplay)
+                appendixDocument(buildScreenplayExportDocument(projectName, screenplay), appendix)
               );
 
               showInfo(t('exportDocxSuccess'));
@@ -342,7 +345,7 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
             if (!screenplayResult.canceled && screenplayResult.filePath) {
               await window.api.exportScreenplayOdt(
                 screenplayResult.filePath,
-                buildScreenplayExportDocument(projectName, screenplay)
+                appendixDocument(buildScreenplayExportDocument(projectName, screenplay), appendix)
               );
 
               showInfo(t('exportOdtSuccess'));

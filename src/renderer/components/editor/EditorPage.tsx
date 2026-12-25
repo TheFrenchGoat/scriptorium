@@ -49,7 +49,8 @@ import {
 } from '../common/Dropdown';
 import { Modal } from '../common/Modal';
 import { Icon } from '../common/Icon';
-import { ExportModal } from './modals/ExportModal';
+import { ExportModal } from "./modals/ExportModal";
+import { ScreenplayExportModal } from "./modals/ScreenplayExportModal";
 
 import { Sidebar } from './Sidebar';
 import { TabsBar } from './TabsBar';
@@ -1418,16 +1419,14 @@ export function EditorPage({
           >
             {(close) => (
               <>
-                {!controller.isScreenplayProject() && (
-                  <DropdownItem
-                    onSelect={() => {
-                      close();
-                      setExportModalOpen(true);
-                    }}
-                  >
-                    {t('exportDocumentItem')}
-                  </DropdownItem>
-                )}
+                <DropdownItem
+                  onSelect={() => {
+                    close();
+                    setExportModalOpen(true);
+                  }}
+                >
+                  {t("exportDocumentItem")}
+                </DropdownItem>
                 {exportActions
                   .filter(
                     (action) =>
@@ -1806,7 +1805,27 @@ export function EditorPage({
         }}
       />
 
-      {exportModalOpen && (
+      {exportModalOpen && controller.isScreenplayProject() && (
+        <ScreenplayExportModal
+          screenplay={controller.data().screenplay}
+          bibleCategories={controller.exportBibleCategories()}
+          initialSettings={controller.getExportSettings()}
+          onCancel={() => { setExportModalOpen(false); }}
+          onExport={(settings, format) => {
+            setExportModalOpen(false);
+            void (async () => {
+              try {
+                await controller.saveExportSettings(settings);
+              } catch (error) {
+                console.error("Reglages d export non enregistres :", error);
+              }
+              await controller.exportAs(format, true);
+            })();
+          }}
+        />
+      )}
+
+      {exportModalOpen && !controller.isScreenplayProject() && (
         <ExportModal
           projectName={projectName}
           chapterNames={controller.exportChapterNames()}

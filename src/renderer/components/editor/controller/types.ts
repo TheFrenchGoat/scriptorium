@@ -278,7 +278,7 @@ export interface EditorController {
   applyGrammarSuggestion(mark: HTMLElement, replacement: string): void;
   ignoreGrammarMark(mark: HTMLElement): void;
 
-  exportAs(kind: 'txt' | 'md' | 'pdf' | 'docx' | 'odt' | 'epub' | 'fountain' | 'project'): Promise<void>;
+  exportAs(kind: 'txt' | 'md' | 'pdf' | 'docx' | 'odt' | 'epub' | 'fountain' | 'project', selection?: boolean): Promise<void>;
   /** Reglages d'export du projet (completes si besoin). */
   getExportSettings(): ExportSettings;
   /** Chapitres du roman, dans l'ordre de la barre laterale. */

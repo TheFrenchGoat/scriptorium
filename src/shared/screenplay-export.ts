@@ -21,6 +21,8 @@ export interface ScreenplayExportElement {
 }
 
 export interface ScreenplayExportScene {
+  /** Page de la bible de l univers (sans numero de scene). */
+  appendix?: "first" | "next";
   number: number;
   heading: string;
   elements: ScreenplayExportElement[];
@@ -182,7 +184,8 @@ export function normalizeScreenplayExportDocument(value: unknown): ScreenplayExp
         ? Math.max(1, Math.round(raw.number))
         : scenes.length + 1;
 
-    scenes.push({ number, heading: cleanLine(raw.heading), elements });
+    const appendix = raw.appendix === "first" ? "first" : raw.appendix === "next" ? "next" : undefined;
+    scenes.push({ number, heading: cleanLine(raw.heading), elements, ...(appendix ? { appendix } : {}) });
   }
 
   const page = isRecord(value.titlePage) ? value.titlePage : null;
