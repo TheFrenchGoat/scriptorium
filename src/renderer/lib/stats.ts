@@ -1644,10 +1644,7 @@ export function getProjectGoalProgress(
     goal.progressMode ===
     'words'
   ) {
-    currentValue =
-      getTotalStats(
-        projectData
-      ).words;
+    currentValue = goalWords(projectData);
 
     targetValue = Math.max(
       1,
@@ -1718,6 +1715,16 @@ export function getProjectGoalProgress(
 /**
  * Calcule la progression de tous les objectifs d’un projet.
  */
+// Mots comptes pour un objectif : comme les autres compteurs, sans les en-tetes de scene.
+function goalWords(projectData: ProjectData): number {
+  if (projectData.projectType !== 'screenplay') return getTotalStats(projectData).words;
+  let total = 0;
+  for (const scene of projectData.screenplay?.scenes ?? []) {
+    for (const element of scene.elements ?? []) total += countWordsInHtml(element.html);
+  }
+  return total;
+}
+
 export function getAllProjectGoalProgress(
   projectData: ProjectData,
   referenceDate = new Date()

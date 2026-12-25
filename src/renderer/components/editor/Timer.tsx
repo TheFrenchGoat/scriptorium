@@ -38,7 +38,8 @@ import type {
 import type { EditorController } from './useEditorController';
 import { StatsModal } from './modals/StatsModal';
 import { getCachedTotalStats } from '../../lib/project-word-cache';
-import { getScreenplayTextStatistics } from '../../lib/screenplay';
+import { getScreenplayTextStatistics, getSceneTextMeasure } from '../../lib/screenplay';
+import { sceneWords } from '../../lib/scene-comments';
 import './session.css';
 
 const PRESETS = [
@@ -255,6 +256,39 @@ function normalizeScale(
   return 10;
 }
 
+/** Mots par document : chapitres d'un roman, scenes d'un scenario (par identifiant). */
+function countDocumentWords(
+  projectData: ReturnType<EditorController['data']>
+): Record<string, number> {
+  const screenplay = projectData.screenplay;
+  if (projectData.projectType !== 'screenplay' || !screenplay) {
+    return getChapterWordCounts(projectData);
+  }
+  const result: Record<string, number> = {};
+  for (const scene of screenplay.scenes) {
+    result[scene.id] = getSceneTextMeasure(screenplay, scene.id).words;
+  }
+  return result;
+}
+
+/** Nom affiche : le chapitre, ou le numero et le titre de travail de la scene. */
+function documentLabel(
+  projectData: ReturnType<EditorController['data']>,
+  name: string,
+  lang: string
+): string {
+  const screenplay = projectData.screenplay;
+  if (projectData.projectType !== 'screenplay' || !screenplay) return name;
+  const index = screenplay.scenes.findIndex((scene) => scene.id === name);
+  const scene = screenplay.scenes[index];
+  const word = lang === 'en' ? 'Scene' : 'Sc\u00e8ne';
+  if (!scene) {
+    return word + ' (' + (lang === 'en' ? 'deleted' : 'supprim\u00e9e') + ' ' + name.slice(-4) + ')';
+  }
+  const title = (scene.workingTitle ?? '').trim();
+  return title ? String(index + 1) + '. ' + title : word + ' ' + String(index + 1);
+}
+
 function getCurrentChapterName(
   controller: EditorController
 ): string | null {
@@ -262,7 +296,7 @@ function getCurrentChapterName(
   const activeType = controller.activeType();
 
   if (
-    activeType !== 'chapter' ||
+    (activeType !== 'chapter' && activeType !== 'scene') ||
     !activeTab
   ) {
     return null;
@@ -443,7 +477,7 @@ export function Timer({
   statsOpen,
   onStatsOpenChange, sessionSlot
 }: TimerProps): React.ReactElement {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
 
   const [
@@ -718,7 +752,7 @@ export function Timer({
       countProjectWords(projectData);
 
     const documentWordsAfter =
-      getChapterWordCounts(projectData);
+      countDocumentWords(projectData);
 
     const endedAt =
       new Date().toISOString();
@@ -797,6 +831,15 @@ export function Timer({
         completed
       };
     }
+
+    // Scenario : les identifiants des scenes deviennent des noms lisibles.
+    const label = (name: string): string => documentLabel(projectData, name, lang);
+    if (session.documentName) session.documentName = label(session.documentName);
+    session.documentNames = session.documentNames?.map(label);
+    session.documentStats = session.documentStats?.map((stats) => ({
+      ...stats,
+      documentName: label(stats.documentName)
+    }));
 
     return session;
   };
@@ -1027,7 +1070,7 @@ export function Timer({
       countProjectWords(projectData);
 
     const documentWordsBefore =
-      getChapterWordCounts(projectData);
+      countDocumentWords(projectData);
 
     const initialDocumentName =
       getCurrentChapterName(controller);
@@ -1481,7 +1524,10 @@ export function Timer({
       ? Math.min(100, (elapsedSeconds / plannedTotal) * 100)
       : null;
 
-  const currentChapter = getCurrentChapterName(controller);
+  const currentName = getCurrentChapterName(controller);
+  const currentChapter = currentName
+    ? documentLabel(controller.data(), currentName, lang)
+    : null;
 
   const startFromMiniPanel = (): void => {
     setPanelOpen(false);
@@ -1509,7 +1555,7 @@ export function Timer({
 
   const chapterLine = currentChapter ? (
     <p className="session-pop-doc" title={currentChapter}>
-      {t('sessionCurrentDocument').replace('{name}', currentChapter)}
+      {sceneWords(t('sessionCurrentDocument')).replace('{name}', currentChapter)}
     </p>
   ) : null;
 

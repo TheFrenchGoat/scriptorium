@@ -51,6 +51,7 @@ import type {
   WritingSessionMood
 } from '../../../../shared/types';
 import type { EditorController } from '../useEditorController';
+import { sceneWords } from '../../../lib/scene-comments';
 import './stats.css';
 
 export interface StatsModalProps {
@@ -1975,7 +1976,7 @@ manualProgress:
               const documentsSummary =
                 documentNames.length > 0
                   ? documentNames.join(', ')
-                  : t('sessionNoDocument');
+                  : sceneWords(t('sessionNoDocument'));
 
               const wordsClass =
                 session.wordsWritten > 0
@@ -2096,11 +2097,11 @@ manualProgress:
 
                       <div className="stats-card">
                         <div className="stats-card-title">
-                          {t('statsSessionDocument')}
+                          {sceneWords(t('statsSessionDocument'))}
                         </div>
                         <DocumentsList
                           session={session}
-                          fallback={t('sessionNoDocument')}
+                          fallback={sceneWords(t('sessionNoDocument'))}
                         />
                         <DocumentStatsList
                           session={session}
