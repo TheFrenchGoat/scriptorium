@@ -547,7 +547,7 @@ export function StatusBar({
         )}
       </div>
 
-      <MemoMusicPlayer />
+      {controller.prefs().showMusicPlayer !== false && <MemoMusicPlayer />}
     </div>
   );
 }

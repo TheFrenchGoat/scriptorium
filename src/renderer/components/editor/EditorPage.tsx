@@ -1701,6 +1701,7 @@ export function EditorPage({
 
           {/* Atelier : cartes et relations en onglets (par-dessus la zone d'écriture) */}
           <WbWorkspace
+   planLabel={t(controller.isScreenplayProject() ? 'planBtnScenes' : 'planBtnNovel')}
             views={{
               cards: (
                 <WbCardsView

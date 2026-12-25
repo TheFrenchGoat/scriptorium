@@ -1059,6 +1059,7 @@ export interface EditorPrefs {
 
   /** Mode concentration : estomper les paragraphes autres que celui du curseur. Absent = désactivé. */
   focusDimParagraphs?: boolean;
+  showMusicPlayer?: boolean;
 }
 
 // ============================================================================

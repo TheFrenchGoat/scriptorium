@@ -147,6 +147,15 @@ export function SettingsModal({
               uiFontFamily={prefs.uiFontFamily ?? "'Roboto', sans-serif"}
               onChange={patchPrefs}
             />
+
+     <label className="settings-checkbox-row" style={{ marginTop: 16 }}>
+       <input
+  type="checkbox"
+         checked={prefs.showMusicPlayer !== false}
+         onChange={(event) => patchPrefs({ showMusicPlayer: event.target.checked })}
+       />
+<span>{t('showMusicPlayerLabel')}</span>
+     </label>
           </div>
         )}
 

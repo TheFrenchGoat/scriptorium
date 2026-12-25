@@ -332,6 +332,12 @@ export function Sidebar({
   ] = useState(false);
 
   const [planOpen, setPlanOpen] = useState(false);
+  // Le plan s'ouvre aussi depuis l'Atelier.
+  useEffect(() => {
+    const openPlan = (): void => setPlanOpen(true);
+    window.addEventListener('scriptorium:open-plan', openPlan);
+    return () => window.removeEventListener('scriptorium:open-plan', openPlan);
+  }, []);
 
   const wbMenuRef =
     useRef<HTMLDivElement | null>(
