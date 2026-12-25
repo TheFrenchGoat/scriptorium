@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { useI18n } from '../../i18n';
 import type { ChapterComment } from '../../../shared/types';
 import { COMMENT_ATTR, isCommentId } from '../../lib/comments';
+import { findSceneExcerpt } from '../../lib/scene-comments';
 
 const SHOW_DELAY = 450;
 const SWITCH_DELAY = 150;
@@ -29,10 +30,12 @@ interface BubbleState {
 interface CommentBubbleProps {
   comments: ChapterComment[];
   onShowInPanel: (id: string) => void;
+  /** Scenario : passages a retrouver par leur texte. */
+  scenes?: { scene: string; id: string; excerpt: string }[];
 }
 
 /** Rectangle de la ligne survolee (un passage peut tenir sur plusieurs lignes). */
-function lineRectAt(span: HTMLElement, y: number): DOMRect {
+function lineRectAt(span: HTMLElement | Range, y: number): DOMRect {
   const rects = Array.from(span.getClientRects());
   for (const rect of rects) {
     if (y >= rect.top - 2 && y <= rect.bottom + 2) return rect;
@@ -40,7 +43,9 @@ function lineRectAt(span: HTMLElement, y: number): DOMRect {
   return rects[0] ?? span.getBoundingClientRect();
 }
 
-export function CommentBubble({ comments, onShowInPanel }: CommentBubbleProps): React.ReactElement | null {
+export function CommentBubble({ comments, onShowInPanel, scenes = [] }: CommentBubbleProps): React.ReactElement | null {
+  const scenesRef = useRef(scenes);
+  scenesRef.current = scenes;
   const { t } = useI18n();
   const [bubble, setBubble] = useState<BubbleState | null>(null);
   const bubbleRef = useRef<HTMLDivElement | null>(null);
@@ -87,8 +92,20 @@ export function CommentBubble({ comments, onShowInPanel }: CommentBubbleProps): 
         cancelHide();
         return;
       }
-      const span = target ? target.closest<HTMLElement>(`#editor [${COMMENT_ATTR}]`) : null;
-      const id = span ? span.getAttribute(COMMENT_ATTR) : null;
+      let span: HTMLElement | Range | null = target ? target.closest<HTMLElement>(`#editor [${COMMENT_ATTR}]`) : null;
+      let id = span instanceof HTMLElement ? span.getAttribute(COMMENT_ATTR) : null;
+      if (!span && target && target.closest('[data-screenplay-element-id]')) {
+        for (const entry of scenesRef.current) {
+          const range = findSceneExcerpt(entry.scene, entry.excerpt);
+          if (!range) continue;
+          const over = Array.from(range.getClientRects()).some((r) => event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom);
+          if (over) {
+            span = range;
+            id = entry.id;
+            break;
+          }
+        }
+      }
       if (!span || !id || !isCommentId(id)) {
         scheduleHide();
         return;
@@ -108,7 +125,8 @@ export function CommentBubble({ comments, onShowInPanel }: CommentBubbleProps): 
       const y = event.clientY;
       showTimer.current = window.setTimeout(() => {
         showTimer.current = undefined;
-        if (!span.isConnected || targetId.current !== id) return;
+        const connected = span instanceof Range ? span.startContainer.isConnected : span?.isConnected;
+        if (!span || !connected || targetId.current !== id) return;
         const rect = lineRectAt(span, y);
         const width = Math.min(BUBBLE_WIDTH, window.innerWidth - 16);
         const left = Math.max(8, Math.min(x - 24, window.innerWidth - width - 8));

@@ -239,6 +239,11 @@ export function NotesPanel({
       return;
     }
     setMessage('');
+    // Scenario : on quitte le texte avant d'ouvrir la zone de saisie.
+    if (sceneMode) {
+      window.getSelection()?.removeAllRanges();
+      (document.activeElement as HTMLElement | null)?.blur();
+    }
     setDraft({ range: capture.range, excerpt: capture.excerpt });
     setDraftText('');
   };

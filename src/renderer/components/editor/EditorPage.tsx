@@ -1707,6 +1707,18 @@ export function EditorPage({
             }}
           />
         )}
+        {controller.isScreenplayProject() && (
+          <CommentBubble
+            comments={(controller.data().screenplay?.scenes ?? []).flatMap((scene) => controller.getChapterComments(scene.id))}
+            scenes={(controller.data().screenplay?.scenes ?? []).flatMap((scene) => controller.getChapterComments(scene.id).filter((comment) => !comment.resolved).map((comment) => ({ scene: scene.id, id: comment.id, excerpt: comment.excerpt })))}
+            onShowInPanel={(id) => {
+              const owner = (controller.data().screenplay?.scenes ?? []).find((scene) => controller.getChapterComments(scene.id).some((comment) => comment.id === id));
+              if (owner && owner.id !== controller.activeTab()) controller.openItem(owner.id, 'scene');
+              setNotesOpen(true);
+              setCommentFocus((previous) => ({ id, n: (previous ? previous.n : 0) + 1 }));
+            }}
+          />
+        )}
         <SceneCommentHighlights
           screenplay={controller.isScreenplayProject()}
           list={controller.isScreenplayProject() ? (controller.data().screenplay?.scenes ?? []).flatMap((scene) => controller.getChapterComments(scene.id).filter((comment) => !comment.resolved).map((comment) => ({ scene: scene.id, excerpt: comment.excerpt }))) : []}

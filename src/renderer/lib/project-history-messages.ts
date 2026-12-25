@@ -97,7 +97,7 @@ export function doneMessage(entry: ProjectHistoryEntry): ProjectToastSpec | null
   }
 
   if (entry.kind === 'comment-delete') {
-    return toastSpec('phCommentDeleted', { name: entry.chapter }, 'undo');
+    return toastSpec(entry.sceneData ? 'phSceneCommentDeleted' : 'phCommentDeleted', { name: entry.chapter }, 'undo');
   }
 
   const info = describeEntry(entry);
@@ -136,7 +136,7 @@ export function undoneMessage(entry: ProjectHistoryEntry): ProjectToastSpec | nu
   }
 
   if (entry.kind === 'comment-delete') {
-    return toastSpec('phCommentDeleteUndone', { name: entry.chapter }, 'redo');
+    return toastSpec(entry.sceneData ? 'phSceneCommentDeleteUndone' : 'phCommentDeleteUndone', { name: entry.chapter }, 'redo');
   }
 
   const info = describeEntry(entry);

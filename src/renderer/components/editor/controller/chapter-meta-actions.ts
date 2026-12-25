@@ -165,6 +165,19 @@ export function createChapterMetaActions(ctx: ChapterMetaActionsContext): Chapte
       const found = list[index];
       if (!found) return;
       const removed: ChapterComment = { ...found };
+      if (s.activeType === 'scene') {
+        const sceneMap: Record<string, ChapterComment[]> = { ...(data.chapterComments ?? {}) };
+        const others = list.filter((comment) => comment.id !== id);
+        if (others.length > 0) sceneMap[name] = others;
+        else delete sceneMap[name];
+        if (Object.keys(sceneMap).length > 0) data.chapterComments = sceneMap;
+        else delete data.chapterComments;
+        projectHistory.record({ kind: 'comment-delete', chapter: name, comment: removed, index, before: '', after: '', sceneData: () => s.projectData ?? data });
+        setSaveStatus('pending');
+        bump();
+        void saveAll();
+        return;
+      }
       const shown = s.activeType === 'chapter' && s.activeTab === name && s.editorEl ? s.editorEl : null;
       if (shown) {
         // La frappe en attente devient d'abord une etape ; le marquage retire n'en cree pas.

@@ -172,6 +172,8 @@ export interface CommentDeleteEntry {
   kind: 'comment-delete';
   chapter: string;
   comment: ChapterComment;
+  /** Scenario : donnees qui portent les commentaires (aucun texte a remettre). */
+  sceneData?: () => { chapterComments?: Record<string, ChapterComment[]> };
   index: number;
   before: string;
   after: string;
@@ -742,6 +744,25 @@ function dropComment(entry: CommentDeleteEntry, store: ChapterStore | null): App
   return done(entry);
 }
 
+/** Commentaire de scene : seule la liste des commentaires change. */
+function swapSceneComment(
+  entry: CommentDeleteEntry,
+  store: { chapterComments?: Record<string, ChapterComment[]> },
+  undo: boolean,
+): Applied {
+  const list = [...(store.chapterComments?.[entry.chapter] ?? [])];
+  const at = list.findIndex((item) => item.id === entry.comment.id);
+  if (undo ? at >= 0 : at < 0) return refused(entry, 'changed');
+  if (undo) list.splice(Math.max(0, Math.min(entry.index, list.length)), 0, { ...entry.comment });
+  else list.splice(at, 1);
+  const map: Record<string, ChapterComment[]> = { ...(store.chapterComments ?? {}) };
+  if (list.length > 0) map[entry.chapter] = list;
+  else delete map[entry.chapter];
+  if (Object.keys(map).length > 0) store.chapterComments = map;
+  else delete store.chapterComments;
+  return done(entry);
+}
+
 function applyEntry<S extends SceneLike>(
   entry: ProjectHistoryEntry,
   direction: ProjectHistoryDirection,
@@ -775,6 +796,7 @@ function applyEntry<S extends SceneLike>(
     case 'screenplay-text':
       return swapScreenplayTexts(entry, target.scenes, undo);
     case 'comment-delete':
+      if (entry.sceneData) return swapSceneComment(entry, entry.sceneData(), undo);
       return undo ? restoreComment(entry, target.chapters) : dropComment(entry, target.chapters);
     default:
       return refused(entry, 'error');

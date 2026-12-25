@@ -314,7 +314,7 @@ export function highlightWorldBuilding(
   if (wrapped) editor.normalize();
 
   const changed = cleaned || wrapped;
-  if (changed) restoreCaret(editor, caret);
+  if (changed && editor.contains(document.activeElement)) restoreCaret(editor, caret);
 
   return changed;
 }
