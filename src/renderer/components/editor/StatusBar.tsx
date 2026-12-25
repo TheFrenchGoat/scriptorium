@@ -482,6 +482,25 @@ export function StatusBar({
           ·
         </span>
 
+        {(activeType === 'chapter' || activeType === 'scene') && (
+          <>
+            <button
+              type="button"
+              id="zoomStatus"
+              title={lang === 'en' ? 'Page zoom (click: 100%)' : 'Zoom de la page (clic : 100 %)'}
+              onMouseDown={(event) => { event.preventDefault(); }}
+              onClick={() => { controller.setZoom(1); }}
+              style={{ border: 0, margin: 0, padding: 0, background: 'transparent', boxShadow: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer' }}
+            >
+              {Math.round(controller.zoom() * 100)}{lang === 'en' ? '%' : ' %'}
+            </button>
+
+            <span className="status-bar-divider" aria-hidden="true">
+              {'\u00b7'}
+            </span>
+          </>
+        )}
+
         <span
           id="saveStatus"
           className={`save-status ${saveStatusClassName}`}
