@@ -25,15 +25,17 @@ import {
   useSettingsTab,
   type SettingsTabDef
 } from '../settings/SettingsTabs';
+import { CreditsSection } from '../settings/CreditsSection';
 
-type HomeSettingsTab = 'appearance' | 'correction' | 'updates' | 'help';
+type HomeSettingsTab = 'appearance' | 'correction' | 'updates' | 'help' | 'credits';
 
 /** Onglets de la fenêtre, dans l'ordre d'affichage. */
 const HOME_TABS: SettingsTabDef<HomeSettingsTab>[] = [
   { id: 'appearance', labelKey: 'settingsSectionAppearance' },
   { id: 'correction', labelKey: 'settingsSectionCorrection' },
   { id: 'updates', labelKey: 'settingsSectionUpdates' },
-  { id: 'help', labelKey: 'settingsSectionHelp' }
+  { id: 'help', labelKey: 'settingsSectionHelp' },
+  { id: 'credits', labelKey: 'settingsSectionCredits' }
 ];
 
 interface HomeSettingsModalProps {
@@ -137,6 +139,8 @@ export function HomeSettingsModal({ open, theme, onChangeTheme, onClose }: HomeS
         {tab === 'updates' && <UpdatesSection open={open} />}
 
         {tab === 'help' && <HelpSection />}
+
+        {tab === 'credits' && <CreditsSection />}
       </SettingsTabsLayout>
     </Modal>
   );

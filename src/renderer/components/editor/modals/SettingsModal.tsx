@@ -35,6 +35,7 @@ import {
   useSettingsTab,
   type SettingsTabDef
 } from '../../settings/SettingsTabs';
+import { CreditsSection } from '../../settings/CreditsSection';
 
 type EditorSettingsTab =
   | 'appearance'
@@ -44,7 +45,8 @@ type EditorSettingsTab =
   | 'sessions'
   | 'backups'
   | 'updates'
-  | 'help';
+  | 'help'
+  | 'credits';
 
 /** Onglets de la fenêtre, dans l'ordre d'affichage. */
 const EDITOR_TABS: SettingsTabDef<EditorSettingsTab>[] = [
@@ -55,7 +57,8 @@ const EDITOR_TABS: SettingsTabDef<EditorSettingsTab>[] = [
   { id: 'sessions', labelKey: 'settingsSectionSessions' },
   { id: 'backups', labelKey: 'settingsSectionBackups' },
   { id: 'updates', labelKey: 'settingsSectionUpdates' },
-  { id: 'help', labelKey: 'settingsSectionHelp' }
+  { id: 'help', labelKey: 'settingsSectionHelp' },
+  { id: 'credits', labelKey: 'settingsSectionCredits' }
 ];
 
 export interface SettingsModalProps {
@@ -438,6 +441,8 @@ export function SettingsModal({
         {tab === 'updates' && <UpdatesSection open={open} />}
 
         {tab === 'help' && <HelpSection />}
+
+        {tab === 'credits' && <CreditsSection />}
       </SettingsTabsLayout>
     </Modal>
   );
