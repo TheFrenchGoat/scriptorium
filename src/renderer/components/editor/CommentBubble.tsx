@@ -98,8 +98,10 @@ export function CommentBubble({ comments, onShowInPanel, scenes = [] }: CommentB
         return id && isOpen(id) ? { span: marked, id } : null;
       }
       if (!target.closest("[data-screenplay-element-id]")) return null;
+      // Seuls les commentaires de la scene survolee peuvent etre sous la souris.
+      const hovered = target.closest("[data-screenplay-scene-id]")?.getAttribute("data-screenplay-scene-id");
       for (const entry of scenesRef.current) {
-        if (!isOpen(entry.id)) continue;
+ if (entry.scene !== hovered || !isOpen(entry.id)) continue;
         const range = findSceneExcerpt(entry.scene, entry.excerpt);
         if (!range) continue;
         const over = Array.from(range.getClientRects()).some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);

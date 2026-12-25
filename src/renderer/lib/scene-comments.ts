@@ -37,10 +37,35 @@ function sceneNode(id: string): Element | null {
   return document.querySelector("[data-screenplay-scene-id=\"" + CSS.escape(id) + "\"]");
 }
 
+// Le survol interroge les memes passages a chaque mouvement de souris : ils ne
+// sont recherches qu'une fois, jusqu'a la prochaine modification de la scene.
+const found = new WeakMap<Element, { ranges: Map<string, Range | null>; watch: MutationObserver }>();
+
+function cacheOf(scene: Element): Map<string, Range | null> {
+  let entry = found.get(scene);
+  if (!entry) {
+    const ranges = new Map<string, Range | null>();
+    const watch = new MutationObserver(() => ranges.clear());
+    watch.observe(scene, { childList: true, subtree: true, characterData: true });
+    entry = { ranges, watch };
+    found.set(scene, entry);
+  }
+  // Modification pas encore signalee : on ne sert pas un resultat perime.
+  if (entry.watch.takeRecords().length > 0) entry.ranges.clear();
+  return entry.ranges;
+}
+
 export function findSceneExcerpt(sceneId: string, excerpt: string): Range | null {
   const scene = sceneNode(sceneId);
   if (!scene) return null;
-  return matches(scene, excerpt)[0] ?? matches(scene, excerpt.replace(/\u2026$/, "").trim())[0] ?? null;
+  const cache = cacheOf(scene);
+  let range = cache.get(excerpt);
+  if (range === undefined) {
+    range = matches(scene, excerpt)[0] ?? matches(scene, excerpt.replace(/\u2026$/, "").trim())[0] ?? null;
+    cache.set(excerpt, range);
+  }
+  // Copie : la selection peut modifier la plage qu'on lui donne.
+  return range ? range.cloneRange() : null;
 }
 
 /** Passages encore presents dans la scene : identifiant -> texte. */
