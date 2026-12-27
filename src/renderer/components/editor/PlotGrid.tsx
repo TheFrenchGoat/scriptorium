@@ -14,6 +14,8 @@ import { getSceneDisplayTitle } from '../../lib/screenplay';
 import { closeWbWorkspace } from '../../lib/wb-workspace';
 import type { ChapterMetaPatch, ChapterStatus, PlannedChapter, PlotColumn } from '../../../shared/types';
 import type { EditorController } from './useEditorController';
+import { PlotPasteModal } from './PlotPasteModal';
+import type { TableColumn } from '../../lib/plot-paste';
 import './plot-grid.css';
 
 const COLORS = ['#3b82f6', '#ec4899', '#22c55e', '#f97316', '#a855f7', '#14b8a6', '#eab308', '#ef4444'];
@@ -67,10 +69,35 @@ function Cell({ value, label, maxLength, className, onSave }: CellProps): React.
   );
 }
 
+const VIEW_KEY = 'scriptorium.plot.view';
+
+interface PlotView {
+  compact: boolean;
+  /** Colonnes masquées : when, summary, people ou identifiant d'intrigue. */
+  hidden: string[];
+}
+
+function readView(): PlotView {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(VIEW_KEY) ?? '{}') as Partial<PlotView>;
+    return { compact: saved.compact === true, hidden: Array.isArray(saved.hidden) ? saved.hidden.filter((id) => typeof id === 'string') : [] };
+  } catch {
+    return { compact: false, hidden: [] };
+  }
+}
+
 export function PlotGrid({ controller }: { controller: EditorController }): React.ReactElement {
   const { t, lang } = useI18n();
   const say = (fr: string, en: string): string => (lang === 'en' ? en : fr);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [view, setView] = useState<PlotView>(readView);
+  const [choosing, setChoosing] = useState(false);
+  const [pasting, setPasting] = useState(false);
+  const changeView = (next: PlotView): void => {
+    window.localStorage.setItem(VIEW_KEY, JSON.stringify(next));
+    setView(next);
+  };
+  const shows = (id: string): boolean => !view.hidden.includes(id);
   const data = controller.data();
   const isScreenplay = controller.isScreenplayProject();
   const columns: PlotColumn[] = data.plotColumns ?? [];
@@ -182,6 +209,7 @@ const planned: PlannedChapter[] = data.plannedChapters ?? [];
     const setCast = (next: string[]): void => save({ cast: next.length > 0 ? next : null });
     return (
       <>
+ {shows('when') && (
  <td>
    <Cell
      className="plot-cell-when"
@@ -191,7 +219,9 @@ const planned: PlannedChapter[] = data.plannedChapters ?? [];
      onSave={(text) => save({ when: text.trim() ? text : null })}
    />
         </td>
-        <td>
+ )}
+        {shows('summary') && (
+ <td>
    <Cell
             className="plot-cell-summary"
      value={info.summary ?? ''}
@@ -200,7 +230,9 @@ const planned: PlannedChapter[] = data.plannedChapters ?? [];
      onSave={(text) => save({ summary: text.trim() ? text : null })}
           />
         </td>
-        <td className="plot-people">
+ )}
+        {shows('people') && (
+ <td className="plot-people">
           <div className="plot-chips">
      {chosen.map((id) => (
        <button key={id} type="button" className="plot-chip" title={say('Retirer', 'Remove')} onClick={() => setCast(chosen.filter((other) => other !== id))}>
@@ -228,7 +260,8 @@ const planned: PlannedChapter[] = data.plannedChapters ?? [];
    )}
    {people.length === 0 && <span className="plot-none">{say('Aucune fiche de personnage.', 'No character sheet yet.')}</span>}
         </td>
-        {columns.map((column) => (
+ )}
+        {columns.filter((column) => shows(column.id)).map((column) => (
    <td key={column.id} style={{ background: column.color + '12' }}>
      <Cell
        value={info.plot?.[column.id] ?? ''}
@@ -251,6 +284,73 @@ const planned: PlannedChapter[] = data.plannedChapters ?? [];
     const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const color = COLORS[columns.length % COLORS.length] as string;
     controller.setPlotColumns(columns.concat([{ id, name: '', color }]));
+  };
+
+const newColumnId = (): string => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const templateNames = lang === 'en'
+    ? ['Key point', 'Discoveries', 'Tone', 'Final plot', 'To add']
+    : ['Point clé', 'Découvertes', 'Ton', 'Intrigue finale', 'À ajouter'];
+  const same = (a: string, b: string): boolean => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+  const missingTemplate = templateNames.filter((name) => !columns.some((column) => same(column.name, name)));
+
+  const addTemplate = (): void => {
+    const next = columns.slice();
+    for (const name of missingTemplate) {
+      if (next.length >= 40) break;
+      next.push({ id: newColumnId() + next.length, name, color: COLORS[next.length % COLORS.length] as string });
+    }
+    controller.setPlotColumns(next);
+  };
+
+  const importTable = (table: TableColumn[], lines: string[][]): void => {
+    // Les colonnes de même nom sont réutilisées, les autres créées.
+    const next = (controller.data().plotColumns ?? []).slice();
+    const targets = new Map<number, string>();
+    const alias: Record<string, string> = { autre: templateNames[1] as string, note: templateNames[2] as string, '+': templateNames[4] as string };
+    for (const column of table.filter((item) => item.field === 'column')) {
+      const other = alias[column.header.toLocaleLowerCase()];
+      let found = next.find((item) => same(item.name, column.header)) ?? (other ? next.find((item) => same(item.name, other)) : undefined);
+      if (!found) {
+        if (next.length >= 40) continue;
+        found = { id: newColumnId() + next.length, name: column.header === '+' ? (templateNames[4] as string) : column.header, color: COLORS[next.length % COLORS.length] as string };
+ next.push(found);
+      }
+      targets.set(column.index, found.id);
+    }
+    controller.setPlotColumns(next);
+
+    const value = (line: string[], field: TableColumn['field']): string => {
+      const column = table.find((item) => item.field === field);
+      return column ? (line[column.index] ?? '') : '';
+    };
+    // Une case déjà remplie n'est jamais remplacée.
+    const merge = (info: Partial<PlannedChapter>, line: string[]): ChapterMetaPatch => {
+      const plot: Record<string, string> = { ...(info.plot ?? {}) };
+      for (const [index, id] of targets) {
+        const text = (line[index] ?? '').slice(0, 2000);
+ if (text && !plot[id]) plot[id] = text;
+      }
+      return {
+        when: info.when || value(line, 'when').slice(0, 100) || null,
+        summary: info.summary || value(line, 'summary').slice(0, 2000) || null,
+        plot: Object.keys(plot).length > 0 ? plot : null
+      };
+    };
+    const extra = latestPlanned().slice();
+    lines.forEach((line, index) => {
+      const row = rows[index];
+      if (row) {
+ controller.setChapterMeta(row.key, merge(controller.getChapterMeta(row.key), line));
+        return;
+      }
+      const at = index - rows.length;
+      const item: PlannedChapter = extra[at] ?? { id: 'q' + newColumnId().slice(1) + index, title: value(line, 'title').slice(0, 200) };
+      const merged: Record<string, unknown> = { ...item, ...merge(item, line) };
+      for (const key of Object.keys(merged)) if (merged[key] === null) delete merged[key];
+      extra[at] = merged as unknown as PlannedChapter;
+    });
+    controller.setPlannedChapters(extra);
+    setPasting(false);
   };
 
   const patchColumn = (id: string, patch: Partial<PlotColumn>): void => {
@@ -281,23 +381,59 @@ const planned: PlannedChapter[] = data.plannedChapters ?? [];
    {say('Une ligne par ', 'One row per ') + (isScreenplay ? say('scène', 'scene') : say('chapitre', 'chapter'))
      + say(', une colonne par intrigue. Rien n’est exporté.', ', one column per plot line. Nothing is exported.')}
         </span>
- <button type="button" className="plot-add plot-add-planned" onClick={addPlanned}>
+ <button type="button" className="plot-add plot-compact" aria-pressed={view.compact} onClick={() => changeView({ ...view, compact: !view.compact })}>
+   {view.compact ? say('Vue détaillée', 'Detailed view') : say('Vue compacte', 'Compact view')}
+        </button>
+        <button type="button" className="plot-add plot-columns-toggle" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+          {say('Colonnes', 'Columns')}
+        </button>
+ {missingTemplate.length > 0 && (
+   <button type="button" className="plot-add plot-template" title={missingTemplate.join(', ')} onClick={addTemplate}>
+   {say('Modèle', 'Template')}
+   </button>
+ )}
+        <button type="button" className="plot-add plot-paste" onClick={() => setPasting(true)}>
+          {say('Coller un tableau', 'Paste a table')}
+ </button>
+        <button type="button" className="plot-add plot-add-planned" onClick={addPlanned}>
           <Icon name="plus" size={14} /> {isScreenplay ? say('Scène prévue', 'Planned scene') : say('Chapitre prévu', 'Planned chapter')}
         </button>
         <button type="button" className="plot-add plot-add-line" onClick={addColumn}>
    <Icon name="plus" size={14} /> {say('Intrigue', 'Plot line')}
         </button>
       </div>
+      {choosing && (
+        <div className="plot-choose">
+          {[
+   { id: 'when', name: say('Quand', 'When') },
+   { id: 'summary', name: say('Résumé', 'Summary') },
+   { id: 'people', name: say('Personnages', 'Characters') },
+   ...columns.map((column) => ({ id: column.id, name: column.name || say('Intrigue sans nom', 'Unnamed plot line') }))
+   ].map((entry) => (
+   <label key={entry.id}>
+     <input type="checkbox" checked={shows(entry.id)} onChange={(event) => changeView({ ...view, hidden: event.target.checked ? view.hidden.filter((id) => id !== entry.id) : view.hidden.concat([entry.id]) })} />
+     <span>{entry.name}</span>
+   </label>
+          ))}
+        </div>
+      )}
+      {pasting && (
+        <PlotPasteModal
+   titles={rows.map((row) => row.title).concat(planned.map((item) => item.title || say('Sans titre', 'Untitled')))}
+          onCancel={() => setPasting(false)}
+   onImport={importTable}
+ />
+      )}
       <div className="plot-scroll">
- <table className="plot-table">
+ <table className={view.compact ? 'plot-table compact' : 'plot-table'}>
    <thead>
      <tr>
        <th className="plot-first">{isScreenplay ? say('Scène', 'Scene') : say('Chapitre', 'Chapter')}</th>
-<th className="plot-when">{say('Quand', 'When')}</th>
-       <th className="plot-summary">{isScreenplay ? say('Résumé de la scène', 'Scene summary') : say('Résumé du chapitre', 'Chapter summary')}</th>
-       <th className="plot-people">{say('Personnages', 'Characters')}</th>
+{shows('when') && <th className="plot-when">{say('Quand', 'When')}</th>}
+       {shows('summary') && <th className="plot-summary">{isScreenplay ? say('Résumé de la scène', 'Scene summary') : say('Résumé du chapitre', 'Chapter summary')}</th>}
+       {shows('people') && <th className="plot-people">{say('Personnages', 'Characters')}</th>}
        {columns.map((column, index) => (
-  <th key={column.id} className="plot-line" style={{ borderTopColor: column.color }}>
+  <th key={column.id} className="plot-line" hidden={!shows(column.id)} style={{ borderTopColor: column.color }}>
     <input
       className="plot-name"
       key={column.id + column.name}

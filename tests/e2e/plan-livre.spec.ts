@@ -122,3 +122,47 @@ test("grille d intrigue : creer une scene prevue", async () => {
     await app.close();
   }
 });
+
+test("grille d intrigue : coller un tableau, modele, colonnes masquees et vue compacte", async () => {
+  const name = "Essai tableau";
+  const app = await launchApp(novelConfigChapters(name, [["Un", ["Texte."]], ["Deux", ["Texte."]]]));
+  let closed = false;
+  try {
+    const page = app.page;
+    await openProject(page, name);
+    await page.locator("#btnBookPlan").click();
+    await page.locator(".plot-template").click();
+    await expect(page.locator(".plot-name")).toHaveCount(5);
+    const header = ["N°", "Temps", "Titre", "", "Intrigue", "Point clé", "Autre", "Note"];
+    const lines = [
+      ["1", "Octobre", "A", "", "Il chasse.", "Anneau", "Paysages", "Calme"],
+      ["2", "Novembre", "B", "", "\"Il rentre,\ntard.\"", "Brigands", "", ""],
+      ["3", "Mars", "La fuite", "", "Ils fuient.", "", "", "Sombre"],
+      ["4", "", "", "", "", "", "", ""]
+    ];
+    await page.locator(".plot-paste").click();
+    await page.locator(".plot-paste-input").fill([header, ...lines].map((line) => line.join("\t")).join("\n"));
+    await expect(page.locator(".plot-paste-preview li")).toHaveCount(3);
+    await page.locator(".plot-paste-confirm").click();
+    const rows = page.locator(".plot-table tbody tr");
+    await expect(rows).toHaveCount(3);
+    await expect(page.locator(".plot-name:not(.plot-planned-title)")).toHaveCount(5);
+    await expect(rows.nth(1).locator("textarea.plot-cell-summary")).toHaveValue("Il rentre,\ntard.");
+    await expect(rows.nth(2).locator(".plot-planned-title")).toHaveValue("La fuite");
+    const tall = (await rows.first().boundingBox())?.height ?? 0;
+    await page.locator(".plot-compact").click();
+    const small = (await rows.first().boundingBox())?.height ?? 0;
+    expect(small).toBeLessThan(tall / 2);
+    await page.locator(".plot-columns-toggle").click();
+    await page.locator(".plot-choose label", { hasText: "Personnages" }).locator("input").uncheck();
+    await expect(page.locator("td.plot-people")).toHaveCount(0);
+    closed = true;
+    const saved = (await app.closeAndRead()) as Saved;
+    const project = saved.projects[name];
+    expect(project?.chapterMeta?.["Un"]?.when).toBe("Octobre");
+    expect(Object.values(project?.chapterMeta?.["Un"]?.plot ?? {}).sort()).toEqual(["Anneau", "Calme", "Paysages"]);
+    expect(project?.plannedChapters).toHaveLength(1);
+  } finally {
+    if (!closed) await app.close();
+  }
+});
