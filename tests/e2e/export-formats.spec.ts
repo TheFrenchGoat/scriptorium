@@ -40,3 +40,20 @@ test("modeles poche et grand format : taille de page du PDF", async () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("apercu : la place du numero de page suit la case", async () => {
+  const name = "Essai numeros";
+  const launched = await launchApp(novelConfigChapters(name, [["Un", ["Premier texte du livre."]]]));
+  try {
+    const page = launched.page;
+    await openProject(page, name);
+    await page.locator("#btnExportMenu").click();
+    await page.locator(".dropdown-menu").getByText("Exporter le document").click();
+    const numbers = page.locator(".export-preview .preview-number");
+    await expect(numbers.first()).toHaveText("#");
+    await page.locator(".export-modal").getByLabel(/num.ros de page/i).uncheck();
+    await expect(numbers).toHaveCount(0);
+  } finally {
+    await launched.close();
+  }
+});

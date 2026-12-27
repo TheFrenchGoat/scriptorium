@@ -34,7 +34,7 @@ export interface ExportPreviewProps {
 }
 
 export function ExportPreview({ settings, buildPreview, coverDataUrl }: ExportPreviewProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const hostRef = useRef<HTMLDivElement | null>(null);
 
   // La fonction change à chaque rendu de la page : on garde la dernière sans
@@ -91,7 +91,10 @@ export function ExportPreview({ settings, buildPreview, coverDataUrl }: ExportPr
       <div className="export-preview-head">
         <strong>{t('exportPreviewTitle')}</strong>
         {hasLayout ? t('exportPreviewHint') : t('exportPreviewNoLayout')}
-        {hasLayout && source?.truncated && (
+        {hasLayout && settings.format === 'pdf' && settings.layout.pageNumbers && (
+          <span className="export-preview-note">{lang === 'en' ? '# marks where the page number goes.' : 'Le signe # montre la place du numéro de page.'}</span>
+        )}
+ {hasLayout && source?.truncated && (
           <span className="export-preview-note">{t('exportPreviewTruncated')}</span>
         )}
       </div>

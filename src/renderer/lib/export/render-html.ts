@@ -281,14 +281,25 @@ export function renderExportPreview(
     );
   });
 
+  const header = doc.runningHeader ? getRunningHeaderText(doc) : '';
   const body = (sheets.length > 0 ? sheets : [[]])
-    .map((parts) => `<div class="sheet">${parts.join('\n')}</div>`)
+    .map((parts) => {
+      const first = parts.join('');
+      const bare = first.startsWith('<div class="cover"') || first.startsWith('<section class="title-page"');
+      const top = !bare && header !== '' ? `<div class="preview-header">${escapeHtml(header)}</div>` : '';
+      const bottom = !bare && L.pageNumbers ? '<div class="preview-number">#</div>' : '';
+      return `<div class="sheet">${top}${parts.join('\n')}${bottom}</div>`;
+    })
     .join('\n');
 
   const css = `${buildCss(doc)}
 :host { all: initial; display: block; }
 .preview { zoom: ${zoom.toFixed(4)}; padding: 16px 0; }
+.preview-header, .preview-number { position: absolute; font-size: ${Math.max(8, L.fontSize - 2)}pt; line-height: 1; text-indent: 0; }
+.preview-header { top: ${L.marginCm / 2.5}cm; right: ${L.marginCm}cm; }
+.preview-number { bottom: ${L.marginCm / 2.5}cm; left: 0; right: 0; text-align: center; }
 .sheet {
+  position: relative;
   width: ${page.width}mm;
   min-height: ${page.height}mm;
   padding: ${L.marginCm}cm;
