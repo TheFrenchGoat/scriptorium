@@ -1,5 +1,5 @@
 // Onglet "Credits" des deux fenetres de parametres.
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { useI18n } from "../../i18n";
 
 type Credit = { name: string; license: string; site?: string; fr?: string; en?: string };
@@ -33,7 +33,8 @@ const GROUPS: { fr: string; en: string; items: Credit[] }[] = [
     items: [
       { name: "React, React DOM", license: "MIT", site: "react.dev" },
       { name: "docx", license: "MIT" },
-      { name: "sanitize-html", license: "MIT" }
+      { name: "sanitize-html", license: "MIT" },
+      { name: "Roboto, Merriweather, Lora, Open Sans, Montserrat", license: "OFL 1.1" }
     ]
   },
   {
@@ -48,6 +49,37 @@ const GROUPS: { fr: string; en: string; items: Credit[] }[] = [
   }
 ];
 
+const PRIVACY = {
+  fr: [
+    "Vos textes restent sur votre ordinateur. Pas de compte, pas de publicit\u00e9, pas de statistiques : l\u2019auteur de Scriptorium ne re\u00e7oit rien.",
+    "Le logiciel cherche les mises \u00e0 jour sur GitHub au d\u00e9marrage puis toutes les quelques heures. GitHub re\u00e7oit alors votre adresse IP, mais aucun de vos textes.",
+    "LanguageTool n\u2019est t\u00e9l\u00e9charg\u00e9 depuis languagetool.org qu\u2019\u00e0 votre demande, puis il corrige vos textes sur votre ordinateur.",
+    "L\u2019affichage utilise le composant WebView2 de Microsoft, soumis aux r\u00e9glages de confidentialit\u00e9 de Windows et de Microsoft."
+  ],
+  en: [
+    "Your texts stay on your computer. No account, no ads, no statistics: the author of Scriptorium receives nothing.",
+    "The app looks for updates on GitHub at startup and then every few hours. GitHub receives your IP address, but none of your texts.",
+    "LanguageTool is downloaded from languagetool.org only at your request, then checks your texts on your computer.",
+    "The display uses Microsoft\u2019s WebView2 component, subject to the privacy settings of Windows and Microsoft."
+  ]
+};
+
+// Texte lu seulement a l ouverture.
+function LicenseText({ label, file }: { label: string; file: string }): ReactElement {
+  const [text, setText] = useState("");
+  return (
+    <details
+      onToggle={(event) => {
+ if (!event.currentTarget.open || text) return;
+ void fetch(file).then((response) => response.text()).then(setText).catch(() => setText("?"));
+      }}
+    >
+      <summary style={{ cursor: "pointer" }}>{label}</summary>
+      <pre style={{ maxHeight: 240, overflow: "auto", whiteSpace: "pre-wrap", fontSize: 11 }}>{text}</pre>
+    </details>
+  );
+}
+
 export function CreditsSection(): ReactElement {
   const { t, lang } = useI18n();
   const en = lang === "en";
@@ -55,6 +87,23 @@ export function CreditsSection(): ReactElement {
   return (
     <div className="settings-section" style={{ borderBottom: "none", marginBottom: 0 }}>
       <h4 className="settings-section-title">{t("settingsSectionCredits")}</h4>
+      <div className="wb-form-group">
+        <label className="wb-label">{en ? "Privacy" : "Confidentialit\u00e9"}</label>
+        {PRIVACY[en ? "en" : "fr"].map((line) => (
+   <p key={line} className="backup-section-hint">{line}</p>
+        ))}
+      </div>
+      <div className="wb-form-group">
+        <label className="wb-label">Licence</label>
+        <p className="backup-section-hint">
+   {en
+     ? "Scriptorium is free software under the GNU GPL, version 3 or later, with no warranty. Source code: github.com/TheFrenchGoat/scriptorium"
+            : "Scriptorium est un logiciel libre sous licence GNU GPL, version 3 ou ult\u00e9rieure, fourni sans garantie. Code source : github.com/TheFrenchGoat/scriptorium"}
+ </p>
+ <LicenseText label={en ? "Read the license" : "Lire la licence"} file="./LICENCE.txt" />
+        <LicenseText label={en ? "Component licenses" : "Licences des composants"} file="./LICENCES-TIERCES.txt" />
+        <LicenseText label={en ? "Dictionary licenses" : "Licences du dictionnaire"} file="./dico/LICENCES.txt" />
+      </div>
       <p className="backup-section-hint">
         {en
           ? "Scriptorium relies on these free software projects. Thanks to their authors."

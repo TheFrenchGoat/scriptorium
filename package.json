@@ -3,7 +3,7 @@
   "version": "1.11.0",
   "description": "Éditeur d'écriture moderne",
   "author": "",
-  "license": "ISC",
+  "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
     "url": "https://github.com/TheFrenchGoat/scriptorium.git"
@@ -20,6 +20,11 @@
     "test:tauri": "playwright test --config playwright.tauri.config.ts"
   },
   "dependencies": {
+    "@fontsource/lora": "^6.0.1",
+    "@fontsource/merriweather": "^6.0.1",
+    "@fontsource/montserrat": "^6.0.1",
+    "@fontsource/open-sans": "^6.0.1",
+    "@fontsource/roboto": "^6.0.1",
     "docx": "^9.16.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

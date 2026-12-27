@@ -11,6 +11,14 @@ import "./lib/no-file-drop";
 
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+// Polices livrees avec le logiciel : aucune connexion a Google.
+import '@fontsource/roboto/400.css';
+import '@fontsource/roboto/500.css';
+import '@fontsource/roboto/700.css';
+import '@fontsource/merriweather/400.css';
+import '@fontsource/lora/400.css';
+import '@fontsource/open-sans/400.css';
+import '@fontsource/montserrat/400.css';
 import './styles/style.css';
 
 const container = document.getElementById('root');
