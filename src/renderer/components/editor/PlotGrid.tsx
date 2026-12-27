@@ -16,6 +16,7 @@ import type { ChapterMetaPatch, ChapterStatus, PlannedChapter, PlotColumn } from
 import type { EditorController } from './useEditorController';
 import { PlotPasteModal } from './PlotPasteModal';
 import type { TableColumn } from '../../lib/plot-paste';
+import { attachSmartScroll } from '../../lib/smart-scroll';
 import './plot-grid.css';
 
 const COLORS = ['#3b82f6', '#ec4899', '#22c55e', '#f97316', '#a855f7', '#14b8a6', '#eab308', '#ef4444'];
@@ -93,6 +94,8 @@ export function PlotGrid({ controller }: { controller: EditorController }): Reac
   const [view, setView] = useState<PlotView>(readView);
   const [choosing, setChoosing] = useState(false);
   const [pasting, setPasting] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => (scrollRef.current ? attachSmartScroll(scrollRef.current) : undefined), []);
   const changeView = (next: PlotView): void => {
     window.localStorage.setItem(VIEW_KEY, JSON.stringify(next));
     setView(next);
@@ -377,7 +380,7 @@ const newColumnId = (): string => 'p' + Date.now().toString(36) + Math.random().
   return (
     <div className="plot">
       <div className="plot-bar">
-        <span className="plot-hint">
+        <span className="plot-hint" title={say('Gauche et droite : molette sur les titres des colonnes, Maj + molette, ou glisser avec le bouton du milieu.', 'Left and right: wheel over the column titles, Shift + wheel, or drag with the middle button.')}>
    {say('Une ligne par ', 'One row per ') + (isScreenplay ? say('scène', 'scene') : say('chapitre', 'chapter'))
      + say(', une colonne par intrigue. Rien n’est exporté.', ', one column per plot line. Nothing is exported.')}
         </span>
@@ -424,7 +427,7 @@ const newColumnId = (): string => 'p' + Date.now().toString(36) + Math.random().
    onImport={importTable}
  />
       )}
-      <div className="plot-scroll">
+      <div className="plot-scroll" ref={scrollRef}>
  <table className={view.compact ? 'plot-table compact' : 'plot-table'}>
    <thead>
      <tr>

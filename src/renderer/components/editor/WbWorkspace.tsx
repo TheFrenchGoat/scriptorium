@@ -35,6 +35,7 @@ import {
   useWbHistoryShortcuts
 } from '../../lib/wb-history';
 import type { WbHistoryAppliedDetail } from '../../lib/wb-history';
+import { GuidedTour } from '../common/GuidedTour';
 import './wb-workspace.css';
 
 const TAB_LABELS: Record<WbWorkspaceTab, TranslationKey> = {
@@ -389,6 +390,8 @@ export function WbWorkspace({ views, activeDocKey }: WbWorkspaceProps) {
           );
         })}
       </div>
+
+      <GuidedTour tour="workshop" />
 
       {toast && (
         <div key={toast.id} className="wb-ws-toast" role="status" aria-live="polite">

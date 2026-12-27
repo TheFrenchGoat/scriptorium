@@ -63,3 +63,6 @@
 .plot-table.compact .plot-summary { width: 240px; min-width: 240px; }
 .plot-table.compact .plot-people { width: 150px; min-width: 150px; }
 .plot-table.compact .plot-line { width: 170px; min-width: 170px; }
+
+.plot-table thead th { cursor: grab; }
+.plot-scroll.dragging, .plot-scroll.dragging * { cursor: grabbing !important; user-select: none; }

@@ -8,6 +8,8 @@ import './guided-tour.css';
 
 export const TOUR_SEEN_KEY = 'scriptorium.tour.seen';
 export const TOUR_EVENT = 'scriptorium:tour';
+export const WORKSHOP_SEEN_KEY = 'scriptorium.tour.atelier.seen';
+export const WORKSHOP_EVENT = 'scriptorium:tour-atelier';
 
 interface Step {
   target: string;
@@ -68,7 +70,46 @@ const STEPS: Step[] = [
   }
 ];
 
-export function GuidedTour() {
+const WORKSHOP_STEPS: Step[] = [
+  {
+    target: '#wb-ws-tab-cards',
+    fr: ['Fiches', 'Toutes vos fiches réunies : personnages, lieux, objets et le reste de votre univers.'],
+    en: ['Sheets', 'All your sheets together: characters, places, objects and the rest of your world.']
+  },
+  {
+    target: '#wb-ws-tab-relations',
+    fr: ['Relations', 'Un schéma des liens entre vos fiches : famille, amis, ennemis…'],
+    en: ['Relations', 'A diagram of the links between your sheets: family, friends, enemies…']
+  },
+  {
+    target: '#wb-ws-tab-timeline',
+    fr: ['Frise', 'Les événements de votre histoire, rangés dans le temps.'],
+    en: ['Timeline', 'The events of your story, in order of time.']
+  },
+  {
+    target: '#wb-ws-tab-map',
+    fr: ['Carte', 'Dessinez votre monde ou importez une image, puis placez vos lieux.'],
+    en: ['Map', 'Draw your world or import a picture, then place your locations.']
+  },
+  {
+    target: '#wb-ws-tab-plan',
+    fr: ['Plan', 'La grille d’intrigue. Molette sur les titres des colonnes pour aller à gauche et à droite.'],
+    en: ['Plan', 'The plot grid. Scroll over the column titles to move left and right.']
+  },
+  {
+    target: '.wb-ws-close',
+    fr: ['Revenir au texte', 'La croix (ou la touche Échap) ferme l’Atelier et vous ramène à votre écriture.'],
+    en: ['Back to writing', 'The cross (or the Escape key) closes the Workshop and takes you back to your text.']
+  }
+];
+
+const TOURS = {
+  editor: { steps: STEPS, key: TOUR_SEEN_KEY, event: TOUR_EVENT },
+  workshop: { steps: WORKSHOP_STEPS, key: WORKSHOP_SEEN_KEY, event: WORKSHOP_EVENT }
+};
+
+export function GuidedTour({ tour = 'editor' }: { tour?: keyof typeof TOURS }) {
+  const { steps: all, key, event: replay } = TOURS[tour];
   const { lang } = useI18n();
   const say = (fr: string, en: string): string => (lang === 'en' ? en : fr);
   const [steps, setSteps] = useState<Step[]>([]);
@@ -79,28 +120,30 @@ export function GuidedTour() {
 
   const start = (): void => {
     setIndex(0);
-    setSteps(STEPS.filter((item) => (document.querySelector(item.target)?.getClientRects().length ?? 0) > 0));
+    setSteps(all.filter((item) => (document.querySelector(item.target)?.getClientRects().length ?? 0) > 0));
   };
   const finish = (): void => {
-    window.localStorage.setItem(TOUR_SEEN_KEY, '1');
+    window.localStorage.setItem(key, '1');
     setSteps([]);
   };
 
   useEffect(() => {
-    // Premiere fois seulement, une fois l'editeur affiche et sans autre fenetre.
+    // Une seule bulle a la fois : on attend la fin des autres fenetres et visites.
     let timer = 0;
-    const later = (): void => {
+    const later = (force: boolean): void => {
+      window.clearTimeout(timer);
       timer = window.setTimeout(() => {
- if (window.localStorage.getItem(TOUR_SEEN_KEY)) return;
-        if (document.querySelector('.modal-overlay, .modal-backdrop')) later();
+        if (!force && window.localStorage.getItem(key)) return;
+        if (document.querySelector('.modal-overlay, .modal-backdrop, .tour-card')) later(force);
         else start();
       }, 900);
     };
-    later();
-    window.addEventListener(TOUR_EVENT, start);
+    const again = (): void => later(true);
+    later(false);
+    window.addEventListener(replay, again);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener(TOUR_EVENT, start);
+      window.removeEventListener(replay, again);
     };
   }, []);
 

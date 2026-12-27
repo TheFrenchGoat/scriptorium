@@ -166,3 +166,31 @@ test("grille d intrigue : coller un tableau, modele, colonnes masquees et vue co
     if (!closed) await app.close();
   }
 });
+
+test("grille d intrigue : molette sur les titres et glisser avec le bouton du milieu", async () => {
+  const name = "Essai defilement";
+  const app = await launchApp(novelConfigChapters(name, [["Un", ["Texte."]]]));
+  try {
+    const page = app.page;
+    await openProject(page, name);
+    await page.locator("#btnBookPlan").click();
+    await page.locator(".plot-template").click();
+    const area = page.locator(".plot-scroll");
+    const left = () => area.evaluate((element) => element.scrollLeft);
+    await area.evaluate((element) => { element.scrollLeft = 0; });
+    await page.locator(".plot-table thead th").nth(2).hover();
+    await page.mouse.wheel(0, 300);
+    await expect.poll(left).toBeGreaterThan(100);
+    await area.evaluate((element) => { element.scrollLeft = 0; });
+    const box = await page.locator("textarea.plot-cell-summary").boundingBox();
+    const x = (box?.x ?? 0) + 100;
+    const y = (box?.y ?? 0) + 20;
+    await page.mouse.move(x, y);
+    await page.mouse.down({ button: "middle" });
+    await page.mouse.move(x - 200, y, { steps: 5 });
+    await page.mouse.up({ button: "middle" });
+    await expect.poll(left).toBeGreaterThan(100);
+  } finally {
+    await app.close();
+  }
+});

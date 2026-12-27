@@ -7,7 +7,7 @@ import { ShortcutsEditor } from './ShortcutsEditor';
 
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useI18n, type TranslationKey } from '../../i18n';
-import { TOUR_EVENT, TOUR_SEEN_KEY } from '../common/GuidedTour';
+import { TOUR_EVENT, TOUR_SEEN_KEY, WORKSHOP_EVENT, WORKSHOP_SEEN_KEY } from '../common/GuidedTour';
 import { useDialogs } from '../common/Dialogs';
 import { Select } from '../common/Select';
 import { describeError } from '../../lib/errors';
@@ -808,6 +808,11 @@ export function HelpSection(): ReactElement {
   const { t, lang } = useI18n();
   const [asked, setAsked] = useState(false);
   // Dans l'editeur la visite repart tout de suite ; depuis l'accueil, au prochain projet ouvert.
+const replayWorkshop = (): void => {
+    window.localStorage.removeItem(WORKSHOP_SEEN_KEY);
+    window.dispatchEvent(new CustomEvent(WORKSHOP_EVENT));
+    setAsked(true);
+  };
   const replayTour = (): void => {
     window.localStorage.removeItem(TOUR_SEEN_KEY);
     window.dispatchEvent(new CustomEvent(TOUR_EVENT));
@@ -817,8 +822,11 @@ export function HelpSection(): ReactElement {
   return (
     <div className="settings-section">
       <h4 className="settings-section-title">{lang === 'en' ? 'Guided tour' : 'Visite guidée'}</h4>
-      <button type="button" className="tour-replay" onClick={replayTour}>{lang === 'en' ? 'Show the tour again' : 'Revoir la visite guidée'}</button>
-      {asked && <p className="tour-replay-note">{lang === 'en' ? 'Close this window: the tour is in the editor (or appears when you open a project).' : 'Fermez cette fenêtre : la visite est dans l’éditeur (ou apparaîtra à l’ouverture d’un projet).'}</p>}
+      <div className="tour-replay">
+ <button type="button" onClick={replayTour}>{lang === 'en' ? 'Show the tour again' : 'Revoir la visite guidée'}</button>
+ <button type="button" onClick={replayWorkshop}>{lang === 'en' ? 'Show the Workshop tour again' : 'Revoir la visite de l’Atelier'}</button>
+      </div>
+      {asked && <p className="tour-replay-note">{lang === 'en' ? 'Close this window: the tour starts in the editor, or the next time you open a project or the Workshop.' : 'Fermez cette fenêtre : la visite démarre dans l’éditeur, ou à la prochaine ouverture d’un projet ou de l’Atelier.'}</p>}
       <h4 className="settings-section-title">{t('helpModalTitle')}</h4>
       <ShortcutsEditor />
       <ul className="shortcut-list">

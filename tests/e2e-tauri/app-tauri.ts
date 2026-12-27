@@ -144,6 +144,7 @@ export async function launchTauri(config?: Record<string, unknown>, options?: Ta
     if (!options?.showChristmasAnnounce) {
       await page.evaluate((key) => window.localStorage.setItem(key, "1"), CHRISTMAS_ANNOUNCE_KEY);
     await page.evaluate(() => window.localStorage.setItem("scriptorium.tour.seen", "1"));
+    await page.evaluate(() => window.localStorage.setItem("scriptorium.tour.atelier.seen", "1"));
     }
     const running = child;
     const connected = browser;

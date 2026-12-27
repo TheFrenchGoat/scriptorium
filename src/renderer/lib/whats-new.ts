@@ -17,7 +17,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       "Export : aper\u00e7u du sc\u00e9nario avant de cr\u00e9er le fichier, et mod\u00e8les Livre de poche et Grand format pour les romans.",
       "Survol des commentaires de sc\u00e9nario beaucoup plus l\u00e9ger.",
       "Barre d\u2019outils et menus mieux rang\u00e9s, lecteur de musique masquable.",
-      "Une courte visite guid\u00e9e, \u00e0 revoir depuis Param\u00e8tres, onglet Aide."
+      "Visites guid\u00e9es de l\u2019\u00e9diteur et de l\u2019Atelier, \u00e0 revoir depuis Param\u00e8tres, onglet Aide."
     ],
     en: [
       "Plot grid in the Workshop: one row per chapter, your own plot line columns and chapters planned ahead.",
@@ -26,7 +26,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       "Export: screenplay preview before creating the file, and Paperback and Trade templates for novels.",
       "Much lighter hovering over screenplay comments.",
       "Tidier toolbar and menus, and the music player can be hidden.",
-      "A short guided tour, available again from Settings, Help tab."
+      "Guided tours of the editor and the Workshop, available again from Settings, Help tab."
     ]
   },
   {
