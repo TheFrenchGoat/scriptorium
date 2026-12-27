@@ -149,6 +149,14 @@ test("grille d intrigue : coller un tableau, modele, colonnes masquees et vue co
     await expect(page.locator(".plot-name:not(.plot-planned-title)")).toHaveCount(5);
     await expect(rows.nth(1).locator("textarea.plot-cell-summary")).toHaveValue("Il rentre,\ntard.");
     await expect(rows.nth(2).locator(".plot-planned-title")).toHaveValue("La fuite");
+    // Le collage s annule d un coup, puis se refait.
+    await page.locator(".plot-paste-undo").click();
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first().locator("textarea.plot-cell-when")).toHaveValue("");
+    await page.locator(".plot-paste").click();
+    await page.locator(".plot-paste-input").fill([header, ...lines].map((line) => line.join("\t")).join("\n"));
+    await page.locator(".plot-paste-confirm").click();
+    await expect(rows).toHaveCount(3);
     const tall = (await rows.first().boundingBox())?.height ?? 0;
     await page.locator(".plot-compact").click();
     const small = (await rows.first().boundingBox())?.height ?? 0;

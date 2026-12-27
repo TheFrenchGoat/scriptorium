@@ -87,6 +87,25 @@ function readView(): PlotView {
   }
 }
 
+/** Ce qu'un collage peut modifier. */
+interface PasteState {
+  columns: PlotColumn[];
+  rows: { key: string; when?: string; summary?: string; plot?: Record<string, string> }[];
+  planned: PlannedChapter[];
+}
+
+function readPasteState(controller: EditorController, keys: string[]): PasteState {
+  const data = controller.data();
+  return {
+    columns: data.plotColumns ?? [],
+    rows: keys.map((key) => {
+      const meta = controller.getChapterMeta(key);
+      return { key, when: meta.when, summary: meta.summary, plot: meta.plot };
+    }),
+    planned: data.plannedChapters ?? []
+  };
+}
+
 export function PlotGrid({ controller }: { controller: EditorController }): React.ReactElement {
   const { t, lang } = useI18n();
   const say = (fr: string, en: string): string => (lang === 'en' ? en : fr);
@@ -94,6 +113,7 @@ export function PlotGrid({ controller }: { controller: EditorController }): Reac
   const [view, setView] = useState<PlotView>(readView);
   const [choosing, setChoosing] = useState(false);
   const [pasting, setPasting] = useState(false);
+const [pasteUndo, setPasteUndo] = useState<{ before: PasteState; after: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => (scrollRef.current ? attachSmartScroll(scrollRef.current) : undefined), []);
   const changeView = (next: PlotView): void => {
@@ -305,7 +325,22 @@ const newColumnId = (): string => 'p' + Date.now().toString(36) + Math.random().
     controller.setPlotColumns(next);
   };
 
+const rowKeys = (): string[] => rows.map((row) => row.key);
+  const canUndoPaste = pasteUndo !== null && JSON.stringify(readPasteState(controller, rowKeys())) === pasteUndo.after;
+
+  const undoPaste = (): void => {
+    if (!pasteUndo) return;
+    const { before } = pasteUndo;
+    controller.setPlotColumns(before.columns);
+    for (const row of before.rows) {
+      controller.setChapterMeta(row.key, { when: row.when ?? null, summary: row.summary ?? null, plot: row.plot ?? null });
+    }
+    controller.setPlannedChapters(before.planned);
+    setPasteUndo(null);
+  };
+
   const importTable = (table: TableColumn[], lines: string[][]): void => {
+    const before = readPasteState(controller, rowKeys());
     // Les colonnes de même nom sont réutilisées, les autres créées.
     const next = (controller.data().plotColumns ?? []).slice();
     const targets = new Map<number, string>();
@@ -354,6 +389,7 @@ const newColumnId = (): string => 'p' + Date.now().toString(36) + Math.random().
     });
     controller.setPlannedChapters(extra);
     setPasting(false);
+    setPasteUndo({ before, after: JSON.stringify(readPasteState(controller, rowKeys())) });
   };
 
   const patchColumn = (id: string, patch: Partial<PlotColumn>): void => {
@@ -393,6 +429,11 @@ const newColumnId = (): string => 'p' + Date.now().toString(36) + Math.random().
  {missingTemplate.length > 0 && (
    <button type="button" className="plot-add plot-template" title={missingTemplate.join(', ')} onClick={addTemplate}>
    {say('Modèle', 'Template')}
+   </button>
+ )}
+        {canUndoPaste && (
+   <button type="button" className="plot-add plot-paste-undo" onClick={undoPaste}>
+     {say('Annuler le collage', 'Undo paste')}
    </button>
  )}
         <button type="button" className="plot-add plot-paste" onClick={() => setPasting(true)}>

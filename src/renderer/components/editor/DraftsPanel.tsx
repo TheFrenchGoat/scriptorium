@@ -7,6 +7,7 @@ import { Modal } from '../common/Modal';
 import { Icon } from '../common/Icon';
 import { screenplayHtmlToPlainText } from '../../lib/screenplay';
 import { compareParagraphs, htmlToParagraphs } from '../../lib/version-diff';
+import { richFromRange } from '../../lib/rich-selection';
 import type { ChapterVersion, Fragment } from '../../../shared/types';
 import type { EditorController } from './useEditorController';
 import './drafts.css';
@@ -110,7 +111,7 @@ export function DraftsPanel({ controller, chapterKey, label, onClose }: Props) {
   };
 
   // La modification passe par le navigateur : le texte la suit comme une frappe.
-  const editText = (range: Range, command: 'delete' | 'insertText', value?: string): HTMLElement | null => {
+  const editText = (range: Range, command: 'delete' | 'insertText' | 'insertHTML', value?: string): HTMLElement | null => {
     const zone = zoneOf(range.startContainer);
     if (!zone || !zone.isConnected) return null;
     controller.commitTyping();
@@ -130,15 +131,16 @@ export function DraftsPanel({ controller, chapterKey, label, onClose }: Props) {
       setMessage(say('Sélectionnez d’abord un passage dans le texte.', 'Select a passage in the text first.'));
       return;
     }
-    // Les paragraphes sélectionnés restent séparés.
+    // Les paragraphes sélectionnés restent séparés, la mise en forme est gardée.
+    const rich = richFromRange(range, zoneOf(range.startContainer) as HTMLElement);
     const holder = document.createElement('div');
-    holder.appendChild(range.cloneContents());
-    const blocks = holder.querySelector('p, div') ? htmlToParagraphs(holder.innerHTML).join('\n') : selection;
+    holder.innerHTML = rich;
+    const blocks = holder.querySelector('p, div') ? htmlToParagraphs(rich).join('\n') : selection;
     const before = controller.data().fragments ?? [];
     const zone = editText(range, 'delete');
     if (!zone) return;
     lastRange.current = null;
-    controller.setFragments([{ id: newId(), title: '', text: blocks }, ...before]);
+    controller.setFragments([{ id: newId(), title: '', text: blocks, html: rich }, ...before]);
     setUndo({ zone, fragments: before });
     setMessage(say('Passage mis en réserve.', 'Passage moved to the reserve.'));
   };
@@ -146,7 +148,7 @@ export function DraftsPanel({ controller, chapterKey, label, onClose }: Props) {
   const insert = (fragment: Fragment): void => {
     const range = lastRange.current;
     const before = controller.data().fragments ?? [];
-    const zone = range ? editText(range.cloneRange(), 'insertText', fragment.text) : null;
+    const zone = range ? editText(range.cloneRange(), fragment.html ? 'insertHTML' : 'insertText', fragment.html ?? fragment.text) : null;
     if (!zone) {
       setMessage(say('Cliquez d’abord dans le texte, à l’endroit voulu.', 'Click in the text first, where you want it.'));
       return;
@@ -223,7 +225,7 @@ export function DraftsPanel({ controller, chapterKey, label, onClose }: Props) {
    {fragments.map((fragment) => (
      <div key={fragment.id} className="drafts-item drafts-fragment">
        <input className="drafts-input" defaultValue={fragment.title} maxLength={200} placeholder={say('Titre (facultatif)', 'Title (optional)')} onBlur={(event) => { if (event.target.value !== fragment.title) patch(fragment.id, { title: event.target.value }); }} onKeyDown={(event) => event.stopPropagation()} />
-<textarea className="drafts-input drafts-text" key={fragment.id + fragment.text.length} defaultValue={fragment.text} placeholder={say('Texte', 'Text')} onBlur={(event) => { if (event.target.value !== fragment.text) patch(fragment.id, { text: event.target.value }); }} onKeyDown={(event) => event.stopPropagation()} />
+<textarea className="drafts-input drafts-text" key={fragment.id + fragment.text.length} defaultValue={fragment.text} placeholder={say('Texte', 'Text')} onBlur={(event) => { if (event.target.value !== fragment.text) patch(fragment.id, { text: event.target.value, html: undefined }); }} onKeyDown={(event) => event.stopPropagation()} />
        <div className="drafts-actions">
   <button type="button" className="drafts-insert" disabled={!fragment.text} onMouseDown={(event) => event.preventDefault()} onClick={() => insert(fragment)}>{say('Insérer ici', 'Insert here')}</button>
          <button type="button" title={say('Supprimer', 'Delete')} aria-label={say('Supprimer', 'Delete')} onClick={() => remove(fragment.id)}>{confirm === fragment.id ? say('Supprimer ?', 'Delete?') : <Icon name="trash" size={12} />}</button>

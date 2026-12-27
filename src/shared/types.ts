@@ -727,6 +727,8 @@ export interface Fragment {
   id: string;
   title: string;
   text: string;
+  /** Mise en forme du passage ; abandonnée si le texte est retouché. */
+  html?: string;
 }
 
 /** Colonne d'intrigue de la grille. */

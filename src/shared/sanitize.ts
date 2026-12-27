@@ -1578,7 +1578,10 @@ function sanitizeFragments(value: unknown[]): NonNullable<ProjectData['fragments
     const title = raw['title'];
     const text = raw['text'];
     if (typeof id !== 'string' || !/^g[a-z0-9]{4,40}$/.test(id) || typeof text !== 'string') continue;
-    result.push({ id, title: typeof title === 'string' ? title.slice(0, 200) : '', text: text.slice(0, 200000) });
+    const fragment: (typeof result)[number] = { id, title: typeof title === 'string' ? title.slice(0, 200) : '', text: text.slice(0, 200000) };
+    const html = raw['html'];
+    if (typeof html === 'string' && html.length <= 400000) fragment.html = sanitizeChapterHtml(html);
+    result.push(fragment);
     if (result.length >= 500) break;
   }
   return result;

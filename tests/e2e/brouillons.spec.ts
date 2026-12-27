@@ -146,3 +146,34 @@ test("scenario : restaurer une version et passer par la reserve", async () => {
     await app.close().catch(() => undefined);
   }
 });
+
+test("reserve : l italique est conserve", async () => {
+  const name = "Essai italique";
+  const app = await launchApp(novelConfigChapters(name, [["Un", [""]]], {
+    chapters: { Un: "<p>Il n a <em>jamais</em> menti.</p><p>Fin.</p>" }
+  }));
+  try {
+    const page = app.page;
+    await openProject(page, name);
+    const editor = page.locator("#editor");
+    const panel = page.locator(".drafts-panel");
+    await page.locator("#btnDrafts").click();
+    await panel.getByRole("tab", { name: /Réserve/ }).click();
+    await editor.locator("em").evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      (document.getElementById("editor") as HTMLElement).focus();
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+    });
+    await panel.locator(".drafts-take").click();
+    await expect(editor).not.toContainText("jamais");
+    await editor.locator("p").nth(1).click();
+    await page.keyboard.press("End");
+    await panel.locator(".drafts-insert").click();
+    const italic = editor.locator("p").nth(1).locator('em, i, [style*="italic"]');
+    await expect(italic).toHaveText("jamais");
+  } finally {
+    await app.close();
+  }
+});
