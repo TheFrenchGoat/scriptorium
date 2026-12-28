@@ -23,3 +23,5 @@ Thumbs.db
 # Tests automatiques (Playwright)
 playwright-report/
 test-results/
+ 
+exemples-fiches/ 
