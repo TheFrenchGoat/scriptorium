@@ -235,6 +235,7 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
   const registry = controller.registry;
   const template = registry.templateFor(data.wbType);
   // En mode lecture, les rubriques vides sont masquees.
+  const hasParts = template.fields.some((field) => Boolean(field.section));
   const fieldParts: { section: string; fields: typeof template.fields }[] = [];
   template.fields
     .filter((field) => !readMode || (data.content[field.key] || "").trim() !== "")
@@ -882,10 +883,10 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
 
       <div
         id={"wbFormFields" + idSuffix}
-        className={sheetTab === "history" ? "wb-sheet-foldable wb-sheet-foldable-flat" : foldClass("fields", true)}
+        className={sheetTab === "history" || hasParts ? "wb-sheet-foldable wb-sheet-foldable-flat" : foldClass("fields", true)}
         style={sheetTab === "relations" || sheetTab === "mentions" ? hiddenStyle : undefined}
       >
-        {template.fields.length > 0 && sheetTab !== "history" && (
+        {template.fields.length > 0 && !hasParts && sheetTab !== "history" && (
           <div className="wb-sheet-section-head wb-sheet-fields-head">
             {foldButton("fields")}
             <span className="wb-label">{t("wbSheetFieldsLabel")}</span>
