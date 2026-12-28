@@ -606,7 +606,7 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
       ctrl.reorderSidebar('scene', sceneIds);
     },
 
-    createWbItem(name, type) {
+    createWbItem(name, type, open = true) {
       const trimmed = name.trim();
 
       if (!trimmed) {
@@ -636,7 +636,8 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
 
       void saveAll();
 
-      ctrl.openItem(item.id, 'world');
+      if (open) ctrl.openItem(item.id, 'world');
+      else bump();
 
       return item.id;
     },

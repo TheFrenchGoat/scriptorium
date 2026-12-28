@@ -23,6 +23,8 @@ import { useI18n } from '../../i18n';
 import type { BuiltinWbType, WbCategoryDef, WbField, WbItem } from '../../../shared/types';
 import type { EditorController } from './useEditorController';
 import { openWbPanel } from './WbSidePanel';
+import { Modal } from '../common/Modal';
+import { Select } from '../common/Select';
 import "./wb-cards-folders.css";
 import { WbAlerts } from "./WbAlerts";
 import { wbFolderPath } from "../../../shared/wb-folders";
@@ -334,6 +336,7 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
   const anchorRef = useRef<string | null>(null);
   const [sel, setSel] = useState<string[]>([]);
   const [openFolder, setOpenFolder] = useState<string | null>(null);
+  const [creating, setCreating] = useState<{ name: string; type: string; error: boolean } | null>(null);
   const [past, setPast] = useState<(string | null)[]>([]);
   const [menu, setMenu] = useState<{ x: number; y: number; id: string | null } | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
@@ -645,6 +648,28 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
     setSel([id]);
     setFolderError(false);
     setRenaming({ id, name });
+  }
+
+  // Nouvelle fiche, rangee dans le dossier ouvert ; l atelier reste affiche.
+  function newSheet(): void {
+    const type = typeSlugs.includes(filterType) ? filterType : typeSlugs.includes("character") ? "character" : typeSlugs[0];
+    setCreating({ name: "", type, error: false });
+  }
+
+  function confirmSheet(): void {
+    if (!creating) return;
+    const id = controller.createWbItem(creating.name, creating.type, false);
+    if (!id) {
+      setCreating({ ...creating, error: true });
+      return;
+    }
+    if (here) controller.setWbItemFolder(id, here);
+    setCreating(null);
+    setQuery("");
+    setFilterTag(FILTER_ALL);
+    if (filterType !== FILTER_ALL && filterType !== creating.type) setFilterType(FILTER_ALL);
+    setSel([id]);
+    openWbPanel(id);
   }
 
   function commitRename(): void {
@@ -1019,6 +1044,7 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
           move(ids, current ? parentOf(current) : null);
         })}
         {id !== null && entry(say("Supprimer (Suppr)", "Delete (Del)"), () => askDelete(ids))}
+        {id === null && entry(say("Nouvelle fiche", "New sheet"), newSheet)}
         {id === null && entry(t("wbFolderNew"), newFolder)}
         {id === null && entry(say("Tout s\u00e9lectionner (Ctrl+A)", "Select all (Ctrl+A)"), () => setSel(shown))}
       </div>
@@ -1055,11 +1081,48 @@ export function WbCardsView({ controller }: WbCardsViewProps) {
       <div className="wb-cards-header">
         <h2 className="wb-cards-title">{t('wbCardsTitle')}</h2>
         <span className="wb-cards-count">{countText}</span>
-        <button type="button" className="wb-cards-btn wb-cards-folder-new" onClick={newFolder}>
+        <button type="button" className="wb-cards-btn wb-cards-sheet-new" onClick={newSheet}>
+          <Icon name="plus" size={14} /> {say("Nouvelle fiche", "New sheet")}
+        </button>
+ <button type="button" className="wb-cards-btn wb-cards-folder-new" onClick={newFolder}>
           <Icon name="wbFolder" size={14} /> {t("wbFolderNew")}
         </button>
         {notice && <span className="wb-cards-notice" role="status">{notice}</span>}
       </div>
+
+      <Modal
+ open={creating !== null}
+        title={say("Nouvelle fiche", "New sheet")}
+        width={420}
+        onCancel={() => setCreating(null)}
+ onPrimary={confirmSheet}
+ footer={
+          <>
+     <button type="button" onClick={() => setCreating(null)}>{t("cancel")}</button>
+            <button type="button" onClick={confirmSheet}>{t("create")}</button>
+          </>
+        }
+      >
+        {creating && (
+   <>
+     <div className="wb-form-group">
+       <label className="wb-label">{say("Nom", "Name")}</label>
+       <input type="text" className="wb-cards-new-name" autoFocus value={creating.name} onChange={(event) => setCreating({ ...creating, name: event.target.value, error: false })} />
+       {creating.error && <div className="wb-sheet-rel-error">{say("Donnez un nom qui n\u2019est pas d\u00e9j\u00e0 pris.", "Enter a name that is not already used.")}</div>}
+     </div>
+     <div className="wb-form-group">
+<label className="wb-label">{say("Type", "Type")}</label>
+       <Select
+         block
+  ariaLabel="Type"
+  value={creating.type}
+         options={typeSlugs.map((slug) => ({ value: slug, label: controller.registry.labelFor(slug), icon: categories[slug]?.icon || undefined }))}
+  onChange={(type) => setCreating({ ...creating, type })}
+       />
+     </div>
+   </>
+ )}
+      </Modal>
 
       <div className="wb-cards-toolbar">
         <input
