@@ -106,7 +106,7 @@ test("Fiche : sections repliables, champs remplis et portrait", async () => {
     await openSheet(page);
 
     // 1. Champs remplis : 1 sur 9.
-    await expect(page.locator("#wbFormFields .wb-sheet-section-count")).toHaveText("1/11", { timeout: 15000 });
+    await expect(page.locator("#wbFormFields .wb-sheet-section-count")).toHaveText("1/25", { timeout: 15000 });
 
     // 2. Section Relations repliee puis depliee ; le choix est memorise.
     const fold = page.locator("#wbRelationsSection .wb-sheet-fold");

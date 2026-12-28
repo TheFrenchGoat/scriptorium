@@ -12,7 +12,7 @@ Un logiciel d'écriture libre et gratuit pour Windows, pensé pour les **romans*
 - Brouillons : versions d'un chapitre à comparer et restaurer, passages mis en réserve
 
 **Préparer son histoire (l'Atelier)**
-- Fiches de personnages et de lieux, y compris des fiches qui évoluent au fil du livre
+- Fiches de personnages, de lieux, de créatures ou de plantes, aux rubriques modifiables, y compris des fiches qui évoluent au fil du livre
 - Grille d'intrigue : une ligne par chapitre, vos propres colonnes
 - Cartes et plans d'intérieurs
 - Repérage d'incohérences (dates, âges, lieux)

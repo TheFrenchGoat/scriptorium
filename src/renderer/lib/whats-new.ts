@@ -11,6 +11,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     version: "1.11.0",
     fr: [
+      "Fiches rang\u00e9es en parties, fiche Personnage plus riche et fiche d\u00e9taill\u00e9e au choix, fiches de base modifiables, mod\u00e8les (cr\u00e9ature, plante, faction, magie\u2026) et rubriques vides masqu\u00e9es en mode lecture.",
       "Grille d\u2019intrigue dans l\u2019Atelier : une ligne par chapitre, vos propres colonnes d\u2019intrigue et des chapitres pr\u00e9vus \u00e0 l\u2019avance.",
       "Grille : vue compacte, colonnes au choix, mod\u00e8le tout pr\u00eat et collage d\u2019un tableau venu d\u2019un tableur.",
       "Brouillons : gardez des versions d\u2019un chapitre, comparez-les, restaurez-les, et mettez des passages en r\u00e9serve.",
@@ -21,6 +22,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       "Scriptorium est d\u00e9sormais sous licence libre GPL. Les polices sont incluses, sans connexion \u00e0 Google, et la confidentialit\u00e9 est expliqu\u00e9e dans Param\u00e8tres, onglet Cr\u00e9dits."
     ],
     en: [
+      "Sheets organised in parts, a richer Character sheet with an optional detailed version, editable basic sheets, templates (creature, plant, faction, magic\u2026) and empty fields hidden in read mode.",
       "Plot grid in the Workshop: one row per chapter, your own plot line columns and chapters planned ahead.",
       "Grid: compact view, choice of columns, ready-made template and pasting a table from a spreadsheet.",
       "Drafts: keep versions of a chapter, compare and restore them, and put passages aside.",

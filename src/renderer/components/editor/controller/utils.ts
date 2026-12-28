@@ -134,6 +134,7 @@ export function buildCustomTypeFields(
     existingKey?: string;
     options?: WbField['options'];
     referenceCategory?: WbField['referenceCategory'];
+    section?: string;
   }[]
 ): WbField[] {
   const usedKeys = new Set(
@@ -163,6 +164,10 @@ export function buildCustomTypeFields(
       label: field.label,
       type: field.type
     };
+
+    if (field.section) {
+      result.section = field.section;
+    }
 
     if (field.options !== undefined) {
       result.options = field.options;

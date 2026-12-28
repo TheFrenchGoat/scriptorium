@@ -529,7 +529,7 @@ input[type="text"]:focus { border-color: var(--accent); }
 .custom-type-fields-hint { color: var(--text-muted); font-size: 12px; line-height: 1.5; margin: -4px 0 10px; }
 .custom-type-field-row {
   display: grid;
-  grid-template-columns: 1fr 130px 32px;
+  grid-template-columns: minmax(0, 1fr) 150px 140px 28px 28px 32px;
   gap: 8px;
   align-items: center;
 }
@@ -551,6 +551,11 @@ input[type="text"]:focus { border-color: var(--accent); }
   color: #ef4444; border-color: transparent; background: transparent;
 }
 .custom-type-field-row .btn-remove-field:hover { background: rgba(239, 68, 68, 0.12); }
+
+.custom-type-field-row .btn-move-field { width: 28px !important; height: 32px; padding: 0 !important; border-color: transparent; background: transparent; }
+.custom-type-models { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.wb-sheet-part { display: flex; align-items: center; gap: 8px; margin: 18px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.wb-sheet-part-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); }
 
 .wb-menu-item-new-type { border-top: 1px solid var(--border); color: var(--accent); }
 

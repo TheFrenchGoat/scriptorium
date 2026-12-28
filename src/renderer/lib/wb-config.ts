@@ -19,6 +19,7 @@ import type {
   WbRelationKind,
   WbRelationTypeDef
 } from '../../shared/types';
+import { CREATURE_FIELDS, PLANT_FIELDS } from './wb-sheet-models';
 
 // ============================================================================
 // TEXTES BILINGUES
@@ -88,6 +89,8 @@ export interface WbBuiltinFieldDef {
   label: LocalizedText;
   /** Catégorie des fiches proposées (champ 'reference'). */
   referenceCategory?: string;
+  /** Partie de la fiche. */
+  section?: string;
 }
 
 /**
@@ -98,25 +101,39 @@ export interface WbBuiltinFieldDef {
  */
 export const WB_BUILTIN_FIELDS: Record<BuiltinWbType, WbBuiltinFieldDef[]> = {
   character: [
-    { key: 'firstname', type: 'text', label: { fr: 'Prénom', en: 'First name' } },
-    { key: 'lastname', type: 'text', label: { fr: 'Nom', en: 'Last name' } },
-    { key: 'age', type: 'text', label: { fr: 'Âge', en: 'Age' } },
-    { key: "birthdate", type: "text", label: { fr: "Date de naissance", en: "Date of birth" } },
-    { key: "deathdate", type: "text", label: { fr: "Date de d" + String.fromCharCode(233) + "c" + String.fromCharCode(232) + "s", en: "Date of death" } },
-    { key: 'home', type: 'text', label: { fr: 'Habitation', en: 'Residence' } },
-    { key: 'family', type: 'textarea', label: { fr: 'Famille', en: 'Family' } },
-    { key: 'physical', type: 'textarea', label: { fr: 'Physique', en: 'Appearance' } },
+    { key: 'firstname', section: "identity", type: 'text', label: { fr: 'Prénom', en: 'First name' } },
+    { key: 'lastname', section: "identity", type: 'text', label: { fr: 'Nom', en: 'Last name' } },
+    { key: 'age', section: "identity", type: 'text', label: { fr: 'Âge', en: 'Age' } },
+    { key: "birthdate", section: "identity", type: "text", label: { fr: "Date de naissance", en: "Date of birth" } },
+    { key: "birthplace", type: "text", section: "identity", label: { fr: "Lieu de naissance", en: "Place of birth" } },
+    { key: "deathdate", section: "identity", type: "text", label: { fr: "Date de d" + String.fromCharCode(233) + "c" + String.fromCharCode(232) + "s", en: "Date of death" } },
+    { key: "gender", type: "text", section: "identity", label: { fr: "Sexe", en: "Sex" } },
+    { key: "species", type: "text", section: "identity", label: { fr: "Race / Esp\u00e8ce", en: "Race / Species" } },
+    { key: "job", type: "text", section: "identity", label: { fr: "M\u00e9tier / statut", en: "Job / status" } },
+    { key: 'home', section: "identity", type: 'text', label: { fr: 'Habitation', en: 'Residence' } },
+    { key: 'family', section: "identity", type: 'textarea', label: { fr: 'Famille', en: 'Family' } },
+    { key: 'physical', section: "physical", type: 'textarea', label: { fr: 'Apparence g\u00e9n\u00e9rale', en: 'General appearance' } },
+    { key: "marks", type: "text", section: "physical", label: { fr: "Signes distinctifs", en: "Distinctive features" } },
+    { key: "voice", type: "text", section: "physical", label: { fr: "Voix", en: "Voice" } },
+    { key: "clothing", type: "text", section: "physical", label: { fr: "Style vestimentaire", en: "Clothing style" } },
     {
-      key: 'moral',
+      key: 'moral', section: "personality",
       type: 'textarea',
       label: { fr: 'Moral / Psychologie', en: 'Personality / Psychology' }
     },
+    { key: "qualities", type: "textarea", section: "personality", label: { fr: "Qualit\u00e9s", en: "Strengths" } },
+    { key: "flaws", type: "textarea", section: "personality", label: { fr: "D\u00e9fauts", en: "Flaws" } },
+    { key: "fears", type: "text", section: "personality", label: { fr: "Peurs", en: "Fears" } },
+    { key: "habits", type: "text", section: "personality", label: { fr: "Manies et habitudes", en: "Quirks and habits" } },
+    { key: "goals", type: "textarea", section: "motivation", label: { fr: "Objectifs", en: "Goals" } },
+    { key: "values", type: "text", section: "motivation", label: { fr: "Valeurs", en: "Values" } },
+    { key: "beliefs", type: "text", section: "motivation", label: { fr: "Croyances", en: "Beliefs" } },
     {
       key: 'background',
       type: 'textarea',
       label: { fr: 'Histoire / Background', en: 'History / Background' }
     },
-    { key: 'notes', type: 'textarea', label: { fr: 'Notes libres', en: 'Free notes' } }
+    { key: 'notes', section: "other", type: 'textarea', label: { fr: 'Notes libres', en: 'Free notes' } },
   ],
   place: [
     { key: 'type', type: 'text', label: { fr: 'Type de lieu', en: 'Place type' } },
@@ -192,6 +209,7 @@ export function createBuiltinCategory(type: BuiltinWbType): WbCategoryDef {
       key: field.key,
       label: '',
       type: field.type,
+      ...(field.section ? { section: field.section } : {}),
       ...(field.referenceCategory ? { referenceCategory: field.referenceCategory } : {})
     })),
     builtin: type
@@ -290,6 +308,7 @@ export interface WbPresetField {
   label: LocalizedText;
   options?: LocalizedText[];
   referenceCategory?: string;
+  section?: string;
 }
 
 export interface WbCategoryPreset {
@@ -317,7 +336,7 @@ function choices(...pairs: [string, string][]): LocalizedText[] {
 
 const NOTES_FIELD = presetField('notes', 'textarea', 'Notes', 'Notes');
 
-// Prévu pour Worldbuilding 2 (1.6) : pas encore branché dans l'interface.
+// Proposes a la creation d un type de fiche.
 export const WB_CATEGORY_PRESETS: WbCategoryPreset[] = [
   {
     id: 'faction',
@@ -362,24 +381,17 @@ export const WB_CATEGORY_PRESETS: WbCategoryPreset[] = [
       en: 'Animals, monsters, races and species of your world.'
     },
     fields: [
-      presetField('habitat', 'reference', 'Habitat', 'Habitat', { referenceCategory: 'place' }),
-      presetField('size', 'text', 'Taille', 'Size'),
-      presetField('lifespan', 'number', 'Espérance de vie (années)', 'Lifespan (years)'),
-      presetField('diet', 'text', 'Alimentation', 'Diet'),
-      presetField('danger', 'select', 'Niveau de danger', 'Danger level', {
-        options: choices(
-          ['Inoffensif', 'Harmless'],
-          ['Faible', 'Low'],
-          ['Moyen', 'Medium'],
-          ['Élevé', 'High'],
-          ['Mortel', 'Deadly']
-        )
-      }),
-      presetField('appearance', 'textarea', 'Apparence', 'Appearance'),
-      presetField('abilities', 'textarea', 'Capacités', 'Abilities'),
-      presetField('behavior', 'textarea', 'Comportement', 'Behavior'),
-      NOTES_FIELD
+      presetField('habitat', 'reference', 'Lieu de vie', 'Lives in', { referenceCategory: 'place' }),
+      ...CREATURE_FIELDS
     ]
+  },
+  {
+    id: 'plant',
+    icon: '\u{1F33F}',
+    color: '#22c55e',
+    label: { fr: 'Plante / Herbier', en: 'Plant / Herbarium' },
+    description: { fr: 'Plantes et champignons de votre monde.', en: 'Plants and fungi of your world.' },
+    fields: PLANT_FIELDS
   },
   {
     id: 'magic',
@@ -563,6 +575,10 @@ export function createCategoryFromPreset(
         label: pickText(field.label, lang),
         type: field.type
       };
+
+      if (field.section) {
+ result.section = field.section;
+      }
 
       if (field.options) {
         result.options = field.options.map((option) => pickText(option, lang));

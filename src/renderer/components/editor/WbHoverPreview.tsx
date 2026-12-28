@@ -365,12 +365,12 @@ export function WbHoverPreview({ controller }: WbHoverPreviewProps) {
 
   function fieldLabel(slug: string, field: WbField): string {
     const def = categories[slug];
-    if (def?.builtin) {
+    if (def?.builtin && (!field.label || field.label === field.key)) {
       const key = 'wbField_' + field.key;
       const translated = tr(key);
       if (translated && translated !== key) return translated;
     }
-    return field.label || field.key;
+    return def?.builtin ? controller.registry.fieldLabel(slug, field) : field.label || field.key;
   }
 
   function fieldsOf(target: WbItem): WbField[] {

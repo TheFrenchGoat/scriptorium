@@ -680,7 +680,7 @@ const WB_LIMITS = {
   fieldValue: 200_000,
   option: 120,
   maxOptions: 100,
-  maxFields: 100,
+  maxFields: 150,
   note: 5_000,
   dateLabel: 200,
   description: 50_000
@@ -903,6 +903,9 @@ function sanitizeWbFields(value: unknown): WbField[] {
       type
     };
 
+    const section = cleanLine(entry.section, WB_LIMITS.label);
+    if (section) field.section = section;
+
     if (type === 'select') {
       field.options = cleanStringList(entry.options, WB_LIMITS.maxOptions, WB_LIMITS.option);
     }
@@ -955,6 +958,8 @@ function sanitizeWbCategories(value: unknown): Record<string, WbCategoryDef> {
     if (presetId) {
       category.presetId = presetId;
     }
+
+    if (entry.edited === true) category.edited = true;
 
     categories[key] = category;
   }

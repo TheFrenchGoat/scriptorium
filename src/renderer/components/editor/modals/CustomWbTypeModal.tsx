@@ -6,6 +6,8 @@ import { Modal } from '../../common/Modal';
 import { Select } from '../../common/Select';
 import { Icon } from '../../common/Icon';
 import { EmojiPicker } from '../../common/EmojiPicker';
+import { WB_BUILTIN_FIELDS, WB_CATEGORY_PRESETS, createCategoryFromPreset, pickText } from '../../../lib/wb-config';
+import { DETAILED_CHARACTER_FIELDS, WB_SECTION_LABELS, sectionId, sectionLabel } from '../../../lib/wb-sheet-models';
 import { buildCustomTypeFields } from '../useEditorController';
 import type { EditorController } from '../useEditorController';
 import type { BuiltinWbType, WbCategoryDef, WbFieldType } from '../../../../shared/types';
@@ -30,6 +32,8 @@ interface FieldDraft {
   optionsText: string;
   /** Type des fiches proposées (type 'reference') ; chaîne vide = toutes. */
   referenceCategory: string;
+  /** Titre de la partie, dans la langue de l interface. */
+  section: string;
 }
 
 /** Champ transmis à buildCustomTypeFields. */
@@ -39,6 +43,7 @@ interface RawField {
   existingKey?: string;
   options?: string[];
   referenceCategory?: string;
+  section?: string;
 }
 
 let fieldIdSeq = 0;
@@ -71,7 +76,8 @@ export function CustomWbTypeModal({
   onClose,
   onCreated
 }: CustomWbTypeModalProps): React.ReactElement {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const en = lang === 'en';
   const { showInfo } = useDialogs();
 
   const [name, setName] = useState('');
@@ -79,28 +85,42 @@ export function CustomWbTypeModal({
   const [color, setColor] = useState(DEFAULT_COLOR);
   const [fields, setFields] = useState<FieldDraft[]>([]);
 
+  const editedBuiltin = editingSlug ? controller.data().wbCategories?.[editingSlug]?.builtin ?? (['character', 'place', 'object', 'animal', 'other'].includes(editingSlug) ? (editingSlug as BuiltinWbType) : undefined) : undefined;
+
+  /** Nom d origine d une rubrique de base, dans la langue de l interface. */
+  function defaultLabel(key: string): string {
+    const found = editedBuiltin ? WB_BUILTIN_FIELDS[editedBuiltin].find((field) => field.key === key) : undefined;
+    if (!found) return '';
+    const translationKey = 'wbField_' + key;
+    const translated = t(translationKey as never);
+    return translated && translated !== translationKey ? translated : pickText(found.label, lang);
+  }
+
+  function draft(field: { key?: string; label: string; type: WbFieldType; options?: string[]; referenceCategory?: string; section?: string }): FieldDraft {
+    const own = field.label && field.label !== field.key ? field.label : '';
+    return {
+      id: fieldIdSeq++,
+      label: own || (field.key ? defaultLabel(field.key) : '') || field.label,
+      type: field.type,
+      existingKey: field.key,
+      optionsText: (field.options ?? []).join('\n'),
+      referenceCategory: field.referenceCategory ?? '',
+      section: sectionLabel(field.section, lang)
+    };
+  }
+
   useEffect(() => {
     if (!open) return;
 
     if (editingSlug) {
       // Depuis le format 2, toutes les catégories (intégrées et personnalisées)
-      // sont rangées dans wbCategories. L'ancien champ customWbTypes ne sert
-      // plus qu'à la lecture des projets avant conversion.
+      // sont rangées dans wbCategories.
       const def = controller.data().wbCategories?.[editingSlug];
-      if (def) {
-        setName(def.label);
-        setIcon(def.icon || DEFAULT_ICON);
-        setColor(def.color || DEFAULT_COLOR);
-        setFields(
-          def.fields.map((f) => ({
-            id: fieldIdSeq++,
-            label: f.label,
-            type: f.type,
-            existingKey: f.key,
-            optionsText: (f.options ?? []).join('\n'),
-            referenceCategory: f.referenceCategory ?? ''
-          }))
-        );
+      if (def || editedBuiltin) {
+        setName(def?.label || (editedBuiltin ? t(('wbLabel_' + editedBuiltin) as never) : ''));
+        setIcon(def?.icon || DEFAULT_ICON);
+ setColor(def?.color || DEFAULT_COLOR);
+        setFields(controller.registry.fieldsFor(editingSlug).map(draft));
         return;
       }
     }
@@ -108,17 +128,48 @@ export function CustomWbTypeModal({
     setName('');
     setIcon(DEFAULT_ICON);
     setColor(DEFAULT_COLOR);
-    setFields([
-      {
-        id: fieldIdSeq++,
-        label: t('customTypeDefaultFieldLabel'),
-        type: 'textarea',
-        optionsText: '',
-        referenceCategory: ''
-      }
-    ]);
+    setFields([draft({ label: t('customTypeDefaultFieldLabel'), type: 'textarea' })]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editingSlug]);
+
+  const applyPreset = (id: string) => {
+    const preset = WB_CATEGORY_PRESETS.find((entry) => entry.id === id);
+    if (!preset) return;
+    const created = createCategoryFromPreset(preset, lang);
+    setName(created.label);
+    setIcon(created.icon);
+    setColor(created.color);
+    setFields(created.fields.map((field) => ({ ...draft(field), existingKey: field.key })));
+  };
+
+  /** Ajoute les rubriques absentes, chacune a la fin de sa partie. */
+  const addMissing = (list: { key: string; type: WbFieldType; label: { fr: string; en: string }; section?: string }[]) =>
+    setFields((prev) => {
+      const next = prev.slice();
+      list.forEach((field) => {
+        const label = pickText(field.label, lang);
+        if (next.some((other) => other.existingKey === field.key || other.label.trim().toLowerCase() === label.toLowerCase())) return;
+        const added = { ...draft({ label, type: field.type, section: field.section }), label, existingKey: field.key };
+ let at = next.length;
+        for (let i = next.length - 1; i >= 0; i -= 1) {
+          if (added.section && next[i].section === added.section) {
+     at = i + 1;
+     break;
+   }
+        }
+        next.splice(at, 0, added);
+      });
+      return next;
+    });
+
+  const moveField = (index: number, step: number) =>
+    setFields((prev) => {
+      const target = index + step;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = prev.slice();
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
 
   // Types de fiches proposés pour un champ Référence.
   const builtinLabels: Record<BuiltinWbType, string> = {
@@ -147,7 +198,7 @@ export function CustomWbTypeModal({
   const addField = () =>
     setFields((prev) => [
       ...prev,
-      { id: fieldIdSeq++, label: '', type: 'text', optionsText: '', referenceCategory: '' }
+      { id: fieldIdSeq++, label: '', type: 'text', optionsText: '', referenceCategory: '', section: prev[prev.length - 1]?.section ?? '' }
     ]);
   const removeField = (id: number) => setFields((prev) => prev.filter((f) => f.id !== id));
   const updateField = (id: number, patch: Partial<FieldDraft>) =>
@@ -162,7 +213,7 @@ export function CustomWbTypeModal({
 
     const rawFields: RawField[] = fields
       .map((f): RawField => {
-        const base: RawField = { label: f.label.trim(), type: f.type, existingKey: f.existingKey };
+        const base: RawField = { label: f.label.trim(), type: f.type, existingKey: f.existingKey, section: sectionId(f.section.trim(), lang) };
         if (f.type === 'select') {
           return { ...base, options: textToOptions(f.optionsText) };
         }
@@ -202,8 +253,15 @@ export function CustomWbTypeModal({
 
     const wasEditing = !!editingSlug;
     const finalFields = buildCustomTypeFields(rawFields);
+    // Fiche de base : un nom inchange reste vide, pour suivre la langue.
+    if (editedBuiltin) {
+      finalFields.forEach((field) => {
+ if (field.label === defaultLabel(field.key)) field.label = '';
+      });
+    }
     const finalSlug = controller.saveCustomType(editingSlug, {
-      label: trimmedName,
+      label: editedBuiltin && trimmedName === t(('wbLabel_' + editedBuiltin) as never) ? '' : trimmedName,
+      edited: true,
       icon: icon || DEFAULT_ICON,
       color,
       fields: finalFields
@@ -232,7 +290,7 @@ export function CustomWbTypeModal({
     <Modal
       open={open}
       title={editingSlug ? t('customTypeEditModalTitle') : t('customTypeModalTitle')}
-      width={520}
+      width={720}
       maxHeight="85vh"
       onCancel={onClose}
       footer={
@@ -242,8 +300,24 @@ export function CustomWbTypeModal({
         </>
       }
     >
+      {!editingSlug && (
+ <div className="wb-form-group">
+   <label className="wb-label">{en ? 'Start from a template' : 'Partir d\u2019un mod\u00e8le'}</label>
+          <Select
+     block
+            ariaLabel={en ? 'Start from a template' : 'Partir d\u2019un mod\u00e8le'}
+     value=""
+     options={[
+       { value: '', label: en ? 'No template' : 'Aucun mod\u00e8le' },
+       ...WB_CATEGORY_PRESETS.map((preset) => ({ value: preset.id, label: pickText(preset.label, lang), icon: preset.icon }))
+     ]}
+     onChange={applyPreset}
+   />
+ </div>
+      )}
+
       <div className="wb-form-group">
-        <label className="wb-label">{t('customTypeNameLabel')}</label>
+ <label className="wb-label">{t('customTypeNameLabel')}</label>
         <input
           type="text"
           placeholder={t('customTypeNamePlaceholder')}
@@ -278,8 +352,30 @@ export function CustomWbTypeModal({
       <div className="wb-form-group">
         <label className="wb-label">{t('customTypeFieldsLabel')}</label>
         <p className="custom-type-fields-hint">{t('customTypeFieldsHint')}</p>
+        <p className="custom-type-fields-hint">
+          {en
+     ? 'The second box groups fields under a part title. Removing a field hides it: the text already typed is kept in the project.'
+     : 'La seconde case regroupe les rubriques sous un titre de partie. Retirer une rubrique la masque : le texte d\u00e9j\u00e0 saisi reste dans le projet.'}
+        </p>
+        {editedBuiltin && (
+   <div className="custom-type-models">
+     {editedBuiltin === 'character' && (
+       <button type="button" data-action="detailed" onClick={() => addMissing(DETAILED_CHARACTER_FIELDS)}>
+         {en ? 'Add the detailed sheet' : 'Ajouter la fiche d\u00e9taill\u00e9e'}
+</button>
+     )}
+            <button type="button" data-action="restore" onClick={() => addMissing(WB_BUILTIN_FIELDS[editedBuiltin])}>
+{en ? 'Restore original fields' : 'R\u00e9tablir les rubriques d\u2019origine'}
+     </button>
+   </div>
+        )}
+        <datalist id="customTypeSections">
+   {Object.keys(WB_SECTION_LABELS).map((id) => (
+            <option key={id} value={sectionLabel(id, lang)} />
+          ))}
+        </datalist>
         <div className="custom-type-fields-list">
-          {fields.map((field) => (
+          {fields.map((field, index) => (
             <div key={field.id}>
               <div className="custom-type-field-row">
                 <input
@@ -289,9 +385,18 @@ export function CustomWbTypeModal({
                   value={field.label}
                   onChange={(e) => updateField(field.id, { label: e.target.value })}
                 />
-                <Select
-                  block
-                  className="custom-type-field-type"
+         <input
+    type="text"
+           className="custom-type-field-label custom-type-field-section"
+    list="customTypeSections"
+           aria-label={en ? 'Part' : 'Partie'}
+           placeholder={en ? 'Part' : 'Partie'}
+           value={field.section}
+           onChange={(e) => updateField(field.id, { section: e.target.value })}
+  />
+  <Select
+    block
+    className="custom-type-field-type"
                   ariaLabel={t('customTypeFieldsLabel')}
                   value={field.type}
                   options={[
@@ -306,9 +411,15 @@ export function CustomWbTypeModal({
                   ]}
                   onChange={(value) => updateField(field.id, { type: value as WbFieldType })}
                 />
-                <button
-                  type="button"
-                  className="btn-remove-field"
+                <button type="button" className="btn-move-field" title={en ? 'Move up' : 'Monter'} aria-label={en ? 'Move up' : 'Monter'} disabled={index === 0} onClick={() => moveField(index, -1)}>
+    <Icon name="chevronUp" size={14} />
+         </button>
+         <button type="button" className="btn-move-field" title={en ? 'Move down' : 'Descendre'} aria-label={en ? 'Move down' : 'Descendre'} disabled={index === fields.length - 1} onClick={() => moveField(index, 1)}>
+           <Icon name="chevronDown" size={14} />
+         </button>
+         <button
+           type="button"
+    className="btn-remove-field"
                   title={t('customTypeRemoveFieldTitle')}
                   onClick={() => removeField(field.id)}
                 >

@@ -1370,49 +1370,42 @@ export function Sidebar({
                 }`}
                 role="menu"
               >
-                {builtinCategories.map(
-                  (category) => (
-                    <div
-                      key={
-                        category.slug
-                      }
-                      className="wb-menu-item"
-                      role="menuitem"
-                      tabIndex={0}
-                      onClick={() => {
-                        openNewWbModal(
-                          category.slug
-                        );
-                      }}
-                      onKeyDown={(
-                        event
-                      ) => {
-                        if (
-                          event.key ===
-                            'Enter' ||
-                          event.key ===
-                            ' '
-                        ) {
-                          event.preventDefault();
+  {builtinCategories.map(
+    (category) => (
+      <div
+        className="wb-menu-item-custom wb-menu-item-builtin"
+        key={category.slug}
+      >
+        <button
+   type="button"
+          className="wb-menu-item wb-menu-item-main"
+          role="menuitem"
+   onClick={() => {
+     openNewWbModal(category.slug);
+   }}
+ >
+          {category.icon}{' '}
+   <span>{category.label}</span>
+ </button>
+        <div className="wb-menu-item-actions">
+   <button
+     type="button"
+     title={t('customTypeEditTitle')}
+            aria-label={t('customTypeEditTitle') + ' : ' + category.label}
+     onClick={(event) => {
+event.stopPropagation();
+       setWbMenuOpen(false);
+onOpenCustomTypeModal(category.slug);
+     }}
+   >
+     <Icon name="pencil" size={14} />
+   </button>
+        </div>
+      </div>
+    )
+  )}
 
-                          openNewWbModal(
-                            category.slug
-                          );
-                        }
-                      }}
-                    >
-                      {category.icon}{' '}
-
-                      <span>
-                        {
-                          category.label
-                        }
-                      </span>
-                    </div>
-                  )
-                )}
-
-                <div id="wbCustomTypeMenuItems">
+  <div id="wbCustomTypeMenuItems">
                   {customCategories.map(
                     (category) => (
                       <div

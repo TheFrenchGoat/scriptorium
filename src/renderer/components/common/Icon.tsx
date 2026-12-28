@@ -14,6 +14,7 @@ export type IconName =
   | 'close'
   | 'check'
   | 'chevronDown'
+  | 'chevronUp'
   | 'chevronRight'
   | 'chevronLeft'
   | 'arrowLeft'
@@ -65,6 +66,7 @@ const ICON_PATHS: Record<IconName, string> = {
   close: 'M6 6L18 18M18 6L6 18',
   check: 'M5 12.5L10 17.5L19 7',
   chevronDown: 'M6 9L12 15L18 9',
+  chevronUp: 'M6 15L12 9L18 15',
   chevronRight: 'M9 6L15 12L9 18',
   chevronLeft: 'M15 6L9 12L15 18',
   arrowLeft: 'M19 12H5M11 6L5 12L11 18',

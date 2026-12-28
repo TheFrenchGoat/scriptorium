@@ -160,7 +160,18 @@ const ADDED_FIELD_KEYS: Record<string, string[]> = {
 function withAddedFields(def: WbCategoryDef): WbField[] {
   const fields = Array.isArray(def.fields) ? def.fields : [];
   const builtin = def.builtin;
-  if (!builtin) return fields;
+  if (!builtin || def.edited) return fields;
+  // La fiche Personnage, jamais modifiable avant la 1.11, recoit les nouvelles
+  // rubriques et leurs parties dans l ordre d origine.
+  if (builtin === "character") {
+    const stored = new Map(fields.map((field) => [field.key, field]));
+    const known = new Set(WB_BUILTIN_FIELDS.character.map((field) => field.key));
+    const ordered = WB_BUILTIN_FIELDS.character.map((field): WbField => ({
+      ...(stored.get(field.key) ?? { key: field.key, label: "", type: field.type }),
+      ...(field.section ? { section: field.section } : {})
+    }));
+    return ordered.concat(fields.filter((field) => !known.has(field.key)));
+  }
   const missing = (ADDED_FIELD_KEYS[builtin] ?? []).filter((key) => !fields.some((field) => field.key === key));
   if (missing.length === 0) return fields;
   const order = WB_BUILTIN_FIELDS[builtin].map((field) => field.key);

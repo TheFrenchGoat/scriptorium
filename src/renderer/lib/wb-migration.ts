@@ -84,7 +84,7 @@ const LIMITS = {
   fieldValue: 200_000,
   option: 120,
   maxOptions: 100,
-  maxFields: 100,
+  maxFields: 150,
   note: 5_000,
   dateLabel: 200,
   description: 50_000,
@@ -376,6 +376,9 @@ function normalizeFields(value: unknown): WbField[] {
       type
     };
 
+    const section = cleanLine(entry.section, LIMITS.label);
+    if (section) field.section = section;
+
     if (type === 'select') {
       field.options = cleanList(entry.options, LIMITS.maxOptions, LIMITS.option);
     }
@@ -430,6 +433,8 @@ function normalizeCategories(value: unknown): Record<string, WbCategoryDef> {
     if (presetId) {
       category.presetId = presetId;
     }
+
+    if (entry.edited === true) category.edited = true;
 
     categories[slug] = category;
   }

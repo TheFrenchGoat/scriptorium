@@ -1,3 +1,4 @@
+import { sectionLabel } from "../../lib/wb-sheet-models";
 import { WbStates } from "./WbStates";
 // src/renderer/components/editor/WbSheet.tsx
 // Formulaire d'une fiche World Building : icône, nom, couleur de surlignage,
@@ -233,6 +234,16 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
 
   const registry = controller.registry;
   const template = registry.templateFor(data.wbType);
+  // En mode lecture, les rubriques vides sont masquees.
+  const fieldParts: { section: string; fields: typeof template.fields }[] = [];
+  template.fields
+    .filter((field) => !readMode || (data.content[field.key] || "").trim() !== "")
+    .forEach((field) => {
+      const section = field.section ?? "";
+      const last = fieldParts[fieldParts.length - 1];
+      if (last && last.section === section) last.fields.push(field);
+      else fieldParts.push({ section, fields: [field] });
+    });
   const category = registry.categoryFor(data.wbType);
   const isCustomType = registry.isCustomType(data.wbType);
   const color = registry.colorFor(data);
@@ -403,6 +414,8 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
    */
   const fieldLabel = (field: SheetField): string => {
     if (isCustomType) return field.label;
+    // Nom choisi par l auteur sur une fiche de base.
+    if (field.label && field.label !== field.key) return field.label;
     const key = `wbField_${field.key}`;
     const translated = t(key as never);
     if (!translated || translated === key) return registry.fieldLabel(data.wbType, field);
@@ -884,17 +897,32 @@ export function WbSheet({ controller, name, compact = false }: WbSheetProps): Re
             </span>
           </div>
         )}
-        {template.fields.map((field) => {
-          const inputId = `wbField_${field.key}${idSuffix}`;
+ {fieldParts.map((group) => {
+          const partKey = "part-" + encodeURIComponent(data.wbType + "-" + group.section);
+          const closed = group.section !== "" && isFolded(partKey);
+          const shownHere = group.fields.some((field) => fieldStyle(field.key) === undefined);
           return (
-            <div className="wb-form-group" key={field.key} style={fieldStyle(field.key)}>
-              <label className="wb-label" htmlFor={inputId}>
-                {fieldLabel(field)}
-              </label>
-              {renderFieldInput(field, inputId)}
-            </div>
-          );
-        })}
+            <React.Fragment key={group.fields[0].key}>
+       {group.section !== "" && shownHere && (
+         <div className="wb-sheet-part">
+           {foldButton(partKey)}
+           <span className="wb-sheet-part-title">{sectionLabel(group.section, registry.currentLang())}</span>
+  </div>
+       )}
+       {group.fields.map((field) => {
+  const inputId = `wbField_${field.key}${idSuffix}`;
+  return (
+    <div className="wb-form-group" key={field.key} style={closed ? hiddenStyle : fieldStyle(field.key)}>
+      <label className="wb-label" htmlFor={inputId}>
+        {fieldLabel(field)}
+      </label>
+      {renderFieldInput(field, inputId)}
+    </div>
+         );
+       })}
+            </React.Fragment>
+   );
+ })}
       </div>
 
       <div id={"wbRelationsSection" + idSuffix} className={"wb-sheet-section " + foldClass("relations", false)} style={tabStyle("relations")}>

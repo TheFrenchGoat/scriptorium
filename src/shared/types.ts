@@ -70,6 +70,9 @@ export interface WbField {
    * Absente : toutes les fiches sont proposées.
    */
   referenceCategory?: string;
+
+  /** Partie de la fiche : identifiant connu ou titre libre. */
+  section?: string;
 }
 
 export interface WbTemplate {
@@ -114,6 +117,9 @@ export interface WbCategoryDef {
    * Identifiant du modèle prêt à l’emploi dont la catégorie est issue.
    */
   presetId?: string;
+
+  /** Rubriques modifiees par l auteur : ne plus rien y ajouter automatiquement. */
+  edited?: boolean;
 }
 
 /**
