@@ -1,4 +1,5 @@
 import { renameWbStateChapter } from "../../../../shared/wb-states";
+import { renameWbAlertChapter } from "../../../../shared/wb-alerts";
 // Actions sur les éléments du projet : chapitres, scènes du scénario,
 // fiches du Worldbuilding et ordre de la barre latérale.
 // Code déplacé tel quel depuis useEditorController.ts (étape 4c-8 du découpage).
@@ -606,7 +607,7 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
       ctrl.reorderSidebar('scene', sceneIds);
     },
 
-    createWbItem(name, type, open = true) {
+    createWbItem(name, type, open = true, folderId = null) {
       const trimmed = name.trim();
 
       if (!trimmed) {
@@ -622,6 +623,8 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
         type,
         registry.cloneCategoryDefinitions()[type] ?? { ...registry.categoryFor(type), builtin: undefined }
       );
+
+      if (folderId) item.folderId = folderId;
 
       const wbBefore = takeWbSnapshot();
 
@@ -668,6 +671,8 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
       if (source.iconImage) copy.iconImage = source.iconImage;
       if (source.image) copy.image = source.image;
       if (source.color) copy.color = source.color;
+      if (source.detailed) copy.detailed = true;
+      if (source.states) copy.states = source.states.map((state) => ({ ...state }));
 
       const wbBefore = takeWbSnapshot();
       const nextWorld: ProjectData["world"] = {};
@@ -695,7 +700,7 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
       return copy.id;
     },
 
-    async deleteItem(key, type) {
+    async deleteItem(key, type, confirmed = false) {
       let displayName = key;
 
       if (type === 'world') {
@@ -722,11 +727,7 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
         }
       }
 
-      const confirmed = await showConfirm(
-        t('confirmDeleteItem', { name: displayName })
-      );
-
-      if (!confirmed) {
+      if (!confirmed && !(await showConfirm(t('confirmDeleteItem', { name: displayName })))) {
         return;
       }
 
@@ -979,6 +980,7 @@ export function createItemActions(ctx: ItemActionsContext): ItemActions {
         }
         mentionIndex.renameChapter(key, trimmed);
         renameWbStateChapter(s.projectData.world, key, trimmed);
+ renameWbAlertChapter(s.projectData, key, trimmed);
         // Lot W6 : la frise suit le chapitre renomme.
         if (Array.isArray(s.projectData.wbTimeline)) {
           s.projectData.wbTimeline = s.projectData.wbTimeline.map((event) =>

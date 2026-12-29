@@ -20,6 +20,7 @@ import {
   WB_FALLBACK_COLOR,
   WB_FALLBACK_ICON,
   createDefaultCategories,
+  pickText,
   WB_BUILTIN_FIELDS,
   relationLabelFrom,
   resolveCategoryLabel,
@@ -27,6 +28,7 @@ import {
   resolveRelationTypes,
 } from './wb-config';
 import type { ResolvedRelationType } from './wb-config';
+import { DETAILED_CHARACTER_FIELDS } from './wb-sheet-models';
 
 /** Langue acceptée par les fonctions de wb-config (déduite automatiquement). */
 export type WbLang = NonNullable<Parameters<typeof resolveCategoryLabel>[2]>;
@@ -76,6 +78,10 @@ export interface WbRegistry {
   // Champs
   fieldsFor(slug: string | null | undefined): WbField[];
   fieldLabel(slug: string | null | undefined, field: WbField): string;
+  /** Rubriques d'une fiche : celles de son type, plus celles de la fiche détaillée. */
+  fieldsOf(item: WbItem): WbField[];
+  /** Vrai si la fiche peut recevoir des rubriques détaillées absentes de son type. */
+  canDetail(slug: string): boolean;
 
   // Apparence d'une fiche (ou d'une catégorie si on passe un slug)
   iconFor(target: WbItem | string | null | undefined): string;
@@ -182,6 +188,24 @@ function withAddedFields(def: WbCategoryDef): WbField[] {
     const added: WbField = { key, label: "", type: "text" };
     if (next < 0) result.push(added);
     else result.splice(next, 0, added);
+  }
+  return result;
+}
+
+// Rubriques detaillees absentes du type, chacune a la fin de sa partie.
+function withDetailedFields(fields: WbField[], lang: WbLang): WbField[] {
+  const result = fields.slice();
+  for (const field of DETAILED_CHARACTER_FIELDS) {
+    if (result.some((other) => other.key === field.key)) continue;
+    const added: WbField = { key: field.key, type: field.type, label: pickText(field.label, lang), section: field.section };
+    let at = result.length;
+    for (let index = result.length - 1; index >= 0; index -= 1) {
+      if (result[index].section === field.section) {
+        at = index + 1;
+ break;
+      }
+    }
+    result.splice(at, 0, added);
   }
   return result;
 }
@@ -392,6 +416,17 @@ export function createWbRegistry(
     // --- Champs ------------------------------------------------------------
 
     fieldsFor: (slug) => entryFor(slug).info.fields,
+
+    canDetail(slug) {
+      if (entryFor(slug).def.builtin !== 'character') return false;
+      const keys = entryFor(slug).info.fields.map((field) => field.key);
+      return DETAILED_CHARACTER_FIELDS.some((field) => !keys.includes(field.key));
+    },
+
+    fieldsOf(item) {
+      const fields = entryFor(item.wbType).info.fields;
+      return item.detailed && registry.canDetail(item.wbType) ? withDetailedFields(fields, currentLang()) : fields;
+    },
 
     fieldLabel(slug, field) {
       if (!field) return '';

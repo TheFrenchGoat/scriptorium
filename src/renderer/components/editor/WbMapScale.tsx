@@ -29,8 +29,8 @@ export function WbMapScalePanel({ controller, mapId, ratio, pins, stops }: {
     else all[mapId] = { km: next, ratio };
     if (Object.keys(all).length > 0) controller.data().wbMapScales = all;
     else delete controller.data().wbMapScales;
-    // Aucun dossier ne porte l identifiant vide : seul l enregistrement du projet a lieu.
-    controller.toggleWbFolder("");
+    // Enregistrement du projet.
+    controller.touchProject();
   };
   const placed = Object.keys(pins).filter((id) => data.world[id]);
   const start = pins[from];

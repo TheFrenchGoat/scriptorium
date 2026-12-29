@@ -230,10 +230,23 @@ export interface EditorController {
   reorderScenes(sceneIds: string[]): void;
 
   /** Crée une fiche et renvoie son identifiant (null si le nom est vide ou déjà pris). */
-  createWbItem(name: string, type: WbType, open?: boolean): string | null;
+  createWbItem(name: string, type: WbType, open?: boolean, folderId?: string | null): string | null;
   /** Lot I2 : copie d une fiche (sans les alias), placee apres l originale ; renvoie son identifiant, ou null. */
   duplicateWbItem(itemId: string): string | null;
-  deleteItem(key: string, type: ItemType): Promise<void>;
+  /** confirmed : la question a déjà été posée. */
+  deleteItem(key: string, type: ItemType, confirmed?: boolean): Promise<void>;
+  /** Supprime des fiches et des dossiers, avec une seule question ; false si refusé. */
+  deleteWbEntries(itemIds: string[], folderIds: string[]): Promise<boolean>;
+  /** Regroupe plusieurs actions sur les fiches en une seule étape d'annulation. */
+  wbBatch(labelKey: import('../../../i18n/dict').TranslationKey, action: () => void): void;
+  /** Change le type d'une fiche ; le texte des rubriques absentes du nouveau type est gardé. */
+  setWbType(itemId: string, slug: WbType): Promise<boolean>;
+  /** Rubriques détaillées pour cette fiche seulement. */
+  setWbDetailed(itemId: string, detailed: boolean): void;
+  /** Types de fiches des autres projets, à reprendre dans celui-ci. */
+  otherProjectTypes(): { project: string; slug: string; definition: WbCategoryDef }[];
+  /** Enregistre le projet après une modification directe de ses données. */
+  touchProject(): void;
   renameItem(key: string, newName: string, type: ItemType): Promise<boolean>;
   reorderSidebar(type: ItemType, newOrder: string[]): void;
   /** Dossiers de fiches : un niveau, propre a un type de fiche. */
@@ -253,7 +266,9 @@ export interface EditorController {
   setWbAliases(itemId: string, aliases: string[]): boolean;
   setWbTags(itemId: string, tags: string[]): void;
   setWbStates(itemId: string, states: import("../../../../shared/wb-states").WbState[]): void;
-  addWbRelation(sourceId: string, targetId: string, typeId: string): string | null;
+  addWbRelation(sourceId: string, targetId: string, typeId: string, note?: string): string | null;
+  /** Modifie une relation ; renvoie null, ou la raison du refus. */
+  updateWbRelation(relationId: string, next: { sourceId: string; targetId: string; typeId: string; note: string }): string | null;
   removeWbRelation(relationId: string): void;
   setWbMapImage(image: string | undefined): void;
   setWbPin(itemId: string, point: { x: number; y: number } | null): void;

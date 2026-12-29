@@ -79,8 +79,8 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
   const change = <T,>(before: T, after: T, write: (value: T) => void): void => {
     const apply = (value: T): void => {
       write(value);
-      // Aucun dossier ne porte l identifiant vide : seul l enregistrement du projet a lieu.
-      controller.toggleWbFolder("");
+      // Enregistrement du projet.
+      controller.touchProject();
     };
     apply(after);
     pushWbHistory({ tab: "map", labelKey: "wbHistMapImage", undo: () => apply(before), redo: () => apply(after) });

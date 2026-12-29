@@ -21,6 +21,13 @@ export function wbAlertKey(alert: WbAlert): string {
   return [alert.kind, alert.itemId, alert.at, alert.since ?? "", (alert.places ?? []).slice().sort().join(",")].join("|");
 }
 
+// Les alertes ignorees suivent le chapitre renomme.
+export function renameWbAlertChapter(project: unknown, from: string, to: string): void {
+  const store = project as { wbIgnoredAlerts?: string[] } | null | undefined;
+  if (!store || !Array.isArray(store.wbIgnoredAlerts)) return;
+  store.wbIgnoredAlerts = store.wbIgnoredAlerts.map((key) => key.split("|" + from + "|").join("|" + to + "|"));
+}
+
 export function cleanIgnoredAlerts(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const keys = value.filter((key): key is string => typeof key === "string" && key.length > 0 && key.length <= 2000);

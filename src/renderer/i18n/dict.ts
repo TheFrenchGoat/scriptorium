@@ -19,6 +19,8 @@ export const fr = {
   confirmModalOk: 'Confirmer',
   confirmModalTitle: 'Confirmer',
   alreadyExists: 'Ce nom existe déjà',
+  wbConfirmDeleteMany: 'Supprimer ces {count} éléments ?',
+  wbTypeChangeHidden: 'Le type « {type} » n’a pas ces rubriques : {list}. Leur texte ne sera plus affiché, mais il est gardé : il reviendra si vous remettez l’ancien type. Continuer ?',
   nameRequired: 'Le nom est obligatoire',
   renameWbMentionsWarning:
     'Renommer "{oldName}" en "{newName}" remplacera aussi ce nom partout où il apparaît dans le texte de {count} chapitre(s). Continuer ?',
@@ -1436,6 +1438,8 @@ export const en: Record<TranslationKey, string> = {
   confirmModalOk: 'Confirm',
   confirmModalTitle: 'Confirm',
   alreadyExists: 'This name already exists',
+  wbConfirmDeleteMany: 'Delete these {count} items?',
+  wbTypeChangeHidden: 'The type “{type}” does not have these fields: {list}. Their text will no longer be shown, but it is kept: it comes back if you restore the previous type. Continue?',
   nameRequired: 'Name is required',
   renameWbMentionsWarning:
     'Renaming "{oldName}" to "{newName}" will also replace this name everywhere it appears in the text of {count} chapter(s). Continue?',

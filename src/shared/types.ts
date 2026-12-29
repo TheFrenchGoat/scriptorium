@@ -210,6 +210,9 @@ export interface WbItem {
    */
   readMode?: boolean;
 
+  /** Fiche detaillee : rubriques supplementaires pour cette fiche seulement. */
+  detailed?: boolean;
+
   createdAt: string;
   updatedAt: string;
 }

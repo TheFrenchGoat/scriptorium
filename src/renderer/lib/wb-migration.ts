@@ -717,6 +717,10 @@ function normalizeWorld(
       item.readMode = true;
     }
 
+    if (entry.detailed === true) {
+      item.detailed = true;
+    }
+
     world[id] = item;
   }
 

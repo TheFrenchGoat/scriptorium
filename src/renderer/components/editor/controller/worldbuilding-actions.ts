@@ -7,10 +7,11 @@
 
 import { pushWbHistory } from "../../../lib/wb-history";
 import { wbFolderPath } from "../../../../shared/wb-folders";
-import type { WbItem, WbRelation } from '../../../../shared/types';
+import type { WbCategoryDef, WbItem, WbRelation } from '../../../../shared/types';
 import { getSceneDisplayTitle } from '../../../lib/screenplay';
 import { cloneWbData } from '../../../lib/wb-history';
 import type { WbHistoryEntry } from '../../../lib/wb-history';
+import { wbFieldLabel } from '../../../lib/wb-view';
 import type { MentionIndex } from '../../../lib/mention-index';
 import type { WbRegistry } from '../../../lib/wb-registry';
 import { t } from '../../../i18n';
@@ -48,14 +49,23 @@ export interface WorldbuildingActionsContext {
     before: WbItem,
     mergeKey?: string,
   ) => void;
+  runWbBatch: (labelKey: WbHistoryEntry['labelKey'], action: () => void) => void;
+  projectName: string;
   resyncChapters: (changedChapters: string[], openChapter: string | null) => void;
-  ctrl: Pick<EditorController, 'itemsUsingType' | 'openItem'>;
+  ctrl: Pick<EditorController, 'itemsUsingType' | 'openItem' | 'deleteItem'>;
 }
 
 /** Les 11 méthodes Worldbuilding du contrôleur. */
 export type WorldbuildingActions = Pick<
   EditorController,
   | 'updateWbField'
+  | 'deleteWbEntries'
+  | 'wbBatch'
+  | 'setWbType'
+  | 'setWbDetailed'
+  | 'otherProjectTypes'
+  | 'touchProject'
+  | 'updateWbRelation'
   | "addWbFolder"
   | "moveWbEntries"
   | "createWbFolder"
@@ -101,6 +111,8 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
     takeWbSnapshot,
     recordWbChange,
     recordWbItemChange,
+    runWbBatch,
+    projectName,
     resyncChapters,
     ctrl,
   } = ctx;
@@ -130,7 +142,104 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
     return id;
   };
 
+  // Meme relation (dans les deux sens si elle est symetrique).
+  const relationTaken = (list: WbRelation[], exceptId: string, sourceId: string, targetId: string, typeId: string): boolean =>
+    list.some((relation) => {
+      if (relation.id === exceptId || relation.typeId !== typeId) return false;
+      if (relation.sourceId === sourceId && relation.targetId === targetId) return true;
+      return Boolean(registry.relationType(typeId)?.symmetric) && relation.sourceId === targetId && relation.targetId === sourceId;
+    });
+
+  // Le contenu du dossier est garde : il remonte d un niveau.
+  const removeFolder = (folderId: string): void => {
+    const wbBefore = takeWbSnapshot();
+    const parent = (s.projectData.wbFolders ?? []).find((folder) => folder.id === folderId)?.parentId ?? null;
+    s.projectData.wbFolders = (s.projectData.wbFolders ?? [])
+      .filter((folder) => folder.id !== folderId)
+      .map((folder) => (folder.parentId === folderId ? { ...folder, parentId: parent } : folder));
+    Object.values(s.projectData.world).forEach((item) => {
+      if (item.folderId === folderId) item.folderId = parent;
+    });
+    recordWbChange("wbHistFolderDelete", wbBefore);
+    saveFolders();
+  };
+
   return {
+    wbBatch: runWbBatch,
+
+    touchProject: saveFolders,
+
+    async deleteWbEntries(itemIds, folderIds) {
+      const items = itemIds.filter((id) => s.projectData.world[id]);
+      const folders = (s.projectData.wbFolders ?? []).filter((folder) => folderIds.includes(folder.id));
+      const total = items.length + folders.length;
+      if (total === 0) return false;
+      const name = items.length > 0 ? s.projectData.world[items[0]].name : folders[0].name;
+      const question = total === 1 ? t('confirmDeleteItem', { name }) : t('wbConfirmDeleteMany', { count: total });
+      const confirmed = await showConfirm(question + (folders.length > 0 ? ' ' + t('wbFolderDeleteText') : ''));
+      if (!confirmed) return false;
+      runWbBatch(items.length > 0 ? 'wbHistItemDelete' : 'wbHistFolderDelete', () => {
+        folders.forEach((folder) => removeFolder(folder.id));
+        // Deja confirme : la suppression est faite aussitot, avant la fin du groupe.
+ items.forEach((id) => void ctrl.deleteItem(id, 'world', true));
+      });
+      return true;
+    },
+
+    // Le texte d une rubrique absente du nouveau type reste dans le projet.
+    async setWbType(itemId, slug) {
+      const item = s.projectData.world[itemId];
+      if (!item || item.wbType === slug || !registry.hasCategory(slug)) return false;
+      const next = registry.fieldsFor(slug);
+      const labelKey = (type: string, field: Parameters<typeof wbFieldLabel>[2]): string => wbFieldLabel(registry, type, field).trim().toLocaleLowerCase();
+      const content = { ...item.content };
+      const hidden: string[] = [];
+      registry.fieldsOf(item).forEach((field) => {
+ const value = (item.content[field.key] ?? '').trim();
+ if (!value || next.some((other) => other.key === field.key)) return;
+ const twin = next.find((other) => labelKey(slug, other) === labelKey(item.wbType, field) && !(content[other.key] ?? '').trim());
+        if (twin) content[twin.key] = item.content[field.key];
+ else hidden.push(wbFieldLabel(registry, item.wbType, field));
+      });
+      if (hidden.length > 0) {
+        const list = hidden.slice(0, 5).join(', ') + (hidden.length > 5 ? '\u2026' : '');
+        if (!(await showConfirm(t('wbTypeChangeHidden', { type: registry.labelFor(slug), list })))) return false;
+      }
+      const current = s.projectData.world[itemId];
+      if (!current) return false;
+      const wbBefore = cloneWbData(current);
+      current.wbType = slug;
+      current.content = content;
+      touchWbItem(current);
+      recordWbItemChange('wbHistItemEdit', itemId, wbBefore);
+      mentionIndex.refreshItem(itemId);
+      s.wbColorVersion += 1;
+      saveFolders();
+      return true;
+    },
+
+    setWbDetailed(itemId, detailed) {
+      const item = s.projectData.world[itemId];
+      if (!item || Boolean(item.detailed) === detailed) return;
+      const wbBefore = cloneWbData(item);
+      if (detailed) item.detailed = true;
+      else delete item.detailed;
+      touchWbItem(item);
+      recordWbItemChange('wbHistItemEdit', itemId, wbBefore);
+      saveFolders();
+    },
+
+    otherProjectTypes() {
+      return Object.entries(s.projects)
+        .filter(([project, data]) => project !== projectName && Boolean(data))
+        .flatMap(([project, data]) =>
+          Object.entries((data.wbCategories ?? {}) as Record<string, WbCategoryDef>)
+     // Une fiche de base jamais modifiee n apporte rien de plus.
+     .filter(([, definition]) => Boolean(definition) && Array.isArray(definition.fields) && (!definition.builtin || definition.edited))
+     .map(([slug, definition]) => ({ project, slug, definition: cloneWbData(definition) }))
+ );
+    },
+
     createWbFolder(name, category) {
       return insertFolder(name, category, null);
     },
@@ -172,19 +281,7 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
       return true;
     },
 
-    // Le contenu du dossier est garde : il remonte d un niveau.
-    deleteWbFolder(folderId) {
-      const wbBefore = takeWbSnapshot();
-      const parent = (s.projectData.wbFolders ?? []).find((folder) => folder.id === folderId)?.parentId ?? null;
-      s.projectData.wbFolders = (s.projectData.wbFolders ?? [])
-        .filter((folder) => folder.id !== folderId)
-        .map((folder) => (folder.parentId === folderId ? { ...folder, parentId: parent } : folder));
-      Object.values(s.projectData.world).forEach((item) => {
-        if (item.folderId === folderId) item.folderId = parent;
-      });
-      recordWbChange("wbHistFolderDelete", wbBefore);
-      saveFolders();
-    },
+    deleteWbFolder: removeFolder,
 
     toggleWbFolder(folderId) {
       s.projectData.wbFolders = (s.projectData.wbFolders ?? []).map((folder) =>
@@ -312,10 +409,13 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
       recordWbItemChange('wbHistItemColor', itemId, wbBefore, 'color:' + itemId);
 
       s.wbColorVersion += 1;
+      s.hasUnsavedChangesSinceLastBackup = true;
 
       setSaveStatus('pending');
 
-      void saveAll();
+      // Le selecteur envoie une couleur a chaque mouvement : un seul
+      // enregistrement, quand la main s arrete.
+      scheduleWbSave();
       bump();
     },
 
@@ -416,7 +516,7 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
     },
 
     // Lot W4 : relation creee depuis la fiche. Renvoie null, ou la raison du refus.
-    addWbRelation(sourceId, targetId, typeId) {
+    addWbRelation(sourceId, targetId, typeId, note = '') {
       if (!sourceId || !targetId || !typeId) {
         return 'missing';
       }
@@ -436,19 +536,13 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
       }
 
       const existing: WbRelation[] = Array.isArray(s.projectData.wbRelations) ? s.projectData.wbRelations : [];
-      const duplicate = existing.some((relation) => {
-        if (relation.typeId !== typeId) return false;
-        if (relation.sourceId === sourceId && relation.targetId === targetId) return true;
-        return type.symmetric && relation.sourceId === targetId && relation.targetId === sourceId;
-      });
-
-      if (duplicate) {
+      if (relationTaken(existing, '', sourceId, targetId, typeId)) {
         return 'duplicate';
       }
 
       const wbBefore = takeWbSnapshot();
 
-      s.projectData.wbRelations = existing.concat([{ id: createWbId('wbr'), sourceId, targetId, typeId }]);
+      s.projectData.wbRelations = existing.concat([{ id: createWbId('wbr'), sourceId, targetId, typeId, ...(note.trim() ? { note: note.trim() } : {}) }]);
 
       recordWbChange('wbHistRelCreate', wbBefore);
 
@@ -459,6 +553,26 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
       void saveAll();
       bump();
 
+      return null;
+    },
+
+    updateWbRelation(relationId, next) {
+      const existing: WbRelation[] = Array.isArray(s.projectData.wbRelations) ? s.projectData.wbRelations : [];
+      const { sourceId, targetId, typeId } = next;
+      if (!existing.some((relation) => relation.id === relationId) || !registry.relationType(typeId)) return 'missing';
+      if (!s.projectData.world[sourceId] || !s.projectData.world[targetId]) return 'missing';
+      if (sourceId === targetId) return 'same';
+      if (relationTaken(existing, relationId, sourceId, targetId, typeId)) return 'duplicate';
+      const wbBefore = takeWbSnapshot();
+      s.projectData.wbRelations = existing.map((relation) => {
+ if (relation.id !== relationId) return relation;
+        const updated: WbRelation = { ...relation, sourceId, targetId, typeId };
+ if (next.note.trim()) updated.note = next.note.trim();
+        else delete updated.note;
+        return updated;
+      });
+      recordWbChange('wbHistRelEdit', wbBefore);
+      saveFolders();
       return null;
     },
 

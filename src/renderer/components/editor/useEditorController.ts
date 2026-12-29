@@ -194,6 +194,8 @@ export function useEditorController({
   );
 
   /** Sauvegarde différée des fiches (champs, mode lecture). */
+  // Actions groupees sur les fiches : un seul enregistrement, une seule etape Ctrl+Z.
+  const wbBatchRef = useRef(false);
   const wbSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const pendingChapterSavesRef = useRef<Map<string, PendingChapterSave>>(
@@ -568,7 +570,7 @@ export function useEditorController({
   );
 
   const saveAll = useCallback(async (): Promise<void> => {
-    if (renamedRef.current) {
+    if (renamedRef.current || wbBatchRef.current) {
       return;
     }
 
@@ -1853,8 +1855,11 @@ export function useEditorController({
         takeWbSnapshot,
         recordWbChange,
         recordWbItemChange,
+ runWbBatch,
+ projectName,
         resyncChapters,
-        ctrl: {
+ ctrl: {
+   deleteItem: (...args) => ctrl.deleteItem(...args),
           itemsUsingType: (slug) => ctrl.itemsUsingType(slug),
           openItem: (...args) => ctrl.openItem(...args),
         },
@@ -1962,6 +1967,8 @@ export function useEditorController({
     function takeWbSnapshot(): Record<string, unknown> {
       const data = s.projectData as unknown as Record<string, unknown>;
       const snapshot: Record<string, unknown> = {};
+
+      if (wbBatchRef.current) return snapshot;
 
       ["world", "wbCategories", "wbFolders", "wbRelations", "wbTimeline", "wbMapPins"].forEach((key) => {
         snapshot[key] = cloneWbData(data[key]);
@@ -2140,12 +2147,37 @@ export function useEditorController({
       }
     }
 
+    /**
+     * Plusieurs actions sur les fiches en une seule : une étape d'annulation
+     * et un enregistrement. L'action doit être faite tout de suite (sans attente).
+     */
+    function runWbBatch(labelKey: WbHistoryEntry['labelKey'], action: () => void): void {
+      if (wbBatchRef.current) {
+        action();
+        return;
+      }
+      const before = takeWbSnapshot();
+      wbBatchRef.current = true;
+      try {
+        action();
+      } finally {
+ wbBatchRef.current = false;
+      }
+      recordWbChange(labelKey, before);
+      s.hasUnsavedChangesSinceLastBackup = true;
+      setSaveStatus('pending');
+      void saveAll();
+      bump();
+    }
+
     /** Enregistre une action World Building (copie complète avant / après). */
     function recordWbChange(
       labelKey: WbHistoryEntry['labelKey'],
       before: Record<string, unknown>,
       extras: { undoExtra?: () => void; redoExtra?: () => void } = {}
     ): void {
+      if (wbBatchRef.current) return;
+
       const after = takeWbSnapshot();
 
       if (JSON.stringify(before) === JSON.stringify(after)) {
@@ -2168,7 +2200,7 @@ export function useEditorController({
     ): void {
       const current = s.projectData.world[itemId];
 
-      if (!current) {
+      if (!current || wbBatchRef.current) {
         return;
       }
 
