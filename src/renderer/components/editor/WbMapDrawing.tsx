@@ -368,7 +368,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     if (picked.length > 0) save({ ...current, zones: (current.zones ?? []).map((s, n) => (picked.includes(n) ? { ...s, c } : s)) });
   };
   const swatches = (chosen: number): React.ReactElement => (
-    <div className="wb-map-row">
+    <div className="wb-map-swatches">
       {ZONE_COLORS.map((color, index) => (
         <button key={color} type="button" data-zone-color={index} aria-label={say("Couleur ", "Color ") + String(index + 1)} aria-pressed={chosen === index} className={"wb-map-btn" + (chosen === index ? " is-active" : "")} onClick={() => colorZone(index)}><span className="wb-draw-swatch" style={{ background: color }} /></button>
       ))}

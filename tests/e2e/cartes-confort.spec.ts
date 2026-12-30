@@ -123,6 +123,13 @@ test("confort: selection multiple, rotation, miroir, calques et navigation", asy
     await map.locator(".wb-map-fit").click();
     await expect(map.locator(".wb-map-fit")).toHaveText("100%");
 
+    // Les six couleurs de territoire tiennent dans le volet.
+    await map.locator("[data-tool=zone]").click();
+    const side = await map.locator(".wb-map-side").boundingBox();
+    const last = await map.locator("[data-zone-color='5']").boundingBox();
+    expect(side && last && last.x + last.width <= side.x + side.width).toBeTruthy();
+    expect(await map.locator(".wb-map-side").evaluate((box) => box.scrollWidth - box.clientWidth)).toBeLessThanOrEqual(0);
+
     // Une rubrique repliee le reste.
     await map.locator("[data-section=stamps] .wb-map-fold").click();
     await expect(map.locator("[data-tool=house]")).toHaveCount(0);

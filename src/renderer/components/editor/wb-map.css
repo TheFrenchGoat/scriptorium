@@ -3,7 +3,7 @@
 .wb-map-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .wb-map-spacer { flex: 1 1 auto; }
 .wb-map-body { flex: 1 1 auto; min-height: 0; display: flex; }
-.wb-map-side { flex: 0 0 236px; overflow: auto; padding: 10px; border-right: 1px solid var(--border); background: var(--bg-panel); }
+.wb-map-side { flex: 0 0 236px; overflow: hidden auto; padding: 10px; border-right: 1px solid var(--border); background: var(--bg-panel); }
 .wb-map-main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .wb-map-section { margin-bottom: 14px; }
 .wb-map-label { display: block; margin-bottom: 6px; color: var(--text-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
@@ -14,7 +14,11 @@
 .wb-map-side .ui-select-btn { width: 100%; padding: 5px 8px; font-size: 13px; }
 .wb-map-text-sizes { margin-top: 4px; }
 .wb-map-row { display: flex; gap: 4px; margin-top: 4px; }
-.wb-map-row > * { flex: 1 1 0; }
+.wb-map-row > * { flex: 1 1 0; min-width: 0; }
+.wb-map-swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+.wb-map-swatches .wb-map-btn { display: flex; align-items: center; justify-content: center; min-width: 0; height: 30px; padding: 0; }
+.wb-map-swatches .wb-draw-swatch { width: 14px; height: 14px; margin: 0; }
+.wb-map-help { margin: 0 0 6px; color: var(--text-muted); font-size: 12px; line-height: 1.4; }
 .wb-map-btn { padding: 5px 8px; font: inherit; font-size: 13px; cursor: pointer; color: var(--text-main); background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius); }
 .wb-map-btn:hover { border-color: var(--accent); }
 .wb-map-btn.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
