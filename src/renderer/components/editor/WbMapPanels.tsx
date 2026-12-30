@@ -51,8 +51,6 @@ export const WB_LAYER_NAMES: Record<WbLayerKey, [string, string]> = {
 
 export function WbMapLayers({ drawing, save, say }: { drawing: WbDrawing; save: (next: WbDrawing) => void; say: Say }): React.ReactElement {
   return (
-    <>
-    <p className="wb-map-help">{say("L\u2019\u0153il cache une partie de la carte. Le cadenas la prot\u00e8ge : on la voit, mais on ne peut plus la modifier. Rien n\u2019est effac\u00e9.", "The eye hides a part of the map. The padlock protects it: still visible, but it can no longer be changed. Nothing is erased.")}</p>
     <ul className="wb-map-layers">
       {WB_LAYERS.map((key) => {
         const name = say(...WB_LAYER_NAMES[key]);
@@ -69,7 +67,6 @@ export function WbMapLayers({ drawing, save, say }: { drawing: WbDrawing; save: 
         );
       })}
     </ul>
-    </>
   );
 }
 

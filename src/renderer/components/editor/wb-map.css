@@ -18,7 +18,6 @@
 .wb-map-swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
 .wb-map-swatches .wb-map-btn { display: flex; align-items: center; justify-content: center; min-width: 0; height: 30px; padding: 0; }
 .wb-map-swatches .wb-draw-swatch { width: 14px; height: 14px; margin: 0; }
-.wb-map-help { margin: 0 0 6px; color: var(--text-muted); font-size: 12px; line-height: 1.4; }
 .wb-map-btn { padding: 5px 8px; font: inherit; font-size: 13px; cursor: pointer; color: var(--text-main); background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius); }
 .wb-map-btn:hover { border-color: var(--accent); }
 .wb-map-btn.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
