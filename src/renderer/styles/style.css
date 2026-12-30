@@ -366,11 +366,10 @@ input[type="text"]:focus { border-color: var(--accent); }
   white-space: pre-wrap;
 }
 #editor:empty:before { content: attr(placeholder); color: var(--text-muted); pointer-events: none; }
-/* Retrait de première ligne de chaque paragraphe (les paragraphes sont des
-   <div> de premier niveau, générés par le contentEditable). Réglable via la
-   règle graduée ; 0 par défaut, comme un traitement de texte classique tant
-   que l'utilisateur n'y a pas touché. */
-#editor > div, #editor > p { text-indent: var(--editor-indent, 0px); }
+/* Retrait de première ligne de chaque paragraphe, réglable via la règle
+   graduée (0 par défaut). Posé sur la page entière : la toute première ligne
+   d'un chapitre n'est parfois dans aucun paragraphe. */
+#editor { text-indent: var(--editor-indent, 0px); }
 /* Scriptorium: neutralise la mise en forme parasite que Chrome ajoute
    quand on fusionne deux lignes (Retour arriere). Ne touche ni a la police
    ni a la taille choisies dans la barre d'outils. */

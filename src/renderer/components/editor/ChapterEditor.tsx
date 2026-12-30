@@ -15,6 +15,13 @@
 import { replaceLibreOfficeFontsInHtml } from './fontAliases';
 import { stripCommentMarks, stripCommentMarksInHtml } from '../../lib/comments';
 import { watchResumePosition } from "../../lib/resume-position";
+import {
+  OWN_CLIPBOARD_TYPE,
+  insertParagraphs,
+  prepareForeignHtml,
+  repairPastedBlocks,
+  toParagraphs
+} from '../../lib/paste-paragraphs';
 import React, { useEffect, useRef } from 'react';
 import type {
   ClipboardEvent as ReactClipboardEvent,
@@ -186,23 +193,6 @@ function createHtmlFragment(
 }
 
 /**
- * Place le curseur immédiatement après le dernier nœud inséré.
- */
-function placeCaretAfterNode(node: Node): void {
-  const documentRef: Document = node.ownerDocument ?? document;
-  const selection = documentRef.defaultView?.getSelection();
-
-  if (!selection || !node.parentNode) return;
-
-  const range = documentRef.createRange();
-  range.setStartAfter(node);
-  range.collapse(true);
-
-  selection.removeAllRanges();
-  selection.addRange(range);
-}
-
-/**
  * Place le curseur juste après un marqueur temporaire.
  *
  * Cela permet à l'utilisateur de continuer à écrire pendant que le HTML du
@@ -270,6 +260,7 @@ export function ChapterEditor({
     if (!editor) return;
 
     editor.innerHTML = initialHtml;
+    repairPastedBlocks(editor);
     editor.style.zoom = String(zoom);
 
     // `placeholder` n'est pas un attribut HTML standard sur un <div>.
@@ -384,6 +375,7 @@ export function ChapterEditor({
     event.preventDefault();
 
     event.clipboardData.setData('text/plain', plainText);
+    event.clipboardData.setData(OWN_CLIPBOARD_TYPE, '1');
     event.clipboardData.setData(
       'text/html',
       temporaryContainer.innerHTML
@@ -427,6 +419,7 @@ export function ChapterEditor({
     // asynchrone.
     const clipboardHtml = replaceLibreOfficeFontsInHtml(event.clipboardData.getData('text/html'));
     const clipboardPlain = event.clipboardData.getData('text/plain');
+    const foreign = event.clipboardData.getData(OWN_CLIPBOARD_TYPE) === '';
 
     const documentRef = editor.ownerDocument;
 
@@ -454,8 +447,8 @@ export function ChapterEditor({
             extractClipboardHtmlFragment(clipboardHtml);
 
           sanitizedHtml = await window.api.sanitizeHtml(
-            exactFragment
-          );
+     foreign ? prepareForeignHtml(exactFragment) : exactFragment
+   );
           // Aucune trace de commentaire dans le texte colle.
           sanitizedHtml = stripCommentMarksInHtml(sanitizedHtml);
         } catch (error) {
@@ -479,46 +472,27 @@ export function ChapterEditor({
         return;
       }
 
-      const finalRange = documentRef.createRange();
-      finalRange.setStartBefore(marker);
-      finalRange.collapse(true);
-
-      let fragment: DocumentFragment;
+      const holder = documentRef.createElement('div');
 
       if (sanitizedHtml.trim()) {
-        fragment = createHtmlFragment(
-          documentRef,
-          sanitizedHtml
-        );
+        holder.appendChild(createHtmlFragment(documentRef, sanitizedHtml));
       } else {
-        fragment = documentRef.createDocumentFragment();
-
-        /**
-         * Le texte brut est inséré sous forme de vrai nœud texte et non sous
-         * forme de HTML fabriqué avec des <br>. Avec white-space: pre-wrap,
-         * les retours à la ligne sont correctement affichés sans générer de
-         * blocs vides supplémentaires.
-         */
-        fragment.appendChild(
-          documentRef.createTextNode(clipboardPlain)
-        );
+        holder.textContent = clipboardPlain;
       }
 
-      const lastInsertedNode = fragment.lastChild;
+      // Chaque ligne collée devient un vrai paragraphe : le retrait de
+      // première ligne de la règle s'applique alors à tout le texte.
+      const lines = toParagraphs(holder, foreign);
 
-      marker.parentNode?.removeChild(marker);
-
-      if (lastInsertedNode) {
-        finalRange.insertNode(fragment);
-        placeCaretAfterNode(lastInsertedNode);
+      if (lines.length > 0) {
+        insertParagraphs(editor, marker, lines);
       } else {
-        const currentSelection =
-          documentRef.defaultView?.getSelection();
-
-        if (currentSelection) {
-          currentSelection.removeAllRanges();
-          currentSelection.addRange(finalRange);
-        }
+        // Seulement des espaces : insérées telles quelles.
+ if (clipboardPlain && !/[\r\n]/.test(clipboardPlain)) {
+          marker.parentNode?.insertBefore(documentRef.createTextNode(clipboardPlain), marker);
+   placeCaretAfterMarker(marker);
+ }
+        marker.parentNode?.removeChild(marker);
       }
 
       editor.normalize();
