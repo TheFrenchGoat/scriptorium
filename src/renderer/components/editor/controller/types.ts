@@ -303,6 +303,8 @@ export interface EditorController {
   ignoreGrammarMark(mark: HTMLElement): void;
 
   exportAs(kind: 'txt' | 'md' | 'pdf' | 'docx' | 'odt' | 'epub' | 'fountain' | 'project', selection?: boolean): Promise<void>;
+  /** Exporte une seule fiche. */
+  exportWbItem(itemId: string, kind: 'docx' | 'pdf' | 'txt'): Promise<void>;
   /** Reglages d'export du projet (completes si besoin). */
   getExportSettings(): ExportSettings;
   /** Chapitres du roman, dans l'ordre de la barre laterale. */

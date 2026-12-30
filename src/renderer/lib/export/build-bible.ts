@@ -7,7 +7,11 @@
 
 import type { ExportBlock, ExportChapter, ExportRun } from '../../../shared/export-document';
 import type { ExportBibleSettings, ProjectData } from '../../../shared/types';
+import { sortWbStates } from '../../../shared/wb-states';
+import { getSceneDisplayTitle } from '../screenplay';
 import type { WbRegistry } from '../wb-registry';
+import { sectionLabel } from '../wb-sheet-models';
+import { wbStateLabel, wbStateValue } from '../wb-view';
 
 type BibleItem = NonNullable<ProjectData['world']>[string];
 type BibleField = ReturnType<WbRegistry['fieldsFor']>[number];
@@ -21,11 +25,15 @@ export interface BibleLabels {
   relations: string;
   timeline: string;
   tags: string;
+  aliases: string;
+  states: string;
   /** Entre un libellé et sa valeur (« : » avec espace insécable en français). */
   separator: string;
 }
 
 export interface BibleSource {
+  /** Une seule fiche : son nom devient le titre. */
+  onlyItemId?: string;
   registry: WbRegistry;
   labels: BibleLabels;
 }
@@ -37,7 +45,7 @@ export interface ExportBibleCategory {
   count: number;
 }
 
-type BibleLabelKey = 'exportBibleTitle' | 'exportBibleRelationsTitle' | 'exportBibleTimelineTitle' | 'exportBibleTagsTitle';
+type BibleLabelKey = 'exportBibleTitle' | 'exportBibleRelationsTitle' | 'exportBibleTimelineTitle' | 'exportBibleTagsTitle' | 'wbAliasesLabel' | 'exportBibleStatesTitle';
 
 export function createBibleSource(
   registry: WbRegistry,
@@ -51,6 +59,8 @@ export function createBibleSource(
       relations: translate('exportBibleRelationsTitle'),
       timeline: translate('exportBibleTimelineTitle'),
       tags: translate("exportBibleTagsTitle"),
+      aliases: translate("wbAliasesLabel"),
+      states: translate("exportBibleStatesTitle"),
       separator: language.toLowerCase().startsWith('fr') ? '\u00a0: ' : ': '
     }
   };
@@ -135,6 +145,11 @@ function itemBlocks(
     });
   }
 
+  const aliases = (item.aliases ?? []).filter((alias) => alias.trim() !== "");
+  if (aliases.length > 0) {
+    blocks.push(paragraph([{ text: labels.aliases + labels.separator, bold: true }, { text: aliases.join(", ") }]));
+  }
+
   // Lot I2 : etiquettes de la fiche, sous son nom.
   const tags = Array.isArray(item.tags) ? item.tags.filter((tag) => tag.trim() !== "") : [];
   if (tags.length > 0) {
@@ -142,10 +157,34 @@ function itemBlocks(
   }
 
   const content: Record<string, string> = item.content ?? {};
-  for (const field of registry.fieldsFor(item.wbType)) {
+  const filled = registry.fieldsOf(item).filter((field) => typeof content[field.key] === 'string' && content[field.key].trim() !== '');
+  // Titres des parties : inutiles quand tout est dans la meme.
+  const titled = new Set(filled.map((field) => field.section ?? '')).size > 1;
+  let section = '';
+  for (const field of filled) {
     const raw = content[field.key];
-    if (typeof raw !== 'string' || raw.trim() === '') continue;
+    if (titled && field.section && field.section !== section) blocks.push(subTitle(sectionLabel(field.section, registry.currentLang())));
+    section = field.section ?? section;
     pushLabelled(blocks, registry.fieldLabel(item.wbType, field), fieldValue(field, raw, world), labels.separator);
+  }
+
+  // Changements au fil de l histoire, dans l ordre du livre.
+  const screenplay = projectData.screenplay;
+  const places = new Map<string, string>(
+    screenplay && projectData.projectType === 'screenplay'
+      ? screenplay.scenes.map((scene, index) => [scene.id, getSceneDisplayTitle(scene, index, screenplay.settings.conventionLanguage)])
+      : Object.keys(projectData.chapters ?? {}).map((name) => [name, name])
+  );
+  const states = sortWbStates(item.states ?? [], Array.from(places.keys())).filter((state) => places.has(state.at));
+  if (states.length > 0) {
+    blocks.push(subTitle(labels.states));
+    for (const state of states) {
+      const value = wbStateValue(world, state);
+      blocks.push(paragraph([
+        { text: places.get(state.at) + labels.separator, bold: true },
+        { text: wbStateLabel(registry, item, state.field) + (value ? labels.separator + value : '') }
+      ]));
+    }
   }
 
   if (settings.relations) {
@@ -203,6 +242,11 @@ export function buildBibleChapters(
   source: BibleSource
 ): ExportChapter[] {
   if (settings.mode === 'none') return [];
+
+  const only = source.onlyItemId ? projectData.world?.[source.onlyItemId] : undefined;
+  if (only) {
+    return [{ title: only.name.trim() || '\u2014', blocks: itemBlocks(only, projectData, settings, source).slice(1) }];
+  }
 
   const excluded = new Set(settings.excludedCategories);
   const items = Object.values(projectData.world ?? {});

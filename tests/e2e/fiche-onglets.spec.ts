@@ -27,11 +27,10 @@ test('fiche: onglets et nouvelles dates', async () => {
     await page.locator('#wbField_birthdate_panel').fill('An 342');
     await bar.locator('[data-sheet-tab="relations"]').click();
     await expect(page.locator('#wbRelationsSection_panel')).toBeVisible();
-    await expect(page.locator('#wbPortraitSection_panel')).toBeHidden();
+    await expect(page.locator('#wbPortraitSection_panel')).toBeVisible();
     await expect(page.locator('#wbField_birthdate_panel')).toBeHidden();
     await bar.locator('[data-sheet-tab="history"]').click();
     await expect(page.locator('#wbTimelineSection_panel')).toBeVisible();
-    await bar.locator('[data-sheet-tab="mentions"]').click();
     await expect(page.locator('#wbMentionsSection_panel')).toBeVisible();
     await expect.poll(() => JSON.stringify(readConfig(app.dataDir)), { timeout: 20000 }).toContain('An 342');
   } finally {

@@ -2258,11 +2258,10 @@ button.typo-restore-btn:disabled,
 .wb-field-ref-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Lot W6 : section Frise de la fiche */
 .wb-sheet-tl-list { list-style: none; margin: 0 0 10px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-.wb-sheet-tl-row { display: grid; grid-template-columns: minmax(90px, 30%) minmax(0, 1fr); align-items: center; gap: 10px; padding: 7px 12px; border-top: 1px solid var(--border); border-left: 4px solid var(--accent); }
+.wb-sheet-tl-row { border-top: 1px solid var(--border); border-left: 4px solid var(--accent); }
 .wb-sheet-tl-row:first-child { border-top: none; }
 .wb-sheet-tl-date { color: var(--text-muted); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-sheet-tl-title { color: var(--text-main); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-container-compact .wb-sheet-tl-row { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 6px 8px; }
 
 /* Lot I3 : sections repliables et champs remplis */
 .wb-sheet-fold { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0 0 0 -4px; padding: 0; border: none; border-radius: 4px; background: transparent; color: var(--text-muted); cursor: pointer; flex-shrink: 0; }
@@ -2275,12 +2274,6 @@ button.typo-restore-btn:disabled,
 .wb-sheet-fields-head { margin: 4px 0 12px; }
 .wb-sheet-section-count.is-complete { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
 
-/* Lot I4 : portrait de la fiche */
-.wb-portrait { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-.wb-portrait-img { display: block; max-width: 220px; max-height: 260px; border: 1px solid var(--border); border-radius: var(--radius); object-fit: cover; }
-.wb-portrait-empty { padding: 18px 16px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--text-muted); font-size: 13px; }
-.wb-portrait-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.wb-container-compact .wb-portrait-img { max-width: 100%; max-height: 200px; }
 .wb-container-compact .wb-sheet-fold { width: 20px; height: 20px; }
 
 /* Ecrans (1.10) : fenetres etroites et grands ecrans. */

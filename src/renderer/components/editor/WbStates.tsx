@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 import { Select } from "../common/Select";
+import { WB_STATE_KEYS, wbStateLabel, wbStateValue } from "../../lib/wb-view";
 import { sortWbStates, type WbState } from "../../../shared/wb-states";
 import { randomUUID } from "../../../shared/unique-id";
 import { getSceneDisplayTitle } from "../../lib/screenplay";
@@ -53,12 +54,6 @@ export function WbStates({ controller, itemId, readMode }: WbStatesProps): React
   const states: WbState[] = item.states ?? [];
   const unit = isScript ? (en ? "scene" : "sc" + EG + "ne") : en ? "chapter" : "chapitre";
 
-  const special: Record<string, string> = {
-    "@state": en ? "Condition / injury" : E_CAP + "tat / blessure",
-    "@side": en ? "Side" : "Camp",
-    "@place": en ? "Current place" : "Lieu actuel",
-    "@death": en ? "Death / destruction" : "Mort / destruction"
-  };
   const examples: Record<string, string> = {
     "@state": en ? "e.g. wounded in the arm" : "ex : bless" + E + " au bras",
     "@side": en ? "e.g. joins the rebels" : "ex : rejoint les rebelles",
@@ -71,16 +66,10 @@ export function WbStates({ controller, itemId, readMode }: WbStatesProps): React
   };
   const usageDefault = en ? "A simple reminder: the software does not analyse this sentence." : "Simple aide-m" + E + "moire : le logiciel n" + A + "analyse pas cette phrase.";
 
-  const fields = controller.registry.fieldsFor(item.wbType).filter((entry) => entry.type === "text" || entry.type === "textarea" || entry.type === "number");
-  const labelOfField = (key: string): string => {
-    if (special[key]) return special[key];
-    const found = fields.find((entry) => entry.key === key);
-    return found ? controller.registry.fieldLabel(item.wbType, found) : key;
-  };
-  const textOf = (state: WbState): string =>
-    state.field === "@place" ? data.world[state.value]?.name ?? "?" : state.value;
+  const fields = controller.registry.fieldsOf(item).filter((entry) => entry.type === "text" || entry.type === "textarea" || entry.type === "number");
+  const labelOfField = (key: string): string => wbStateLabel(controller.registry, item, key);
   const line = (state: WbState): string => {
-    const text = textOf(state);
+    const text = wbStateValue(data.world, state);
     return labelOfField(state.field) + (text ? " : " + text : "");
   };
 
@@ -167,7 +156,7 @@ export function WbStates({ controller, itemId, readMode }: WbStatesProps): React
             block
             ariaLabel={en ? "What changes" : "Ce qui change"}
             value={field}
-            options={Object.keys(special).concat(fields.map((entry) => entry.key)).map((key) => ({ value: key, label: labelOfField(key) }))}
+            options={WB_STATE_KEYS.concat(fields.map((entry) => entry.key)).map((key) => ({ value: key, label: labelOfField(key) }))}
             onChange={(next) => { setField(next); setValue(""); setError(""); }}
           />
           <p className="wb-state-help">{usage[field] ?? usageDefault}</p>

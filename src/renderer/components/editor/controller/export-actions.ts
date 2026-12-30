@@ -44,6 +44,7 @@ export type ExportActions = Pick<
   | 'buildScreenplayPreview'
   | 'saveExportSettings'
   | 'exportAs'
+  | 'exportWbItem'
 >;
 
 export function createExportActions(ctx: ExportActionsContext): ExportActions {
@@ -147,6 +148,56 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
       s.projectData.exportSettings = normalizeExportSettings(settings);
       s.projects[projectName] = s.projectData;
       await window.api.saveProjects(s.projects);
+    },
+
+    // Une seule fiche, avec la mise en page d export du projet.
+    async exportWbItem(itemId, kind) {
+      const item = s.projectData.world[itemId];
+      if (!item) return;
+      if (isExportBusy()) {
+ showInfo(t('exportAlreadyRunning'));
+        return;
+      }
+      const formats = {
+        docx: { title: t('exportDialogDocx'), filter: 'Word', done: t('exportDocxSuccess'), failed: t('exportDocxError') },
+        pdf: { title: t('exportDialogPdf'), filter: 'PDF', done: t('exportPdfSuccess'), failed: t('exportPdfError') },
+        txt: { title: t('exportDialogTxt'), filter: t('exportFilterText'), done: t('exportTxtSuccess'), failed: t('exportTxtError') }
+      };
+      const format = formats[kind];
+      try {
+        const picked = await window.api.showSaveDialog({
+   title: format.title,
+          defaultPath: item.name.replace(/[\\/:*?"<>|]/g, '_') + '.' + kind,
+   filters: [{ name: format.filter, extensions: [kind] }]
+ });
+ if (picked.canceled || !picked.filePath) return;
+        setExportBusy(true);
+        const settings = normalizeExportSettings(s.projectData.exportSettings);
+ const sheet = buildExportDocument(
+          s.projectData,
+   {
+     ...settings,
+     titlePage: { ...settings.titlePage, enabled: false },
+            content: { ...settings.content, tableOfContents: false },
+     bible: { ...settings.bible, mode: 'only', portraits: true, relations: true, timeline: true }
+          },
+          {
+     projectName,
+     bible: { ...createBibleSource(registry, t, getLanguage()), onlyItemId: itemId },
+     language: getLanguage(),
+     labels: { tableOfContents: t('exportTableOfContents') }
+   }
+        );
+        if (kind === 'docx') await window.api.exportDocumentDocx(picked.filePath, await prepareExportImages(sheet));
+        else if (kind === 'pdf') await window.api.exportPdf(picked.filePath, renderExportHtml(sheet));
+ else await window.api.exportTxt(picked.filePath, renderExportText(sheet));
+ showInfo(format.done);
+      } catch (error) {
+        console.error('Erreur export fiche :', error);
+        showInfo(format.failed + describeError(error));
+      } finally {
+ setExportBusy(false);
+      }
     },
 
     async exportAs(kind, selection) {

@@ -1,0 +1,79 @@
+/* Fiche : en-tete compact, sommaire des parties et mode lecture. */
+.wb-container .wb-header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px 16px; margin-bottom: 14px; }
+.wb-head-portrait { grid-row: 1 / span 2; }
+.wb-head-portrait:not(:has(.wb-portrait-btn)) { display: none; }
+.wb-head-portrait:not(:has(.wb-portrait-btn)) ~ * { grid-column: 1 / -1; }
+.wb-portrait-btn { display: block; padding: 0; border: none; border-radius: var(--radius); background: transparent; cursor: pointer; }
+.wb-portrait-img { display: block; width: 112px; height: 132px; border: 1px solid var(--border); border-radius: var(--radius); object-fit: cover; }
+.wb-portrait-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 72px; height: 84px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--text-muted); font-size: 11px; }
+.wb-portrait-btn:hover .wb-portrait-empty, .wb-portrait-btn:hover .wb-portrait-img { border-color: var(--accent); }
+.wb-portrait-full { display: block; max-width: 100%; max-height: 65vh; margin: 0 auto; border-radius: var(--radius); }
+.wb-head-main, .wb-head-lines { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wb-head-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wb-header .wb-head-row .wb-title-input { text-align: left; text-overflow: ellipsis; }
+.wb-head-row .wb-icon-btn { width: 40px; height: 40px; font-size: 20px; }
+.wb-head-type { min-width: 0; max-width: 220px; color: var(--text-muted); font-size: 13px; }
+.wb-head-row .wb-color-label { padding: 2px; }
+.wb-head-row .wb-color-label input[type="color"] { width: 26px; height: 26px; }
+.wb-head-row .wb-readmode-btn { margin-left: auto; padding: 6px 10px; }
+.wb-head-line { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 8px; }
+.wb-head-line .wb-label { margin: 0; font-size: 12px; }
+.wb-head-line .wb-input { width: 100%; min-width: 0; padding: 5px 8px; font-size: 13px; }
+.wb-head-line .wb-tags .wb-tags-input { flex: 1 1 130px; width: auto; min-width: 110px; }
+
+/* Cases qui grandissent avec le texte */
+.wb-container .wb-textarea { field-sizing: content; min-height: 64px; max-height: none; }
+.wb-container.wb-container-compact .wb-textarea { min-height: 48px; }
+
+/* Sommaire des parties */
+.wb-sheet-toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.wb-sheet-toc-item { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-main); font: inherit; font-size: 12px; cursor: pointer; }
+.wb-sheet-toc-item:hover { border-color: var(--accent); color: var(--accent); }
+.wb-sheet-toc-count { color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.wb-sheet-toc-item.is-complete .wb-sheet-toc-count { color: var(--accent); }
+.wb-container-compact .wb-sheet-toc { gap: 4px; }
+.wb-container-compact .wb-sheet-toc-item { padding: 2px 7px; font-size: 11px; }
+
+/* Mode lecture */
+.wb-read-text { color: var(--text-main); font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wb-sheet-read .wb-form-group { margin-bottom: 14px; }
+.wb-sheet-read .wb-label { margin-bottom: 2px; font-size: 12px; }
+.wb-container-compact .wb-read-text { font-size: 13px; }
+
+/* Relations : modification et note */
+.wb-sheet-rel-row { grid-template-columns: minmax(110px, 36%) minmax(0, 1fr) auto; }
+.wb-sheet-rel-tools { display: inline-flex; }
+.wb-sheet-rel-edit { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin: 0; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; opacity: 0; transition: opacity 0.12s ease; }
+.wb-sheet-rel-row:hover .wb-sheet-rel-edit, .wb-sheet-rel-edit:focus-visible, .wb-container-compact .wb-sheet-rel-edit { opacity: 1; }
+.wb-sheet-rel-edit:hover { color: var(--accent); background: var(--bg-hover); }
+.wb-sheet-rel-editing { padding: 8px; border-top: 1px solid var(--border); }
+.wb-sheet-rel-field-note { margin-top: 10px; }
+.wb-sheet-rel-field-note .wb-input { padding: 8px 10px; font-size: 13px; }
+.wb-container-compact .wb-sheet-rel-row { grid-template-columns: minmax(0, 1fr) auto; }
+
+/* Evenements de la frise */
+.wb-sheet-tl-row { display: block; padding: 0; }
+.wb-sheet-tl-btn { display: grid; grid-template-columns: minmax(90px, 30%) minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; padding: 7px 12px; border: none; border-radius: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.wb-sheet-tl-btn:hover { background: var(--bg-hover); }
+.wb-container-compact .wb-sheet-tl-btn { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 6px 8px; }
+.wb-sheet-tl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Panneau etroit */
+.wb-container-compact .wb-header { gap: 8px 10px; }
+.wb-container-compact .wb-head-portrait { grid-row: 1; }
+.wb-container-compact .wb-head-lines { grid-column: 1 / -1; }
+.wb-container-compact .wb-portrait-img { width: 60px; height: 72px; max-width: none; max-height: none; }
+.wb-container-compact .wb-portrait-empty { width: 48px; height: 60px; font-size: 10px; }
+.wb-container-compact .wb-head-row { gap: 5px; }
+.wb-container-compact .wb-head-row .wb-icon-btn { width: 32px; height: 32px; font-size: 17px; }
+.wb-container-compact .wb-head-row .wb-title-input { padding: 4px 6px; }
+.wb-container-compact .wb-head-line { grid-template-columns: 62px minmax(0, 1fr); }
+.wb-container-compact .wb-readmode-btn span { display: none; }
+
+/* Bouton et menu « ... » */
+.ui-popmenu-btn { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.ui-popmenu-btn:hover, .ui-popmenu-btn.is-open { color: var(--text-main); background: var(--bg-hover); }
+.wb-explorer-menu.ui-popmenu button { display: flex; align-items: center; gap: 8px; border-radius: 5px; font-size: 13px; }
+.wb-explorer-menu.ui-popmenu button:focus-visible { outline: none; background: var(--bg-hover); }
+.wb-explorer-menu.ui-popmenu button.is-danger { color: #ef4444; }
+.wb-tl-dialog-delete { margin-right: auto; }

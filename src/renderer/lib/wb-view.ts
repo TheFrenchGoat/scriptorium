@@ -2,6 +2,7 @@
 // Lecture des fiches, commune aux cartes, au volet de gauche, a l apercu au
 // survol et a la fiche : libelles, valeurs lisibles, recherche et extraits.
 import type { WbField, WbItem } from "../../shared/types";
+import type { WbState } from "../../shared/wb-states";
 import type { WbRegistry } from "./wb-registry";
 import { t } from "../i18n";
 
@@ -53,6 +54,26 @@ export function wbFieldValue(world: World, item: WbItem, field: WbField): string
   return plainText(raw);
 }
 
+const STATE_LABELS: Record<string, { fr: string; en: string }> = {
+  "@state": { fr: "\u00c9tat / blessure", en: "Condition / injury" },
+  "@side": { fr: "Camp", en: "Side" },
+  "@place": { fr: "Lieu actuel", en: "Current place" },
+  "@death": { fr: "Mort / destruction", en: "Death / destruction" }
+};
+
+export const WB_STATE_KEYS = Object.keys(STATE_LABELS);
+
+/** Libelle d un changement au fil de l histoire (sorte connue ou rubrique). */
+export function wbStateLabel(registry: WbRegistry, item: WbItem, key: string): string {
+  if (STATE_LABELS[key]) return STATE_LABELS[key][registry.currentLang() === "en" ? "en" : "fr"];
+  const field = registry.fieldsOf(item).find((entry) => entry.key === key);
+  return field ? wbFieldLabel(registry, item.wbType, field) : key;
+}
+
+export function wbStateValue(world: World, state: WbState): string {
+  return state.field === "@place" ? world[state.value]?.name ?? "?" : state.value;
+}
+
 export function wbTagsOf(item: WbItem): string[] {
   return Array.isArray(item.tags) ? item.tags.filter((tag) => tag.trim() !== "") : [];
 }
@@ -89,7 +110,7 @@ export function wbSearchHit(registry: WbRegistry, world: World, item: WbItem, ne
     if (value && foldText(value).includes(needle)) return wbFieldLabel(registry, item.wbType, field) + " : " + around(value, needle);
   }
   for (const state of item.states ?? []) {
-    const value = state.field === "@place" ? world[state.value]?.name ?? "" : state.value;
+    const value = wbStateValue(world, state);
     if (value && foldText(value).includes(needle)) return around(value, needle);
   }
   return null;

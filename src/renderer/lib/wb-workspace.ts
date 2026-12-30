@@ -90,6 +90,24 @@ export function toggleWbWorkspace(tab?: WbWorkspaceTab): void {
   dispatchRequest({ action: 'toggle', tab });
 }
 
+/** Ouvre la frise, filtree sur une fiche. */
+export const WB_TIMELINE_ITEM_EVENT = 'scriptorium:wb-timeline-item';
+let timelineItem = '';
+
+export function openWbTimelineFor(itemId: string): void {
+  timelineItem = itemId;
+  dispatchRequest({ action: 'open', tab: 'timeline' });
+  window.dispatchEvent(new CustomEvent(WB_TIMELINE_ITEM_EVENT));
+}
+
+export function requestedTimelineItem(): string {
+  return timelineItem;
+}
+
+export function clearRequestedTimelineItem(): void {
+  timelineItem = '';
+}
+
 export function isWbWorkspaceOpen(): boolean {
   return currentState.open;
 }

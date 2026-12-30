@@ -156,7 +156,8 @@ test("Frise : evenements dans la fiche, chapitre renomme, bouton de la fiche, fe
     await search.fill("Bob");
     await page.locator(".ui-ss-panel .ui-select-option").filter({ hasText: "Bob" }).first().click();
     await expect(search).toBeHidden({ timeout: 10000 });
-    await expect(modal.locator(".wb-tl-chip")).toHaveCount(1);
+    // La frise, ouverte depuis la fiche d Alice, est filtree sur elle : Alice est deja reliee.
+    await expect(modal.locator(".wb-tl-chip")).toHaveCount(2);
     await expect(modal.locator(".wb-tl-chip").filter({ hasText: "Bob" })).toHaveCount(1);
     const pill = modal.locator(".wb-tl-pill").filter({ hasText: CH1 });
     await pill.click();
@@ -164,7 +165,7 @@ test("Frise : evenements dans la fiche, chapitre renomme, bouton de la fiche, fe
     await modal.locator(".wb-tl-btn-primary").click();
     await expect(modal).toBeHidden({ timeout: 10000 });
     await expect(pane.locator(".wb-tl-event")).toHaveCount(3, { timeout: 10000 });
-    await expect.poll(() => createdOnDisk(dataDir), { timeout: 15000 }).toBe(JSON.stringify([[BOB], [CH1]]));
+    await expect.poll(() => createdOnDisk(dataDir), { timeout: 15000 }).toBe(JSON.stringify([[ALICE, BOB], [CH1]]));
   } finally {
     await launched.close();
   }
