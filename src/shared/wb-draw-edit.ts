@@ -1,15 +1,9 @@
 // Modification des elements d une carte : choix, calques, deplacement, taille, rotation et miroir.
-import { eraseWbAt, type WbDrawing, type WbLayerKey } from "./wb-draw";
+import { eraseWbAt, type WbDrawing } from "./wb-draw";
+import { WB_KINDS, WB_LIMITS, isWbLayerOpen, splitWb, wbLayerOfSel, wbLayers, type WbKind, type WbSel } from "./wb-layers";
 import { findWbFloor, findWbPiece } from "./wb-interior";
 
-export type WbKind = "strokes" | "stamps" | "walls" | "texts" | "floors" | "items" | "lands" | "zones";
-export interface WbSel { kind: WbKind; index: number }
 export interface WbBox { x: number; y: number; w: number; h: number }
-
-// Du plus haut au plus bas sur la carte.
-export const WB_KINDS: readonly WbKind[] = ["items", "texts", "stamps", "walls", "strokes", "zones", "floors", "lands"];
-const LAYER_OF: Record<WbKind, WbLayerKey> = { strokes: "terrain", lands: "terrain", zones: "zones", stamps: "stamps", walls: "interior", floors: "interior", items: "interior", texts: "texts" };
-export const WB_LIMITS: Record<WbKind, number> = { strokes: 2000, stamps: 3000, walls: 3000, texts: 1000, floors: 1000, items: 3000, lands: 200, zones: 200 };
 
 const round = (value: number): number => Math.round(value * 10000) / 10000;
 const unit = (value: number): number => round(Math.min(1, Math.max(0, value)));
@@ -18,25 +12,10 @@ const odds = (p: readonly number[]): number[] => p.filter((_, n) => n % 2 === 1)
 
 export const sameWbSel = (a: WbSel, b: WbSel): boolean => a.kind === b.kind && a.index === b.index;
 
-// Copie sans le contenu des calques donnes. Les numeros des autres elements ne changent pas.
-export function withoutWbLayers(drawing: WbDrawing, layers: readonly WbLayerKey[]): WbDrawing {
-  if (layers.length === 0) return drawing;
-  const next: WbDrawing = { ...drawing };
-  for (const kind of WB_KINDS) if (layers.includes(LAYER_OF[kind])) next[kind] = [];
-  return next;
-}
-
-// Ce que l on peut toucher : ni masque, ni verrouille.
-export function openWbDrawing(drawing: WbDrawing): WbDrawing {
-  return withoutWbLayers(drawing, [...(drawing.hidden ?? []), ...(drawing.locked ?? [])]);
-}
-
-export function toggleWbLayer(drawing: WbDrawing, list: "hidden" | "locked", key: WbLayerKey): WbDrawing {
-  const now = drawing[list] ?? [];
-  const after = now.includes(key) ? now.filter((entry) => entry !== key) : now.concat(key);
-  const next: WbDrawing = { ...drawing, [list]: after };
-  if (after.length === 0) delete next[list];
-  return next;
+// Vrai si l element existe et si son calque n est ni masque, ni verrouille.
+export function isWbSelOpen(drawing: WbDrawing, sel: WbSel): boolean {
+  const id = wbLayerOfSel(drawing, sel);
+  return id !== null && isWbLayerOpen(drawing, id);
 }
 
 // Rectangle qui entoure un element, en proportion de la carte.
@@ -55,8 +34,7 @@ export function wbBoxOf(drawing: WbDrawing, sel: WbSel, ratio: number): WbBox | 
   return s ? span(evens(s.p), odds(s.p), 0) : null;
 }
 
-// Element le plus haut sous ce point.
-export function wbHitAt(drawing: WbDrawing, x: number, y: number, ratio: number): WbSel | null {
+function hitIn(drawing: WbDrawing, x: number, y: number, ratio: number): WbSel | null {
   const piece = findWbPiece(drawing.items ?? [], x, y, ratio);
   if (piece >= 0) return { kind: "items", index: piece };
   const next = eraseWbAt(drawing, x, y, ratio);
@@ -71,8 +49,31 @@ export function wbHitAt(drawing: WbDrawing, x: number, y: number, ratio: number)
   return floor >= 0 ? { kind: "floors", index: floor } : null;
 }
 
+// Element le plus haut sous ce point, dans les calques ouverts.
+// Les surfaces (territoires, sols, continents) passent apres le reste : sinon
+// elles empecheraient d attraper une route ou une maison posee dedans.
+export function wbHitAt(drawing: WbDrawing, x: number, y: number, ratio: number): WbSel | null {
+  const parts = splitWb(drawing);
+  const ids = wbLayers(drawing).filter((layer) => !layer.h && !layer.k).map((layer) => layer.id);
+  for (const wide of [false, true]) {
+    for (const id of ids) {
+      const part = parts[id];
+      if (!part || part.count === 0) continue;
+      const own: WbDrawing = wide
+        ? { strokes: [], stamps: [], zones: part.drawing.zones ?? [], floors: part.drawing.floors ?? [], lands: part.drawing.lands ?? [] }
+        : { ...part.drawing, zones: [], floors: [], lands: [] };
+      const found = hitIn(own, x, y, ratio);
+      const index = found ? part.index[found.kind][found.index] : undefined;
+      if (found && index !== undefined) return { kind: found.kind, index };
+    }
+  }
+  return null;
+}
+
+// Tous les elements des calques ouverts.
 export function allWbSels(drawing: WbDrawing): WbSel[] {
-  return WB_KINDS.flatMap((kind) => ((drawing[kind] ?? []) as readonly unknown[]).map((_, index) => ({ kind, index })));
+  const parts = splitWb(drawing);
+  return wbLayers(drawing).filter((layer) => !layer.h && !layer.k).flatMap((layer) => WB_KINDS.flatMap((kind) => (parts[layer.id]?.index[kind] ?? []).map((index) => ({ kind, index }))));
 }
 
 // Elements entierement compris dans le cadre.

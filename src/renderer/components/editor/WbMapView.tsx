@@ -312,10 +312,8 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
                 }}
               >
                 <img key={mapId} src={image} alt="" draggable={false} onLoad={(event) => { const img = event.currentTarget; if (img.naturalHeight > 0) setRatio(img.naturalWidth / img.naturalHeight); }} />
-                {draw.floorLayer}
-                {draw.layer}
-                {draw.itemLayer}
-                {draw.overlay}
+                {draw.art}
+                                     {draw.overlay}
                 {points.length > 1 && !draw.pinsHidden && (
                   <svg className="wb-map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                     <polyline points={points.map((point) => String(point.x * 100) + "," + String(point.y * 100)).join(" ")} />
@@ -365,7 +363,8 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
               </div>
             </div>
             <div className="wb-map-hint">{placing ? say("Cliquez maintenant sur la carte pour poser la fiche.", "Now click on the map to put the sheet.") : draw.hint}</div>
-          </div>
+   </div>
+          {draw.layersPanel}
         </div>
       )}
     </div>

@@ -1,7 +1,7 @@
 // Confort des cartes : navigation, calques, rotation libre, miroir et selection multiple.
 import { expect, test } from "@playwright/test";
 import { cleanWbDrawings, type WbDrawing } from "../../src/shared/wb-draw";
-import { duplicateWb, makeWbSpin, moveWb, openWbDrawing, removeWb, scaleWb, toggleWbLayer, wbAngle, wbSelsIn } from "../../src/shared/wb-draw-edit";
+import { duplicateWb, makeWbSpin, moveWb, removeWb, scaleWb, wbAngle, wbSelsIn } from "../../src/shared/wb-draw-edit";
 import { launchApp, readConfig } from "./app";
 import { novelConfigChapters, openProject } from "./projet";
 
@@ -14,9 +14,8 @@ const base = (): WbDrawing => ({
 });
 
 test("confort: relecture, groupe garde en forme et calques", () => {
-  const full = { main: { ...base(), hidden: ["texts"], locked: ["terrain"] } };
+  const full = { main: { ...base() } };
   expect(cleanWbDrawings(full, [])).toEqual({ main: { ...full.main, stamps: [{ k: "house", x: 0.2, y: 0.2, w: 0.05 }, full.main.stamps[1]] } });
-  expect(cleanWbDrawings({ main: { ...base(), hidden: ["faux"], locked: 3 } }, [])?.main.hidden).toBeUndefined();
   expect(cleanWbDrawings({ main: { strokes: [], stamps: [{ k: "tree", x: 0.4, y: 0.4, w: 0.05, a: 200 }] } }, [])?.main.stamps[0]?.a).toBeUndefined();
 
   const both = [{ kind: "stamps" as const, index: 0 }, { kind: "stamps" as const, index: 1 }];
@@ -30,10 +29,6 @@ test("confort: relecture, groupe garde en forme et calques", () => {
   expect(copy?.sels.map((s) => s.index)).toEqual([2, 3]);
   expect(wbSelsIn(base(), { x: 0.3, y: 0.3, w: 0.2, h: 0.2 }, 1)).toEqual([{ kind: "stamps", index: 1 }]);
   expect(wbAngle(makeWbSpin(-15, false))).toBe(345);
-
-  const locked = toggleWbLayer(base(), "locked", "stamps");
-  expect(openWbDrawing(locked).stamps).toEqual([]);
-  expect(toggleWbLayer(locked, "locked", "stamps").locked).toBeUndefined();
 });
 
 test("confort: selection multiple, rotation, miroir, calques et navigation", async () => {

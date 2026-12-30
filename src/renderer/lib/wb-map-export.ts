@@ -21,8 +21,8 @@ export async function exportWbMap(stage: HTMLElement, name: string, pins: readon
   const context = canvas.getContext("2d");
   if (!context) throw new Error("canvas indisponible");
   context.drawImage(source, 0, 0, width, height);
-  // Les trois premieres couches sont les sols, le dessin et les meubles ; la quatrieme (aides) est laissee.
-  for (const layer of Array.from(stage.querySelectorAll("svg.wb-draw-layer")).slice(0, 3)) {
+  // Le dessin seulement : la couche des aides (selection, quadrillage) est laissee.
+  for (const layer of Array.from(stage.querySelectorAll("svg.wb-draw-art"))) {
     const copy = layer.cloneNode(true) as SVGSVGElement;
     copy.setAttribute("width", String(width));
     copy.setAttribute("height", String(height));

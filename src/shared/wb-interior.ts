@@ -3,8 +3,8 @@ export const WB_FLOORS = ["wood", "stone", "tile", "rug", "metal"] as const;
 export const WB_FURNITURE = ["door", "bed", "table", "chair", "chest", "stairs", "window", "fireplace", "wardrobe", "bookshelf", "barrel", "bathtub", "sofa", "kitchen", "computer", "tv", "shower", "toilet", "console", "pilot", "cryo"] as const;
 export type WbFloorKind = (typeof WB_FLOORS)[number];
 export type WbPieceKind = (typeof WB_FURNITURE)[number];
-export interface WbFloor { k: WbFloorKind; x: number; y: number; w: number; h: number }
-export interface WbPiece { k: WbPieceKind; x: number; y: number; w: number; r: number; a?: number; m?: true }
+export interface WbFloor { k: WbFloorKind; x: number; y: number; w: number; h: number; l?: string }
+export interface WbPiece { k: WbPieceKind; x: number; y: number; w: number; r: number; a?: number; m?: true; l?: string }
 
 const isUnit = (value: unknown): value is number => typeof value === "number" && value >= 0 && value <= 1;
 
@@ -14,23 +14,28 @@ export function cleanWbTilt(value: { a?: unknown; m?: unknown }): { a?: number; 
   return { ...(a > 0 ? { a } : {}), ...(value.m === true ? { m: true as const } : {}) };
 }
 
-export function cleanWbFloors(value: unknown): WbFloor[] {
+// Calque choisi, s il existe encore.
+export function cleanWbOn(value: { l?: unknown }, ids: ReadonlySet<string>): { l?: string } {
+  return typeof value.l === "string" && ids.has(value.l) ? { l: value.l } : {};
+}
+
+export function cleanWbFloors(value: unknown, ids: ReadonlySet<string>): WbFloor[] {
   const floors: WbFloor[] = [];
   for (const entry of Array.isArray(value) ? value.slice(0, 1000) : []) {
     const s = (entry || {}) as Partial<WbFloor>;
     if (!s.k || !WB_FLOORS.includes(s.k) || !isUnit(s.x) || !isUnit(s.y) || !isUnit(s.w) || !isUnit(s.h)) continue;
-    floors.push({ k: s.k, x: s.x, y: s.y, w: s.w, h: s.h });
+    floors.push({ k: s.k, x: s.x, y: s.y, w: s.w, h: s.h, ...cleanWbOn(s, ids) });
   }
   return floors;
 }
 
-export function cleanWbFurniture(value: unknown): WbPiece[] {
+export function cleanWbFurniture(value: unknown, ids: ReadonlySet<string>): WbPiece[] {
   const pieces: WbPiece[] = [];
   for (const entry of Array.isArray(value) ? value.slice(0, 3000) : []) {
     const s = (entry || {}) as Partial<WbPiece>;
     if (!s.k || !WB_FURNITURE.includes(s.k) || !isUnit(s.x) || !isUnit(s.y) || !isUnit(s.w)) continue;
     const r = typeof s.r === "number" && [0, 1, 2, 3].includes(s.r) ? s.r : 0;
-    pieces.push({ k: s.k, x: s.x, y: s.y, w: s.w, r, ...cleanWbTilt(s) });
+    pieces.push({ k: s.k, x: s.x, y: s.y, w: s.w, r, ...cleanWbTilt(s), ...cleanWbOn(s, ids) });
   }
   return pieces;
 }

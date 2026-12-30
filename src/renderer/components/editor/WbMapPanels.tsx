@@ -1,7 +1,5 @@
-// Morceaux du volet de la carte : rubriques repliables, calques et orientation.
+// Morceaux du volet de la carte : rubriques repliables et orientation.
 import React, { useState } from "react";
-import { WB_LAYERS, type WbDrawing, type WbLayerKey } from "../../../shared/wb-draw";
-import { toggleWbLayer } from "../../../shared/wb-draw-edit";
 import { Icon } from "../common/Icon";
 
 type Say = (fr: string, en: string) => string;
@@ -37,36 +35,6 @@ export function WbMapSection({ id, title, children }: { id: string; title: strin
       </button>
       {open && children}
     </div>
-  );
-}
-
-export const WB_LAYER_NAMES: Record<WbLayerKey, [string, string]> = {
-  pins: ["Fiches", "Sheets"],
-  texts: ["Textes", "Texts"],
-  interior: ["Murs et int\u00e9rieurs", "Walls and interiors"],
-  stamps: ["Tampons", "Stamps"],
-  zones: ["Territoires", "Territories"],
-  terrain: ["Terrains", "Terrains"]
-};
-
-export function WbMapLayers({ drawing, save, say }: { drawing: WbDrawing; save: (next: WbDrawing) => void; say: Say }): React.ReactElement {
-  return (
-    <ul className="wb-map-layers">
-      {WB_LAYERS.map((key) => {
-        const name = say(...WB_LAYER_NAMES[key]);
-        const hidden = (drawing.hidden ?? []).includes(key);
-        const locked = (drawing.locked ?? []).includes(key);
-        const see = (hidden ? say("Afficher : ", "Show: ") : say("Masquer : ", "Hide: ")) + name;
-        const hold = (locked ? say("D\u00e9verrouiller : ", "Unlock: ") : say("Verrouiller : ", "Lock: ")) + name;
-        return (
-   <li key={key} className={hidden ? "is-hidden" : ""} data-layer={key}>
-            <span>{name}</span>
-     <button type="button" data-layer-hide aria-pressed={hidden} title={see} aria-label={see} className={hidden ? "is-on" : ""} onClick={() => save(toggleWbLayer(drawing, "hidden", key))}><Icon name={hidden ? "eyeOff" : "eye"} size={15} /></button>
-     <button type="button" data-layer-lock aria-pressed={locked} title={hold} aria-label={hold} className={locked ? "is-on" : ""} onClick={() => save(toggleWbLayer(drawing, "locked", key))}><Icon name={locked ? "lock" : "unlock"} size={15} /></button>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 

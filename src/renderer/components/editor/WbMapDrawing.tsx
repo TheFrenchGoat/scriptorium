@@ -1,21 +1,21 @@
 // Outils de dessin des cartes : selection, terrains, tampons, murs, textes, interieurs et gomme.
 import React, { useEffect, useRef, useState } from "react";
-import { WB_STAMPS, WB_TERRAINS, type WbLayerKey, type WbDrawing, type WbStampKind, type WbTerrain } from "../../../shared/wb-draw";
+import { WB_STAMPS, WB_TERRAINS, type WbDrawing, type WbStampKind, type WbTerrain } from "../../../shared/wb-draw";
 import { WB_FLOORS, WB_FURNITURE, type WbFloorKind, type WbPieceKind } from "../../../shared/wb-interior";
 import type { WbPoint } from "../../../shared/wb-map";
-import { FLOOR_COLORS, FloorPatterns, INTERIOR_NAMES, pieceShape } from "./WbMapInterior";
+import { FLOOR_COLORS, INTERIOR_NAMES, pieceShape } from "./WbMapInterior";
 import { WB_TEMPLATES, buildWbTemplate } from "../../../shared/wb-templates";
-import { SF_STAMPS, SpaceBackground, sfStamp } from "./WbMapSpace";
-import { TerrainPatterns, shadow } from "./WbMapTextures";
+import { SF_STAMPS } from "./WbMapSpace";
+import { changeWbLayer, fileWb, isWbLayerOpen, sendWbTo, wbLayerOfSel, wbLayers, wbTargetLayer, type WbKind, type WbSel } from "../../../shared/wb-layers";
+import { SearchSelect } from "../common/SearchSelect";
+import { WB_COLORS as COLORS, WB_ZONE_COLORS as ZONE_COLORS, WbMapArt, wbPlacer, wbStampShape } from "./WbMapArt";
+import { WbMapLayersPanel, wbLayerName } from "./WbMapLayersPanel";
 import type { WbDecorKey } from "../../../shared/wb-draw";
-import { allWbSels, canSpinWb, duplicateWb, makeWbSpin, moveWb, openWbDrawing, removeWb, sameWbSel, scaleWb, spinWb, wbAngle, wbBoxOf, wbHitAt, wbSelsIn, withoutWbLayers, type WbSel, type WbSpin } from "../../../shared/wb-draw-edit";
-import { WB_LAYER_NAMES, WbMapLayers, WbMapSection, WbMapTurn } from "./WbMapPanels";
-import { decorBoxes, OLD_FONT, ParchmentBackground, ParchmentDecor, ParchmentDefs, SepiaFilter, parchmentStamp, wbPoints } from "./WbMapParchment";
+import { allWbSels, canSpinWb, duplicateWb, isWbSelOpen, makeWbSpin, moveWb, removeWb, sameWbSel, scaleWb, spinWb, wbAngle, wbBoxOf, wbHitAt, wbSelsIn, type WbSpin } from "../../../shared/wb-draw-edit";
+import { WbMapSection, WbMapTurn } from "./WbMapPanels";
+import { decorBoxes } from "./WbMapParchment";
 
 type Tool = WbTerrain | WbStampKind | WbFloorKind | WbPieceKind | "select" | "eraser" | "wall" | "text" | "room" | "land" | "zone" | null;
-const COLORS: Record<WbTerrain, string> = { sea: "#5b8fc9", grass: "#8fbf5f", forest: "#3f7d3a", sand: "#e3cc8a", snow: "#f4f6f8", road: "#a8835c", river: "#4f9bd9", rail: "#4a4a52" };
-const ZONE_COLORS = ["#c0392b", "#2e6fbd", "#3b8c4a", "#d08a1e", "#7a4fa8", "#2b2b33"];
-const MODERN: readonly WbStampKind[] = ["building", "school", "hospital", "station", "factory", "airport"];
 const NAMES: Record<WbTerrain | WbStampKind, [string, string]> = {
   sea: ["Mer", "Sea"], grass: ["Herbe", "Grass"], forest: ["For\u00eat", "Forest"], sand: ["Sable", "Sand"], snow: ["Neige", "Snow"],
   mountain: ["Montagne", "Mountain"], tree: ["Arbre", "Tree"], house: ["Maison", "House"], castle: ["Ch\u00e2teau", "Castle"], bridge: ["Pont", "Bridge"], tower: ["Tour", "Tower"], ruins: ["Ruines", "Ruins"], boat: ["Bateau", "Boat"], village: ["Village", "Village"], road: ["Route", "Road"], river: ["Rivi\u00e8re", "River"], rail: ["Voie ferr\u00e9e", "Railway"], building: ["Immeuble", "Building"], school: ["\u00c9cole", "School"], hospital: ["H\u00f4pital", "Hospital"], station: ["Gare", "Station"], factory: ["Usine", "Factory"], airport: ["A\u00e9roport", "Airport"], planet: ["Plan\u00e8te", "Planet"], ringed: ["Plan\u00e8te \u00e0 anneaux", "Ringed planet"], moon: ["Lune", "Moon"], sun: ["\u00c9toile", "Star"], asteroids: ["Ast\u00e9ro\u00efdes", "Asteroids"], orbital: ["Station spatiale", "Space station"], dome: ["D\u00f4me habit\u00e9", "Habitat dome"], spire: ["Tour futuriste", "Future tower"], spaceport: ["Spatioport", "Spaceport"], ship: ["Vaisseau", "Spaceship"]
@@ -31,54 +31,19 @@ const isTerrain = (tool: Tool): tool is WbTerrain => (WB_TERRAINS as readonly st
 const isStamp = (tool: Tool): tool is WbStampKind => (WB_STAMPS as readonly string[]).includes(tool ?? "");
 const isFloor = (tool: Tool): tool is WbFloorKind => (WB_FLOORS as readonly string[]).includes(tool ?? "");
 const isPiece = (tool: Tool): tool is WbPieceKind => (WB_FURNITURE as readonly string[]).includes(tool ?? "");
-// Calque sur lequel un outil dessine.
-function layerOf(tool: Tool): WbLayerKey | null {
-  if (tool === null || tool === "select" || tool === "eraser") return null;
-  if (isTerrain(tool) || tool === "land") return "terrain";
-  if (isStamp(tool)) return "stamps";
-  return tool === "text" ? "texts" : tool === "zone" ? "zones" : "interior";
+const EMPTY: WbDrawing = { strokes: [], stamps: [] };
+// Genres d elements poses par un outil.
+function kindsOf(tool: Tool): readonly WbKind[] {
+  if (tool === null || tool === "select" || tool === "eraser") return [];
+  if (isTerrain(tool)) return ["strokes"];
+  if (isStamp(tool)) return ["stamps"];
+  if (isFloor(tool)) return ["floors"];
+  if (isPiece(tool)) return ["items"];
+  if (tool === "room") return ["floors", "walls"];
+  return [tool === "text" ? "texts" : tool === "zone" ? "zones" : tool === "land" ? "lands" : "walls"];
 }
 const round = (value: number): number => Math.round(value * 10000) / 10000;
 const unit = (value: number): number => round(Math.min(1, Math.max(0, value)));
-
-// Trace arrondi passant entre les points (routes et rivieres).
-function smooth(points: string[]): string {
-  const xy = points.map((point) => point.split(",").map(Number));
-  let path = "M" + points[0];
-  for (let n = 1; n < xy.length - 1; n += 1) {
-    const a = xy[n] || [0, 0];
-    const b = xy[n + 1] || a;
-    path += " Q" + String(a[0]) + "," + String(a[1]) + " " + String(((a[0] || 0) + (b[0] || 0)) / 2) + "," + String(((a[1] || 0) + (b[1] || 0)) / 2);
-  }
-  return path + " L" + points[points.length - 1];
-}
-
-function stampShape(kind: WbStampKind): React.ReactElement {
-  if (kind === "mountain") return (<><path d="M-50 35 L-12 -35 L5 -5 L18 -22 L50 35 Z" fill="#8b7a6a" stroke="#4a3f35" strokeWidth="3" /><path d="M-23 -15 L-12 -35 L-2 -17 L-12 -23 Z" fill="#ffffff" /></>);
-  if (kind === "tree") return (<><rect x="-6" y="10" width="12" height="30" fill="#6b4a2f" /><circle cx="0" cy="-8" r="30" fill="#2f6b32" stroke="#1d4420" strokeWidth="3" /></>);
-  if (kind === "house") return (<><path d="M-30 40 V0 H30 V40 Z" fill="#d9b48a" stroke="#5a3d25" strokeWidth="3" /><path d="M-40 3 L0 -35 L40 3 Z" fill="#a4442f" stroke="#5a2014" strokeWidth="3" /></>);
-  if (kind === "bridge") return (<><rect x="-50" y="-20" width="100" height="40" fill="#b08d64" /><path d="M-30 -20 V20 M-10 -20 V20 M10 -20 V20 M30 -20 V20" stroke="#7a5c3c" strokeWidth="3" /><path d="M-50 -20 H50 M-50 20 H50" stroke="#4a3520" strokeWidth="8" /></>);
-  if (kind === "tower") return (<><path d="M-20 42 V-22 H-27 V-42 H-15 V-32 H-6 V-42 H6 V-32 H15 V-42 H27 V-22 H20 V42 Z" fill="#b9b9c2" stroke="#44444e" strokeWidth="3" /><rect x="-7" y="-8" width="14" height="20" rx="7" fill="#2b2b33" /></>);
-  if (kind === "ruins") return (<><path d="M-42 38 V-20 L-34 -28 L-26 -14 V38 Z M-8 38 V6 L0 -4 L8 10 V38 Z M26 38 V-8 L34 2 L42 -12 V38 Z" fill="#cfc6b8" stroke="#5c554a" strokeWidth="3" /><path d="M-48 40 H48" stroke="#5c554a" strokeWidth="5" /></>);
-  if (kind === "boat") return (<><path d="M-42 12 H42 L26 34 H-26 Z" fill="#8a5a2b" stroke="#3a2a1c" strokeWidth="3" /><path d="M0 12 V-42" stroke="#3a2a1c" strokeWidth="5" /><path d="M4 -40 L34 4 H4 Z" fill="#f4f1ea" stroke="#3a2a1c" strokeWidth="3" /></>);
-  if (kind === "village") return (<><path d="M-46 8 V-14 H-18 V8 Z M14 2 V-20 H44 V2 Z M-18 42 V18 H14 V42 Z" fill="#d9b48a" stroke="#5a3d25" strokeWidth="3" /><path d="M-52 -12 L-32 -36 L-12 -12 Z M8 -18 L29 -42 L50 -18 Z M-24 20 L-2 -6 L20 20 Z" fill="#a4442f" stroke="#5a2014" strokeWidth="3" /></>);
-  return <path d="M-40 40 V-30 H-28 V-18 H-16 V-30 H-4 V-5 H4 V-30 H16 V-18 H28 V-30 H40 V40 H10 V18 H-10 V40 Z" fill="#b9b9c2" stroke="#44444e" strokeWidth="3" />;
-}
-
-// Tampons modernes, en couleurs ou a l encre.
-function modernStamp(kind: WbStampKind, old: boolean): React.ReactElement {
-  const wall = old ? "#e6d09a" : "#d9d9de";
-  const roof = old ? "#8d4a2a" : "#5a6b8c";
-  const ink = old ? "#4a2c12" : "#2b2b33";
-  const glass = old ? "#4a2c12" : "#4f8fc0";
-  const line = { stroke: ink, strokeWidth: 3 };
-  if (kind === "building") return (<><rect x="-28" y="-46" width="56" height="88" fill={wall} {...line} /><path d="M-16 -32 h10 M6 -32 h10 M-16 -14 h10 M6 -14 h10 M-16 4 h10 M6 4 h10" stroke={glass} strokeWidth="11" /><rect x="-8" y="22" width="16" height="20" fill={ink} /></>);
-  if (kind === "school") return (<><rect x="-46" y="-6" width="92" height="46" fill={wall} {...line} /><path d="M-22 -6 L0 -28 L22 -6 Z" fill={roof} {...line} /><path d="M0 -28 V-48" {...line} /><path d="M0 -48 H20 L14 -42 L20 -36 H0 Z" fill={roof} {...line} /><path d="M-36 14 h12 M24 14 h12" stroke={glass} strokeWidth="14" /><rect x="-8" y="14" width="16" height="26" fill={ink} /></>);
-  if (kind === "hospital") return (<><rect x="-42" y="-32" width="84" height="72" fill={wall} {...line} /><path d="M-7 -24 h14 v13 h13 v14 h-13 v13 h-14 v-13 h-13 v-14 h13 Z" fill={old ? roof : "#c0392b"} /><rect x="-10" y="20" width="20" height="20" fill={ink} /></>);
-  if (kind === "station") return (<><rect x="-48" y="-8" width="96" height="40" fill={wall} {...line} /><path d="M-48 -8 Q0 -48 48 -8 Z" fill={roof} {...line} /><circle cx="0" cy="-12" r="9" fill="#ffffff" {...line} /><path d="M0 -12 V-18 M0 -12 H5" stroke={ink} strokeWidth="2" /><path d="M-30 32 V14 M-10 32 V14 M10 32 V14 M30 32 V14" stroke={glass} strokeWidth="10" /><path d="M-50 42 H50" {...line} /></>);
-  if (kind === "factory") return (<><path d="M-46 40 V-4 L-22 10 V-4 L2 10 V-4 L26 10 V40 Z" fill={wall} {...line} /><rect x="28" y="-36" width="16" height="76" fill={roof} {...line} /><circle cx="32" cy="-44" r="7" fill={wall} {...line} /><path d="M-34 26 h10 M-10 26 h10 M10 26 h8" stroke={glass} strokeWidth="10" /></>);
-  return (<><circle r="46" fill={wall} {...line} /><path d="M0 -34 L6 -10 L34 8 V16 L6 8 L4 24 L14 32 V37 L0 33 L-14 37 V32 L-4 24 L-6 8 L-34 16 V8 L-6 -10 Z" fill={ink} /></>);
-}
 
 interface Options {
   drawing: WbDrawing | undefined;
@@ -113,16 +78,18 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const [zoneColor, setZoneColor] = useState(0);
   const [gesture, setGestureState] = useState<Gesture | null>(null);
   const gestureRef = useRef<Gesture | null>(null);
-  const current: WbDrawing = drawing ?? { strokes: [], stamps: [] };
+  const current: WbDrawing = drawing ?? EMPTY;
   const old = current.style === "parchment";
   const space = current.style === "space";
-  const stampOf = (kind: WbStampKind): React.ReactElement => (SF_STAMPS.includes(kind) ? sfStamp(kind) : MODERN.includes(kind) ? modernStamp(kind, old) : old ? parchmentStamp(kind) : stampShape(kind));
-  const open = openWbDrawing(current);
-  const hidden = current.hidden ?? [];
-  const layer = layerOf(tool);
-  const shut = layer !== null && (hidden.includes(layer) || (current.locked ?? []).includes(layer)) ? layer : null;
+  // Calque en cours : null, chaque element va dans le calque de son genre.
+  const [picked, setPicked] = useState<string | null>(null);
+  const [fade, setFade] = useState<{ id: string; o: number } | null>(null);
+  const layers = wbLayers(current);
+  const onLayer = picked !== null && layers.some((layer) => layer.id === picked) ? picked : null;
+  const closedId = kindsOf(tool).map((kind) => wbTargetLayer(current, kind, onLayer)).find((id) => !isWbLayerOpen(current, id));
+  const shut = layers.find((layer) => layer.id === closedId) ?? null;
   const active = tool !== null && !blocked && shut === null;
-  const chosen = tool === "select" ? sel.filter((entry) => wbBoxOf(open, entry, ratio) !== null) : [];
+  const chosen = tool === "select" ? sel.filter((entry) => isWbSelOpen(current, entry)) : [];
   const single = chosen.length === 1 ? chosen[0] ?? null : null;
   const spinners = chosen.filter(canSpinWb);
   const spinner: WbSpin | null = single && spinners.length === 1 ? (single.kind === "stamps" ? current.stamps[single.index] : current.items?.[single.index]) ?? null : null;
@@ -166,6 +133,10 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
 
   // Le dessin tel qu il sera quand le geste en cours sera termine.
   const result = (g: Gesture): WbDrawing | null => {
+    const next = change(g);
+    return next && g.sels.length === 0 && !g.decor ? fileWb(current, next, onLayer) : next;
+  };
+  const change = (g: Gesture): WbDrawing | null => {
     if (g.decor) {
       const box = decorBoxes(current.decor, title, height)[g.decor];
       const dx = g.end.x - g.start.x;
@@ -243,6 +214,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     save({ ...current, ...built });
   };
 
+  const put = (next: WbDrawing): void => save(fileWb(current, next, onLayer));
   const finish = (): void => {
     const g = gestureRef.current;
     if (!g) return;
@@ -250,7 +222,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     if (g.frame) {
       const hit = g.hit;
       if (!sameSpot(g)) {
- const found = wbSelsIn(open, rect(g.start, g.end), ratio);
+ const found = wbSelsIn(current, rect(g.start, g.end), ratio);
         setSel(g.add ? chosen.concat(found.filter((entry) => !chosen.some((other) => sameWbSel(other, entry)))) : found);
       } else if (hit) setSel(chosen.some((entry) => sameWbSel(entry, hit)) ? chosen.filter((entry) => !sameWbSel(entry, hit)) : chosen.concat(hit));
       return;
@@ -275,22 +247,22 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
         event.currentTarget.setPointerCapture(event.pointerId);
         setGesture({ start: point, end: point, path: [], sels: [], decor });
       } else if (tool === "eraser") {
-        const found = wbHitAt(open, point.x, point.y, ratio);
+        const found = wbHitAt(current, point.x, point.y, ratio);
         if (found) save(removeWb(current, [found]));
       } else if (tool === "text") {
         const texts = current.texts ?? [];
         const s = label.trim().slice(0, 80);
-        if (s && texts.length < 1000) save({ ...current, texts: texts.concat({ ...spot, w: TEXT[textSize] ?? 0.034, s }) });
+        if (s && texts.length < 1000) put({ ...current, texts: texts.concat({ ...spot, w: TEXT[textSize] ?? 0.034, s }) });
       } else if (isStamp(tool)) {
-        if (current.stamps.length < 3000) save({ ...current, stamps: current.stamps.concat({ ...makeWbSpin(turn, mirror), k: tool, ...spot, w: STAMP[size] ?? 0.05 }) });
+        if (current.stamps.length < 3000) put({ ...current, stamps: current.stamps.concat({ ...makeWbSpin(turn, mirror), k: tool, ...spot, w: STAMP[size] ?? 0.05 }) });
       } else if (isPiece(tool)) {
         const items = current.items ?? [];
-        if (items.length < 3000) save({ ...current, items: items.concat({ k: tool, ...spot, w: PIECE[size] ?? 0.07, ...makeWbSpin(turn, mirror) }) });
+        if (items.length < 3000) put({ ...current, items: items.concat({ k: tool, ...spot, w: PIECE[size] ?? 0.07, ...makeWbSpin(turn, mirror) }) });
       } else if (tool === "select") {
         // Un texte en cours de correction est garde avant de changer de selection.
         const field = document.activeElement;
         if (field instanceof HTMLInputElement && field.hasAttribute("data-edit-text")) field.blur();
-        const found = wbHitAt(open, point.x, point.y, ratio);
+        const found = wbHitAt(current, point.x, point.y, ratio);
         event.currentTarget.setPointerCapture(event.pointerId);
  // Majuscule, ou depart dans le vide : cadre de selection.
         if (event.shiftKey || !found) {
@@ -360,12 +332,12 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     if (!editable || next === edited) return;
     if (editable.kind === "texts") {
       if (next) save({ ...current, texts: (current.texts ?? []).map((s, n) => (n === editable.index ? { ...s, s: next } : s)) });
-    } else save({ ...current, zones: (current.zones ?? []).map((s, n) => (n === editable.index ? { p: s.p, c: s.c, ...(next ? { n: next } : {}) } : s)) });
+    } else save({ ...current, zones: (current.zones ?? []).map((s, n) => (n === editable.index ? { p: s.p, c: s.c, ...(s.l ? { l: s.l } : {}), ...(next ? { n: next } : {}) } : s)) });
   };
   const colorZone = (c: number): void => {
     setZoneColor(c);
-    const picked = chosen.filter((entry) => entry.kind === "zones").map((entry) => entry.index);
-    if (picked.length > 0) save({ ...current, zones: (current.zones ?? []).map((s, n) => (picked.includes(n) ? { ...s, c } : s)) });
+    const some = chosen.filter((entry) => entry.kind === "zones").map((entry) => entry.index);
+    if (some.length > 0) save({ ...current, zones: (current.zones ?? []).map((s, n) => (some.includes(n) ? { ...s, c } : s)) });
   };
   const swatches = (chosen: number): React.ReactElement => (
     <div className="wb-map-swatches">
@@ -387,7 +359,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       if (turns) rotate((key === "ArrowRight" ? 1 : -1) * (event.shiftKey ? 15 : 90));
       else if ((key === "Delete" || key === "Backspace") && some) removeSelected();
       else if (letter === "d" && some) duplicate();
-      else if (letter === "a" && tool === "select") setSel(allWbSels(open));
+      else if (letter === "a" && tool === "select") setSel(allWbSels(current));
       else if ((key === "+" || key === "=") && some && !event.ctrlKey) resize(1.2);
       else if (key === "-" && some && !event.ctrlKey) resize(1 / 1.2);
       else if (key === "Escape") pick(tool);
@@ -417,6 +389,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     ? <WbMapTurn angle={spinner ? trial ?? wbAngle(spinner) : null} mirror={spinner?.m === true} say={say} onPreview={setTrial} onCommit={commitTrial} onStep={rotate} onMirror={flip} />
     : <WbMapTurn angle={turn} mirror={mirror} say={say} onPreview={setTurn} onCommit={() => undefined} onStep={rotate} onMirror={flip} />;
 
+  const homes = [...new Set(chosen.map((entry) => wbLayerOfSel(current, entry)))];
   const tools = (
     <>
       <div className="wb-map-row wb-map-section">
@@ -467,10 +440,13 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
           </div>
           {spinners.length > 0 && turner}
           {editable && (<input key={editable.kind + String(editable.index) + edited} type="text" className="wb-map-name-input" data-edit-text maxLength={80} aria-label={say("Modifier le texte", "Edit the text")} placeholder={say("Nom ou texte", "Name or text")} defaultValue={edited} onBlur={(event) => rewrite(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />)}
-                 {single?.kind === "zones" && swatches(current.zones?.[single.index]?.c ?? 0)}
+                        <label className="wb-map-to-layer">
+     <span>{say("Calque", "Layer")}</span>
+     <SearchSelect id="wbMapToLayer" ariaLabel={say("Calque de la s\u00e9lection", "Layer of the selection")} value={homes.length === 1 ? homes[0] ?? "" : ""} placeholder={say("Plusieurs", "Several")} options={layers.filter((layer) => layer.id !== "pins").map((layer) => ({ value: layer.id, label: wbLayerName(layer, say) }))} onChange={(id) => { if (id) save(sendWbTo(current, chosen, id)); }} />
+   </label>
+   {single?.kind === "zones" && swatches(current.zones?.[single.index]?.c ?? 0)}
         </>
       ))}
-      {section("layers", say("Calques", "Layers"), <WbMapLayers drawing={current} save={save} say={say} />)}
       {!inside && section("zones", say("Territoires", "Territories"), (
         <>
           <div className="wb-map-row">{button("zone", say("Entourer", "Outline"))}</div>
@@ -503,7 +479,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   );
 
   const hint = tool === null ? say("Choisissez un outil \u00e0 gauche, ou glissez la carte pour vous d\u00e9placer. Ctrl + molette : zoom.", "Pick a tool on the left, or drag the map to move around. Ctrl + wheel: zoom.")
-    : shut ? say("Le calque \u00ab " + WB_LAYER_NAMES[shut][0] + " \u00bb est masqu\u00e9 ou verrouill\u00e9 : rouvrez-le dans Calques pour dessiner dessus.", "The \"" + WB_LAYER_NAMES[shut][1] + "\" layer is hidden or locked: open it in Layers to draw on it.")
+    : shut ? say("Le calque \u00ab " + wbLayerName(shut, say) + " \u00bb est masqu\u00e9 ou verrouill\u00e9 : rouvrez-le dans Calques pour dessiner dessus.", "The \"" + wbLayerName(shut, say) + "\" layer is hidden or locked: open it in Layers to draw on it.")
     : tool === "select" ? say("Glissez pour d\u00e9placer. Maj + clic ou Maj + glisser : choisir plusieurs \u00e9l\u00e9ments. Fl\u00e8ches \u2190 \u2192 : tourner. + et - : taille. Ctrl+D : dupliquer. Suppr : supprimer.", "Drag to move. Shift + click or Shift + drag: select several items. Left and right arrows: rotate. + and -: size. Ctrl+D: duplicate. Del: delete.")
     : tool === "zone" ? say("Choisissez un nom et une couleur, puis glissez pour entourer le territoire.", "Pick a name and a color, then drag around the territory.")
     : tool === "land" ? say("Glissez pour tracer le contour : il se referme tout seul au rel\u00e2chement.", "Drag to trace the outline: it closes by itself.")
@@ -516,91 +492,13 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const height = 1000 / ratio;
   const view = "0 0 1000 " + String(height);
   const draft = trial !== null && spinner ? spinWb(current, spinners, (_, now) => ({ angle: trial, mirror: now })) : (gesture && result(gesture)) || current;
-  const shown = withoutWbLayers(draft, hidden);
-  const place = (x: number, y: number, w: number, spin: WbSpin): string => "translate(" + String(x * 1000) + " " + String(y * height) + ") rotate(" + String(wbAngle(spin)) + ") scale(" + (spin.m ? String(-w * 10) + " " : "") + String(w * 10) + ")";
-  const floorLayer = (
-    <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
-      <FloorPatterns />
-      {old && <ParchmentBackground height={height} />}
-      {space && <SpaceBackground height={height} />}
-      {old && <SepiaFilter id="wb-sepia-floors" height={height} />}
-      <g filter={old ? "url(#wb-sepia-floors)" : undefined}>{(shown.floors ?? []).map((floor, index) => (
-        <rect key={index} className="wb-draw-floor" x={floor.x * 1000} y={floor.y * height} width={floor.w * 1000} height={floor.h * height} fill={"url(#wb-floor-" + floor.k + ")"} />
-      ))}</g>
-    </svg>
-  );
-  const drawLayer = (
-    <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
-      {old ? <ParchmentDefs height={height} /> : <TerrainPatterns />}
-      <g filter={old ? "url(#wb-rough)" : undefined}>
-      {(shown.lands ?? []).length > 0 && (
-        <g className="wb-map-lands">
-          {!shown.noSea && <rect x="-20" y="-20" width="1040" height={height + 40} fill="url(#wb-terrain-sea)" opacity={old ? 0.75 : 1} />}
-          {(old ? [["#6b4a22", 24], ["#d9c088", 19], ["#4a2c12", 7]] : [["#e3cc8a", 16]]).map(([color, width]) => (shown.lands ?? []).map((land, n) => (
-            <polygon key={String(width) + "-" + String(n)} points={wbPoints(land.p, height).join(" ")} fill="none" stroke={String(color)} strokeWidth={Number(width)} strokeLinejoin="round" />
-          )))}
-          {(shown.lands ?? []).map((land, n) => (<polygon key={n} className="wb-draw-land" points={wbPoints(land.p, height).join(" ")} fill={old ? "#dfc78b" : "url(#wb-terrain-grass)"} />))}
-        </g>
-      )}
-      {shown.strokes.map((stroke, index) => {
-        const points = wbPoints(stroke.p, height);
-        const soft = { fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-        // Les cotes sont tracees une seule fois, juste avant la premiere mer.
-        const coast = old && index === shown.strokes.findIndex((entry) => entry.t === "sea");
-        const line = stroke.t === "rail"
-          ? <>
-              <path d={smooth(points)} fill="none" stroke={old ? "#4a2c12" : COLORS.rail} strokeWidth={stroke.w * 350} strokeDasharray="3 9" />
-              <path className="wb-draw-stroke" d={smooth(points)} {...soft} stroke={old ? "#4a2c12" : COLORS.rail} strokeWidth={stroke.w * 110} />
-            </>
-          : stroke.t === "road" || stroke.t === "river"
-          ? <>
-              {old && stroke.t === "river" && <path d={smooth(points)} {...soft} stroke="#4a2c12" strokeWidth={stroke.w * 350 + 4} />}
-              <path className="wb-draw-stroke" d={smooth(points)} {...soft} stroke={old ? (stroke.t === "road" ? "#6b3f1c" : "#c4a56c") : COLORS[stroke.t]} strokeWidth={stroke.w * (old && stroke.t === "road" ? 130 : 350)} strokeDasharray={old && stroke.t === "road" ? "9 11" : undefined} />
-            </>
-          : <polyline className="wb-draw-stroke" points={points.join(" ")} {...soft} stroke={"url(#wb-terrain-" + stroke.t + ")"} strokeWidth={stroke.w * 1000} />;
-        return (
-          <React.Fragment key={index}>
-            {coast && [["#6b4a22", 22], ["#d9c088", 18], ["#4a2c12", 7]].map(([color, extra]) => shown.strokes.filter((entry) => entry.t === "sea").map((sea, n) => (
-              <polyline key={String(extra) + "-" + String(n)} points={wbPoints(sea.p, height).join(" ")} {...soft} stroke={String(color)} strokeWidth={sea.w * 1000 + Number(extra)} />
-            )))}
-            {line}
-          </React.Fragment>
-        );
-      })}
-      </g>
-      {(shown.zones ?? []).map((zone, index) => {
-        const xs = zone.p.filter((_, n) => n % 2 === 0);
-        const ys = zone.p.filter((_, n) => n % 2 === 1);
-        const color = ZONE_COLORS[zone.c] ?? "#c0392b";
-        return (
-          <g key={"zone" + String(index)}>
-            <polygon className="wb-draw-zone" points={wbPoints(zone.p, height).join(" ")} fill={color} fillOpacity="0.24" stroke={color} strokeWidth="4" strokeDasharray="14 7" strokeLinejoin="round" />
-            {zone.n && <text className="wb-draw-zone-name" x={(Math.min(...xs) + Math.max(...xs)) * 500} y={((Math.min(...ys) + Math.max(...ys)) / 2) * height} textAnchor="middle" dominantBaseline="middle" fontSize="26" fontWeight="700" fontFamily={old ? OLD_FONT : undefined} fill={color} stroke={old ? "#ecdcb0" : "#ffffff"} strokeWidth="5" paintOrder="stroke">{zone.n}</text>}
-          </g>
-        );
-      })}
-      {(shown.walls ?? []).map((wall, index) => (
-        <line key={index} className="wb-draw-wall" x1={wall.x1 * 1000} y1={wall.y1 * height} x2={wall.x2 * 1000} y2={wall.y2 * height} stroke="#3a2f28" strokeWidth={wall.w * 1000} strokeLinecap="square" />
-      ))}
-      {shadow("wb-shadow-stamps", height)}
-      <g filter={old ? undefined : "url(#wb-shadow-stamps)"}>{shown.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, stamp)}>{stampOf(stamp.k)}</g>))}</g>
-      {(shown.texts ?? []).map((text, index) => (
-        <text key={index} className="wb-draw-text" x={text.x * 1000} y={text.y * height} textAnchor="middle" dominantBaseline="middle" fontSize={text.w * 1000} fontWeight="700" fontStyle={old ? "italic" : undefined} fontFamily={old ? OLD_FONT : undefined} fill={old ? "#5a1f12" : "#2b2118"} stroke={old ? "#ecdcb0" : "#ffffff"} strokeWidth={text.w * 180} paintOrder="stroke">{text.s}</text>
-      ))}
-    </svg>
-  );
-  const itemLayer = (
-    <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
-      {shadow("wb-shadow-items", height)}
-      {old && <SepiaFilter id="wb-sepia-items" height={height} />}
-      <g filter={old ? "url(#wb-sepia-items)" : "url(#wb-shadow-items)"}>{(shown.items ?? []).map((item, index) => (<g key={index} className="wb-draw-piece" transform={place(item.x, item.y, item.w, item)}>{pieceShape(item.k)}</g>))}</g>
-      {old && <ParchmentDecor height={height} title={title} decor={shown.decor} />}
-    </svg>
-  );
+  const shown = fade ? changeWbLayer(draft, fade.id, { o: fade.o }) : draft;
+  const place = wbPlacer(height);
+  const art = <WbMapArt drawing={shown} height={height} title={title} />;
 
   const ghost = active && hover && !gesture ? hover : null;
   const spot = ghost ? onGrid(ghost) : null;
-  const doomed = tool === "eraser" && ghost ? wbHitAt(open, ghost.x, ghost.y, ratio) : null;
+  const doomed = tool === "eraser" && ghost ? wbHitAt(current, ghost.x, ghost.y, ratio) : null;
   const outlines = (doomed ? [doomed] : chosen).flatMap((entry) => wbBoxOf(shown, entry, ratio) ?? []);
   const frame = gesture?.frame && !sameSpot(gesture) ? rect(gesture.start, gesture.end) : null;
   const lines: React.ReactElement[] = [];
@@ -613,7 +511,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
       {grid && <g stroke="#000000" strokeOpacity="0.18" strokeWidth="1">{lines}</g>}
       {ghost && spot && isPiece(tool) && <g className="wb-draw-ghost" data-turn={Math.floor(turn / 90)} transform={place(spot.x, spot.y, PIECE[size] ?? 0.07, makeWbSpin(turn, mirror))}>{pieceShape(tool)}</g>}
-      {ghost && spot && isStamp(tool) && <g className="wb-draw-ghost" transform={place(spot.x, spot.y, STAMP[size] ?? 0.05, makeWbSpin(turn, mirror))}>{stampOf(tool)}</g>}
+      {ghost && spot && isStamp(tool) && <g className="wb-draw-ghost" transform={place(spot.x, spot.y, STAMP[size] ?? 0.05, makeWbSpin(turn, mirror))}>{wbStampShape(tool, old)}</g>}
       {ghost && isTerrain(tool) && <circle className="wb-draw-ghost" cx={ghost.x * 1000} cy={ghost.y * height} r={(tool === "road" || tool === "river" || tool === "rail" ? 0.35 : 1) * (BRUSH[size] ?? 0.05) * 500} fill={COLORS[tool]} stroke="#000000" />}
       {spot && tool === "text" && label.trim() && <text className="wb-draw-ghost" x={spot.x * 1000} y={spot.y * height} textAnchor="middle" dominantBaseline="middle" fontSize={(TEXT[textSize] ?? 0.034) * 1000} fontWeight="700" fill="#2b2118">{label.trim()}</text>}
       {spot && (tool === "wall" || tool === "room" || tool === "land" || tool === "zone" || isFloor(tool)) && <circle cx={spot.x * 1000} cy={spot.y * height} r="5" fill="#e0533d" />}
@@ -622,5 +520,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     </svg>
   );
 
-  return { active, tool, handlers, tools, hint, floorLayer, layer: drawLayer, itemLayer, overlay, setInside, pinsHidden: hidden.includes("pins"), pinsLocked: (current.locked ?? []).includes("pins"), clearSelection: () => setSel([]) };
+  return { active, tool, handlers, tools, hint, art, overlay, setInside,
+    layersPanel: <WbMapLayersPanel drawing={current} inside={inside} active={onLayer} onActive={setPicked} onOpacity={setFade} save={save} say={say} />,
+    pinsHidden: layers[0]?.h === true, pinsLocked: layers[0]?.k === true, clearSelection: () => { setSel([]); setPicked(null); } };
 }
