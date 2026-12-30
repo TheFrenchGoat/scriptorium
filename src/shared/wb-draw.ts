@@ -1,12 +1,13 @@
 // Dessin des cartes : coups de pinceau et tampons, en proportion de l image.
-import { cleanWbFloors, cleanWbFurniture, findWbFloor, findWbPiece, type WbFloor, type WbPiece } from "./wb-interior";
+import { cleanWbFloors, cleanWbFurniture, cleanWbTilt, findWbFloor, findWbPiece, type WbFloor, type WbPiece } from "./wb-interior";
 export const WB_TERRAINS = ["sea", "grass", "forest", "sand", "snow", "road", "river", "rail"] as const;
 export const WB_STAMPS = ["mountain", "tree", "house", "castle", "bridge", "tower", "ruins", "boat", "village", "building", "school", "hospital", "station", "factory", "airport", "planet", "ringed", "moon", "sun", "asteroids", "orbital", "dome", "spire", "spaceport", "ship"] as const;
 export type WbTerrain = (typeof WB_TERRAINS)[number];
 export type WbStampKind = (typeof WB_STAMPS)[number];
 
 export interface WbStroke { t: WbTerrain; w: number; p: number[] }
-export interface WbStamp { k: WbStampKind; x: number; y: number; w: number; r?: number }
+// r : quarts de tour ; a : degres en plus (1 a 89) ; m : miroir.
+export interface WbStamp { k: WbStampKind; x: number; y: number; w: number; r?: number; a?: number; m?: true }
 export interface WbWall { x1: number; y1: number; x2: number; y2: number; w: number }
 export interface WbText { x: number; y: number; w: number; s: string }
 export interface WbLand { p: number[] }
@@ -14,10 +15,17 @@ export interface WbLand { p: number[] }
 export interface WbZone { p: number[]; c: number; n?: string }
 export type WbDecorKey = "title" | "compass";
 export interface WbDecor { title?: { x: number; y: number } | false; compass?: { x: number; y: number } | false }
-export interface WbDrawing { zones?: WbZone[]; lands?: WbLand[]; noSea?: boolean; decor?: WbDecor; style?: "parchment" | "space"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
+// Calques, du plus haut au plus bas.
+export const WB_LAYERS = ["pins", "texts", "interior", "stamps", "zones", "terrain"] as const;
+export type WbLayerKey = (typeof WB_LAYERS)[number];
+export interface WbDrawing { hidden?: WbLayerKey[]; locked?: WbLayerKey[]; zones?: WbZone[]; lands?: WbLand[]; noSea?: boolean; decor?: WbDecor; style?: "parchment" | "space"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
 
 export function wbDrawingSize(drawing: WbDrawing): number {
   return (drawing.zones?.length ?? 0) + (drawing.lands?.length ?? 0) + (drawing.floors?.length ?? 0) + (drawing.items?.length ?? 0) + drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0);
+}
+
+function keepsWbDrawing(drawing: WbDrawing): boolean {
+  return wbDrawingSize(drawing) > 0 || Boolean(drawing.style || drawing.hidden || drawing.locked);
 }
 
 const isUnit = (value: unknown): value is number => typeof value === "number" && value >= 0 && value <= 1;
@@ -46,6 +54,11 @@ function cleanExtras(value: object, result: WbDrawing): void {
   }
   if (zones.length > 0) result.zones = zones;
   if (raw.noSea === true) result.noSea = true;
+  for (const key of ["hidden", "locked"] as const) {
+    const given: unknown = (value as Record<string, unknown>)[key];
+    const layers = Array.isArray(given) ? WB_LAYERS.filter((layer) => given.includes(layer)) : [];
+    if (layers.length > 0) result[key] = layers;
+  }
   const source = (raw.decor && typeof raw.decor === "object" ? raw.decor : {}) as Record<string, unknown>;
   const decor: WbDecor = {};
   for (const key of ["title", "compass"] as const) {
@@ -99,7 +112,7 @@ function cleanDrawing(value: unknown): WbDrawing | null {
   for (const entry of Array.isArray(raw.stamps) ? raw.stamps.slice(0, 3000) : []) {
     const s = (entry ?? {}) as Partial<WbStamp>;
     if (!s.k || !WB_STAMPS.includes(s.k) || !isUnit(s.x) || !isUnit(s.y) || !isUnit(s.w)) continue;
-    stamps.push({ k: s.k, x: s.x, y: s.y, w: s.w, ...(s.r === 1 || s.r === 2 || s.r === 3 ? { r: s.r } : {}) });
+    stamps.push({ k: s.k, x: s.x, y: s.y, w: s.w, ...(s.r === 1 || s.r === 2 || s.r === 3 ? { r: s.r } : {}), ...cleanWbTilt(s) });
   }
   const result: WbDrawing = { strokes, stamps };
   if (walls.length > 0) result.walls = walls;
@@ -111,7 +124,7 @@ function cleanDrawing(value: unknown): WbDrawing | null {
   if (floors.length > 0) result.floors = floors;
   const items = cleanWbFurniture((value as { items?: unknown }).items);
   if (items.length > 0) result.items = items;
-  return wbDrawingSize(result) > 0 || result.style ? result : null;
+  return keepsWbDrawing(result) ? result : null;
 }
 
 export function cleanWbDrawings(value: unknown, mapIds: readonly string[]): Record<string, WbDrawing> | undefined {
@@ -126,7 +139,7 @@ export function cleanWbDrawings(value: unknown, mapIds: readonly string[]): Reco
 
 export function writeWbDrawing(data: { wbMapDrawings?: Record<string, WbDrawing> }, id: string, drawing: WbDrawing | undefined): void {
   const all = { ...(data.wbMapDrawings ?? {}) };
-  if (drawing && (wbDrawingSize(drawing) > 0 || drawing.style)) all[id] = drawing;
+  if (drawing && keepsWbDrawing(drawing)) all[id] = drawing;
   else delete all[id];
   if (Object.keys(all).length > 0) data.wbMapDrawings = all;
   else delete data.wbMapDrawings;

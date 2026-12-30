@@ -1,5 +1,5 @@
 // Onglet Carte de l atelier : plusieurs cartes, lieux et trajets.
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { wbRoute, type WbExtraMap, type WbPoint } from "../../../shared/wb-map";
 import { fileToMapImage } from "../../lib/wb-map-image";
@@ -13,6 +13,7 @@ import { SearchSelect } from "../common/SearchSelect";
 import { WbMapPlacing } from "./WbMapPlacing";
 import { WbMapScalePanel } from "./WbMapScale";
 import { useWbDrawing } from "./WbMapDrawing";
+import { useWbMapNav } from "./useWbMapNav";
 import { writeWbDrawing } from "../../../shared/wb-draw";
 import { exportWbMap } from "../../lib/wb-map-export";
 
@@ -47,7 +48,6 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
   const [placing, setPlacing] = useState<string | null>(null);
   const [traveler, setTraveler] = useState<string | null>(null);
   const [limited, setLimited] = useState(true);
-  const [zoom, setZoom] = useState(100);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [error, setError] = useState("");
   const [exported, setExported] = useState("");
@@ -65,19 +65,6 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
   const pins: Record<string, WbPoint> = (extra ? extra.pins : data.wbMapPins) ?? {};
   const mainName = data.wbMapName ?? say("Carte principale", "Main map");
   const mapName = extra ? extra.name : mainName;
-
-  useEffect(() => {
-    const box = scrollRef.current;
-    if (!box) return;
-    const onWheel = (event: WheelEvent): void => {
-      if (!event.ctrlKey) return;
-      event.preventDefault();
-      event.stopPropagation();
-      setZoom((value) => Math.min(300, Math.max(25, value + (event.deltaY < 0 ? 10 : -10))));
-    };
-    box.addEventListener("wheel", onWheel, { passive: false });
-    return () => box.removeEventListener("wheel", onWheel);
-  }, [image, mapId]);
 
   // Change une valeur du projet, avec enregistrement et annulation.
   const change = <T,>(before: T, after: T, write: (value: T) => void): void => {
@@ -109,6 +96,8 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
     say,
     save: (next) => change(controller.data().wbMapDrawings?.[mapId], next, (value) => writeWbDrawing(controller.data(), mapId, value))
   });
+
+  const nav = useWbMapNav({ scrollRef, stageRef, mapKey: mapId + (image ? "+" : "-"), idle: !draw.active });
 
   const select = (id: string): void => {
     lastMap = id;
@@ -202,7 +191,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
   const exportImage = (): void => {
     const stage = stageRef.current;
     if (!stage) return;
-    const marks = Object.entries(pins).flatMap(([id, point]) => {
+    const marks = Object.entries(draw.pinsHidden ? {} : pins).flatMap(([id, point]) => {
       const item = world[id];
       return item ? [{ x: point.x, y: point.y, name: item.name, color: controller.registry.colorFor(item) }] : [];
     });
@@ -252,9 +241,9 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
         )}
         {image && (
           <>
-            <button type="button" className="wb-map-btn" aria-label="Zoom -" onClick={() => setZoom(Math.max(25, zoom - 25))}><Icon name="minus" size={14} /></button>
-            <span>{zoom}%</span>
-            <button type="button" className="wb-map-btn" aria-label="Zoom +" onClick={() => setZoom(Math.min(300, zoom + 25))}><Icon name="plus" size={14} /></button>
+            <button type="button" className="wb-map-btn" aria-label="Zoom -" onClick={nav.zoomOut}><Icon name="minus" size={14} /></button>
+            <button type="button" className="wb-map-btn wb-map-fit" title={say("Revoir toute la carte", "See the whole map")} onClick={nav.fit}>{nav.zoom}%</button>
+            <button type="button" className="wb-map-btn" aria-label="Zoom +" onClick={nav.zoomIn}><Icon name="plus" size={14} /></button>
             <button type="button" className="wb-map-btn wb-map-export" onClick={exportImage}>{say("Exporter en image", "Export as image")}</button>
           </>
         )}
@@ -312,8 +301,8 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
             <div className="wb-map-scroll" ref={scrollRef}>
               <div
                 ref={stageRef}
-                className={"wb-map-stage" + (placing ? " is-placing" : "") + (draw.active ? (draw.tool === "select" ? " is-drawing is-selecting" : " is-drawing") : "")} {...draw.handlers}
-                style={{ width: "calc(min(100cqw, " + String(100 * ratio) + "cqh) * " + String(zoom / 100) + ")" }}
+                className={"wb-map-stage" + (placing ? " is-placing" : draw.active ? "" : " is-idle") + (draw.active ? (draw.tool === "select" ? " is-drawing is-selecting" : " is-drawing") : "")} {...draw.handlers}
+                style={{ width: "calc(min(100cqw, " + String(100 * ratio) + "cqh) * " + String(nav.zoom / 100) + ")" }}
                 onClick={(event) => {
                   const point = placing ? locate(event.clientX, event.clientY) : null;
                   if (placing && point) {
@@ -327,12 +316,12 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
                 {draw.layer}
                 {draw.itemLayer}
                 {draw.overlay}
-                {points.length > 1 && (
+                {points.length > 1 && !draw.pinsHidden && (
                   <svg className="wb-map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                     <polyline points={points.map((point) => String(point.x * 100) + "," + String(point.y * 100)).join(" ")} />
                   </svg>
                 )}
-                {Object.entries(pins).map(([id, stored]) => {
+                {Object.entries(draw.pinsHidden ? {} : pins).map(([id, stored]) => {
                   const item = world[id];
                   if (!item) return null;
                   const point = drag && drag.id === id ? drag : stored;
@@ -354,7 +343,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
                           if (!drag || drag.id !== id) return;
                           const next = locate(event.clientX, event.clientY);
                           const far = drag.moved || Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) > 4;
-                          if (next && far) setDrag({ ...drag, ...next, moved: true });
+                          if (next && far && !draw.pinsLocked) setDrag({ ...drag, ...next, moved: true });
                         }}
                         onPointerUp={() => {
                           if (drag && drag.id === id && drag.moved) setPin(id, { x: drag.x, y: drag.y });

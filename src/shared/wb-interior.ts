@@ -4,9 +4,15 @@ export const WB_FURNITURE = ["door", "bed", "table", "chair", "chest", "stairs",
 export type WbFloorKind = (typeof WB_FLOORS)[number];
 export type WbPieceKind = (typeof WB_FURNITURE)[number];
 export interface WbFloor { k: WbFloorKind; x: number; y: number; w: number; h: number }
-export interface WbPiece { k: WbPieceKind; x: number; y: number; w: number; r: number }
+export interface WbPiece { k: WbPieceKind; x: number; y: number; w: number; r: number; a?: number; m?: true }
 
 const isUnit = (value: unknown): value is number => typeof value === "number" && value >= 0 && value <= 1;
+
+// Degres en plus des quarts de tour, et miroir.
+export function cleanWbTilt(value: { a?: unknown; m?: unknown }): { a?: number; m?: true } {
+  const a = typeof value.a === "number" && Number.isInteger(value.a) && value.a > 0 && value.a < 90 ? value.a : 0;
+  return { ...(a > 0 ? { a } : {}), ...(value.m === true ? { m: true as const } : {}) };
+}
 
 export function cleanWbFloors(value: unknown): WbFloor[] {
   const floors: WbFloor[] = [];
@@ -24,7 +30,7 @@ export function cleanWbFurniture(value: unknown): WbPiece[] {
     const s = (entry || {}) as Partial<WbPiece>;
     if (!s.k || !WB_FURNITURE.includes(s.k) || !isUnit(s.x) || !isUnit(s.y) || !isUnit(s.w)) continue;
     const r = typeof s.r === "number" && [0, 1, 2, 3].includes(s.r) ? s.r : 0;
-    pieces.push({ k: s.k, x: s.x, y: s.y, w: s.w, r });
+    pieces.push({ k: s.k, x: s.x, y: s.y, w: s.w, r, ...cleanWbTilt(s) });
   }
   return pieces;
 }

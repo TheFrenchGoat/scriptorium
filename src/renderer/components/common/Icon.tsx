@@ -37,6 +37,8 @@ export type IconName =
   | 'book'
   | 'lock'
   | 'eye'
+  | 'eyeOff'
+  | 'unlock'
   | 'target'
   | 'importFile'
   | 'exportFile'
@@ -93,6 +95,8 @@ const ICON_PATHS: Record<IconName, string> = {
   book: 'M12 7V20M12 7C10 5.5 7 5 3 5V18C7 18 10 18.5 12 20C14 18.5 17 18 21 18V5C17 5 14 5.5 12 7Z',
   lock: 'M6 11H18V20H6ZM8 11V8A4 4 0 0 1 16 8V11',
   eye: 'M2 12C4.5 7 8 5 12 5C16 5 19.5 7 22 12C19.5 17 16 19 12 19C8 19 4.5 17 2 12ZM9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12Z',
+  eyeOff: 'M2 12C4.5 7 8 5 12 5C16 5 19.5 7 22 12C19.5 17 16 19 12 19C8 19 4.5 17 2 12ZM4 4L20 20',
+  unlock: 'M6 11H18V20H6ZM8 11V8A4 4 0 0 1 15.5 6',
   target: 'M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12ZM7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12ZM11 12A1 1 0 1 0 13 12A1 1 0 1 0 11 12Z',
   importFile: 'M12 3V15M7 10L12 15L17 10M4 15V19A1 1 0 0 0 5 20H19A1 1 0 0 0 20 19V15',
   exportFile: 'M12 15V3M7 8L12 3L17 8M4 15V19A1 1 0 0 0 5 20H19A1 1 0 0 0 20 19V15',

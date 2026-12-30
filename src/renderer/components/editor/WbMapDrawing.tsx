@@ -1,20 +1,18 @@
 // Outils de dessin des cartes : selection, terrains, tampons, murs, textes, interieurs et gomme.
 import React, { useEffect, useRef, useState } from "react";
-import { WB_STAMPS, WB_TERRAINS, eraseWbAt, type WbDrawing, type WbStampKind, type WbTerrain } from "../../../shared/wb-draw";
-import { WB_FLOORS, WB_FURNITURE, findWbFloor, findWbPiece, type WbFloorKind, type WbPieceKind } from "../../../shared/wb-interior";
+import { WB_STAMPS, WB_TERRAINS, type WbLayerKey, type WbDrawing, type WbStampKind, type WbTerrain } from "../../../shared/wb-draw";
+import { WB_FLOORS, WB_FURNITURE, type WbFloorKind, type WbPieceKind } from "../../../shared/wb-interior";
 import type { WbPoint } from "../../../shared/wb-map";
 import { FLOOR_COLORS, FloorPatterns, INTERIOR_NAMES, pieceShape } from "./WbMapInterior";
 import { WB_TEMPLATES, buildWbTemplate } from "../../../shared/wb-templates";
 import { SF_STAMPS, SpaceBackground, sfStamp } from "./WbMapSpace";
 import { TerrainPatterns, shadow } from "./WbMapTextures";
 import type { WbDecorKey } from "../../../shared/wb-draw";
+import { allWbSels, canSpinWb, duplicateWb, makeWbSpin, moveWb, openWbDrawing, removeWb, sameWbSel, scaleWb, spinWb, wbAngle, wbBoxOf, wbHitAt, wbSelsIn, withoutWbLayers, type WbSel, type WbSpin } from "../../../shared/wb-draw-edit";
+import { WB_LAYER_NAMES, WbMapLayers, WbMapSection, WbMapTurn } from "./WbMapPanels";
 import { decorBoxes, OLD_FONT, ParchmentBackground, ParchmentDecor, ParchmentDefs, SepiaFilter, parchmentStamp, wbPoints } from "./WbMapParchment";
 
 type Tool = WbTerrain | WbStampKind | WbFloorKind | WbPieceKind | "select" | "eraser" | "wall" | "text" | "room" | "land" | "zone" | null;
-type Kind = "strokes" | "stamps" | "walls" | "texts" | "floors" | "items" | "lands" | "zones";
-interface Sel { kind: Kind; index: number }
-
-const KINDS: readonly Kind[] = ["items", "texts", "stamps", "walls", "strokes", "zones", "floors", "lands"];
 const COLORS: Record<WbTerrain, string> = { sea: "#5b8fc9", grass: "#8fbf5f", forest: "#3f7d3a", sand: "#e3cc8a", snow: "#f4f6f8", road: "#a8835c", river: "#4f9bd9", rail: "#4a4a52" };
 const ZONE_COLORS = ["#c0392b", "#2e6fbd", "#3b8c4a", "#d08a1e", "#7a4fa8", "#2b2b33"];
 const MODERN: readonly WbStampKind[] = ["building", "school", "hospital", "station", "factory", "airport"];
@@ -33,6 +31,13 @@ const isTerrain = (tool: Tool): tool is WbTerrain => (WB_TERRAINS as readonly st
 const isStamp = (tool: Tool): tool is WbStampKind => (WB_STAMPS as readonly string[]).includes(tool ?? "");
 const isFloor = (tool: Tool): tool is WbFloorKind => (WB_FLOORS as readonly string[]).includes(tool ?? "");
 const isPiece = (tool: Tool): tool is WbPieceKind => (WB_FURNITURE as readonly string[]).includes(tool ?? "");
+// Calque sur lequel un outil dessine.
+function layerOf(tool: Tool): WbLayerKey | null {
+  if (tool === null || tool === "select" || tool === "eraser") return null;
+  if (isTerrain(tool) || tool === "land") return "terrain";
+  if (isStamp(tool)) return "stamps";
+  return tool === "text" ? "texts" : tool === "zone" ? "zones" : "interior";
+}
 const round = (value: number): number => Math.round(value * 10000) / 10000;
 const unit = (value: number): number => round(Math.min(1, Math.max(0, value)));
 
@@ -75,71 +80,6 @@ function modernStamp(kind: WbStampKind, old: boolean): React.ReactElement {
   return (<><circle r="46" fill={wall} {...line} /><path d="M0 -34 L6 -10 L34 8 V16 L6 8 L4 24 L14 32 V37 L0 33 L-14 37 V32 L-4 24 L-6 8 L-34 16 V8 L-6 -10 Z" fill={ink} /></>);
 }
 
-// Rectangle qui entoure un element, en proportion de la carte.
-function boxOf(drawing: WbDrawing, sel: Sel, ratio: number): { x: number; y: number; w: number; h: number } | null {
-  const around = (x: number, y: number, w: number, h: number) => ({ x: x - w / 2, y: y - h / 2, w, h });
-  const span = (xs: number[], ys: number[], pad: number) => ({ x: Math.min(...xs) - pad, y: Math.min(...ys) - pad * ratio, w: Math.max(...xs) - Math.min(...xs) + pad * 2, h: Math.max(...ys) - Math.min(...ys) + pad * ratio * 2 });
-  if (sel.kind === "items") { const s = drawing.items?.[sel.index]; return s ? around(s.x, s.y, s.w, s.w * ratio) : null; }
-  if (sel.kind === "stamps") { const s = drawing.stamps[sel.index]; return s ? around(s.x, s.y, s.w, s.w * ratio) : null; }
-  if (sel.kind === "texts") { const s = drawing.texts?.[sel.index]; return s ? around(s.x, s.y, s.s.length * s.w * 0.6, s.w * ratio) : null; }
-  if (sel.kind === "walls") { const s = drawing.walls?.[sel.index]; return s ? span([s.x1, s.x2], [s.y1, s.y2], s.w) : null; }
-  if (sel.kind === "floors") { const s = drawing.floors?.[sel.index]; return s ? { x: s.x, y: s.y, w: s.w, h: s.h } : null; }
-  if (sel.kind === "zones") { const s = drawing.zones?.[sel.index]; return s ? span(s.p.filter((_, n) => n % 2 === 0), s.p.filter((_, n) => n % 2 === 1), 0) : null; }
-  if (sel.kind === "lands") { const s = drawing.lands?.[sel.index]; return s ? span(s.p.filter((_, n) => n % 2 === 0), s.p.filter((_, n) => n % 2 === 1), 0) : null; }
-  const s = drawing.strokes[sel.index];
-  return s ? span(s.p.filter((_, n) => n % 2 === 0), s.p.filter((_, n) => n % 2 === 1), s.w / 2) : null;
-}
-
-// Element que la gomme retirerait sous ce point.
-function hitAt(drawing: WbDrawing, x: number, y: number, ratio: number): Sel | null {
-  const piece = findWbPiece(drawing.items ?? [], x, y, ratio);
-  if (piece >= 0) return { kind: "items", index: piece };
-  const next = eraseWbAt(drawing, x, y, ratio);
-  if (next) {
-    for (const kind of KINDS) {
-      const before: readonly unknown[] = drawing[kind] ?? [];
-      const after: readonly unknown[] = next[kind] ?? [];
-      if (before.length !== after.length) return { kind, index: before.findIndex((entry, n) => entry !== after[n]) };
-    }
-  }
-  const floor = findWbFloor(drawing.floors ?? [], x, y);
-  return floor >= 0 ? { kind: "floors", index: floor } : null;
-}
-
-// Deplace un element sans le faire sortir de la carte.
-function moved(drawing: WbDrawing, sel: Sel, dx: number, dy: number): WbDrawing {
-  const at = <T,>(list: readonly T[] | undefined, change: (entry: T) => T): T[] => (list ?? []).map((entry, n) => (n === sel.index ? change(entry) : entry));
-  if (sel.kind === "items") return { ...drawing, items: at(drawing.items, (s) => ({ ...s, x: unit(s.x + dx), y: unit(s.y + dy) })) };
-  if (sel.kind === "stamps") return { ...drawing, stamps: at(drawing.stamps, (s) => ({ ...s, x: unit(s.x + dx), y: unit(s.y + dy) })) };
-  if (sel.kind === "texts") return { ...drawing, texts: at(drawing.texts, (s) => ({ ...s, x: unit(s.x + dx), y: unit(s.y + dy) })) };
-  if (sel.kind === "walls") return { ...drawing, walls: at(drawing.walls, (s) => ({ ...s, x1: unit(s.x1 + dx), y1: unit(s.y1 + dy), x2: unit(s.x2 + dx), y2: unit(s.y2 + dy) })) };
-  if (sel.kind === "floors") return { ...drawing, floors: at(drawing.floors, (s) => ({ ...s, x: unit(s.x + dx), y: unit(s.y + dy) })) };
-  if (sel.kind === "zones") return { ...drawing, zones: at(drawing.zones, (s) => ({ ...s, p: s.p.map((value, n) => unit(value + (n % 2 === 0 ? dx : dy))) })) };
-  if (sel.kind === "lands") return { ...drawing, lands: at(drawing.lands, (s) => ({ p: s.p.map((value, n) => unit(value + (n % 2 === 0 ? dx : dy))) })) };
-  return { ...drawing, strokes: at(drawing.strokes, (s) => ({ ...s, p: s.p.map((value, n) => unit(value + (n % 2 === 0 ? dx : dy))) })) };
-}
-
-// Agrandit ou reduit un element autour de son centre.
-function scaled(drawing: WbDrawing, sel: Sel, k: number): WbDrawing {
-  const at = <T,>(list: readonly T[] | undefined, change: (entry: T) => T): T[] => (list ?? []).map((entry, n) => (n === sel.index ? change(entry) : entry));
-  const size = (w: number): number => round(Math.min(0.4, Math.max(0.006, w * k)));
-  const around = (p: number[]): number[] => {
-    const xs = p.filter((_, n) => n % 2 === 0);
-    const ys = p.filter((_, n) => n % 2 === 1);
-    const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-    const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-    return p.map((value, n) => unit((n % 2 === 0 ? cx : cy) + (value - (n % 2 === 0 ? cx : cy)) * k));
-  };
-  if (sel.kind === "items") return { ...drawing, items: at(drawing.items, (s) => ({ ...s, w: size(s.w) })) };
-  if (sel.kind === "stamps") return { ...drawing, stamps: at(drawing.stamps, (s) => ({ ...s, w: size(s.w) })) };
-  if (sel.kind === "texts") return { ...drawing, texts: at(drawing.texts, (s) => ({ ...s, w: size(s.w) })) };
-  if (sel.kind === "walls") return { ...drawing, walls: at(drawing.walls, (s) => { const q = around([s.x1, s.y1, s.x2, s.y2]); return { ...s, x1: q[0] ?? s.x1, y1: q[1] ?? s.y1, x2: q[2] ?? s.x2, y2: q[3] ?? s.y2 }; }) };
-  if (sel.kind === "floors") return { ...drawing, floors: at(drawing.floors, (s) => { const q = around([s.x, s.y, unit(s.x + s.w), unit(s.y + s.h)]); const x = q[0] ?? s.x; const y = q[1] ?? s.y; return { ...s, x, y, w: round((q[2] ?? x) - x), h: round((q[3] ?? y) - y) }; }) };
-  if (sel.kind === "lands") return { ...drawing, lands: at(drawing.lands, (s) => ({ p: around(s.p) })) };
-  if (sel.kind === "zones") return { ...drawing, zones: at(drawing.zones, (s) => ({ ...s, p: around(s.p) })) };
-  return { ...drawing, strokes: at(drawing.strokes, (s) => ({ ...s, w: size(s.w) })) };
-}
-
 interface Options {
   drawing: WbDrawing | undefined;
   ratio: number;
@@ -151,19 +91,23 @@ interface Options {
   title: string;
 }
 
-interface Gesture { start: WbPoint; end: WbPoint; path: number[]; sel: Sel | null; decor?: WbDecorKey }
+interface Gesture { start: WbPoint; end: WbPoint; path: number[]; sels: WbSel[]; decor?: WbDecorKey; frame?: boolean; add?: boolean; hit?: WbSel | null }
+const sameSpot = (g: Gesture): boolean => Math.abs(g.end.x - g.start.x) + Math.abs(g.end.y - g.start.y) < 0.004;
 
 export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, say, title }: Options) {
   const [tool, setTool] = useState<Tool>(null);
   const [inside, setInsideState] = useState(false);
   const [size, setSize] = useState(1);
+  // Orientation du prochain element pose, et essai en cours sur l element choisi.
   const [turn, setTurn] = useState(0);
+  const [mirror, setMirror] = useState(false);
+  const [trial, setTrial] = useState<number | null>(null);
   const [grid, setGrid] = useState(false);
   const [label, setLabel] = useState("");
   const [textSize, setTextSize] = useState(3);
   const [floorKind, setFloorKind] = useState<WbFloorKind>("wood");
   const [hover, setHover] = useState<WbPoint | null>(null);
-  const [sel, setSel] = useState<Sel | null>(null);
+  const [sel, setSel] = useState<readonly WbSel[]>([]);
   const [pending, setPending] = useState("");
   const [zoneName, setZoneName] = useState("");
   const [zoneColor, setZoneColor] = useState(0);
@@ -173,8 +117,15 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const old = current.style === "parchment";
   const space = current.style === "space";
   const stampOf = (kind: WbStampKind): React.ReactElement => (SF_STAMPS.includes(kind) ? sfStamp(kind) : MODERN.includes(kind) ? modernStamp(kind, old) : old ? parchmentStamp(kind) : stampShape(kind));
-  const active = tool !== null && !blocked;
-  const selected = tool === "select" && sel && boxOf(current, sel, ratio) ? sel : null;
+  const open = openWbDrawing(current);
+  const hidden = current.hidden ?? [];
+  const layer = layerOf(tool);
+  const shut = layer !== null && (hidden.includes(layer) || (current.locked ?? []).includes(layer)) ? layer : null;
+  const active = tool !== null && !blocked && shut === null;
+  const chosen = tool === "select" ? sel.filter((entry) => wbBoxOf(open, entry, ratio) !== null) : [];
+  const single = chosen.length === 1 ? chosen[0] ?? null : null;
+  const spinners = chosen.filter(canSpinWb);
+  const spinner: WbSpin | null = single && spinners.length === 1 ? (single.kind === "stamps" ? current.stamps[single.index] : current.items?.[single.index]) ?? null : null;
 
   const setGesture = (next: Gesture | null): void => {
     gestureRef.current = next;
@@ -182,13 +133,14 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   };
   const pick = (next: Tool): void => {
     setTool(tool === next ? null : next);
-    if (isFloor(next)) setFloorKind(next); if (isStamp(next) !== isStamp(tool)) setTurn(0);
-    setSel(null);
+    if (isFloor(next)) setFloorKind(next); if (isStamp(next) !== isStamp(tool)) { setTurn(0); setMirror(false); }
+    setSel([]);
+    setTrial(null);
   };
   const setInside = (next: boolean): void => {
     setInsideState(next);
     setTool(null);
-    setSel(null);
+    setSel([]);
   };
 
   const onGrid = (point: WbPoint): WbPoint => (grid ? { x: unit(Math.round(point.x * GRID) / GRID), y: unit((Math.round((point.y * GRID) / ratio) * ratio) / GRID) } : { x: round(point.x), y: round(point.y) });
@@ -221,10 +173,11 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       if (!box || Math.abs(dx) + Math.abs(dy) < 0.003) return null;
       return { ...current, decor: { ...current.decor, [g.decor]: { x: unit(box.x / 1000 + dx), y: unit(box.y / height + dy) } } };
     }
-    if (g.sel) {
+    if (g.frame) return null;
+    if (g.sels.length > 0) {
       const from = onGrid(g.start);
       const to = onGrid(g.end);
-      return from.x === to.x && from.y === to.y ? null : moved(current, g.sel, to.x - from.x, to.y - from.y);
+      return from.x === to.x && from.y === to.y ? null : moveWb(current, g.sels, to.x - from.x, to.y - from.y);
     }
     if (tool === "wall") {
       const walls = current.walls ?? [];
@@ -286,7 +239,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     }
     setPending("");
     setTool(null);
-    setSel(null);
+    setSel([]);
     save({ ...current, ...built });
   };
 
@@ -294,6 +247,16 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     const g = gestureRef.current;
     if (!g) return;
     setGesture(null);
+    if (g.frame) {
+      const hit = g.hit;
+      if (!sameSpot(g)) {
+ const found = wbSelsIn(open, rect(g.start, g.end), ratio);
+        setSel(g.add ? chosen.concat(found.filter((entry) => !chosen.some((other) => sameWbSel(other, entry)))) : found);
+      } else if (hit) setSel(chosen.some((entry) => sameWbSel(entry, hit)) ? chosen.filter((entry) => !sameWbSel(entry, hit)) : chosen.concat(hit));
+      return;
+    }
+    // Simple clic sur un element du groupe : lui seul reste choisi.
+    if (g.hit && sameSpot(g)) setSel([g.hit]);
     const next = result(g);
     if (next) save(next);
   };
@@ -308,34 +271,40 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       if (decor && tool === "eraser") {
         toggleDecor(decor);
       } else if (decor) {
-        setSel(null);
+               setSel([]);
         event.currentTarget.setPointerCapture(event.pointerId);
-        setGesture({ start: point, end: point, path: [], sel: null, decor });
+        setGesture({ start: point, end: point, path: [], sels: [], decor });
       } else if (tool === "eraser") {
-        const next = eraseWbAt(current, point.x, point.y, ratio);
-        if (next) save(next);
+        const found = wbHitAt(open, point.x, point.y, ratio);
+        if (found) save(removeWb(current, [found]));
       } else if (tool === "text") {
         const texts = current.texts ?? [];
         const s = label.trim().slice(0, 80);
         if (s && texts.length < 1000) save({ ...current, texts: texts.concat({ ...spot, w: TEXT[textSize] ?? 0.034, s }) });
       } else if (isStamp(tool)) {
-        if (current.stamps.length < 3000) save({ ...current, stamps: current.stamps.concat({ r: turn, k: tool, ...spot, w: STAMP[size] ?? 0.05 }) });
+        if (current.stamps.length < 3000) save({ ...current, stamps: current.stamps.concat({ ...makeWbSpin(turn, mirror), k: tool, ...spot, w: STAMP[size] ?? 0.05 }) });
       } else if (isPiece(tool)) {
         const items = current.items ?? [];
-        if (items.length < 3000) save({ ...current, items: items.concat({ k: tool, ...spot, w: PIECE[size] ?? 0.07, r: turn }) });
+        if (items.length < 3000) save({ ...current, items: items.concat({ k: tool, ...spot, w: PIECE[size] ?? 0.07, ...makeWbSpin(turn, mirror) }) });
       } else if (tool === "select") {
         // Un texte en cours de correction est garde avant de changer de selection.
         const field = document.activeElement;
         if (field instanceof HTMLInputElement && field.hasAttribute("data-edit-text")) field.blur();
-        const found = hitAt(current, point.x, point.y, ratio);
-        setSel(found);
-        if (!found) return;
+        const found = wbHitAt(open, point.x, point.y, ratio);
         event.currentTarget.setPointerCapture(event.pointerId);
-        setGesture({ start: point, end: point, path: [], sel: found });
+ // Majuscule, ou depart dans le vide : cadre de selection.
+        if (event.shiftKey || !found) {
+   if (!event.shiftKey) setSel([]);
+   setGesture({ start: point, end: point, path: [], sels: [], frame: true, add: event.shiftKey, hit: event.shiftKey ? found : null });
+          return;
+ }
+        const group = chosen.some((entry) => sameWbSel(entry, found)) ? chosen : [found];
+        setSel(group);
+ setGesture({ start: point, end: point, path: [], sels: [...group], hit: group.length > 1 ? found : null });
       } else {
         event.currentTarget.setPointerCapture(event.pointerId);
         const start = tool === "wall" ? snap(point) : isTerrain(tool) || tool === "land" || tool === "zone" ? { x: round(point.x), y: round(point.y) } : spot;
-        setGesture({ start, end: start, path: [start.x, start.y], sel: null });
+        setGesture({ start, end: start, path: [start.x, start.y], sels: [] });
       }
     },
     onPointerMove: (event: React.PointerEvent<HTMLDivElement>): void => {
@@ -344,7 +313,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       setHover(point);
       const g = gestureRef.current;
       if (!g) return;
-      if (g.sel || g.decor) setGesture({ ...g, end: point });
+      if (g.sels.length > 0 || g.decor || g.frame) setGesture({ ...g, end: point });
       else if (tool === "wall") setGesture({ ...g, end: wallEnd(g.start, point) });
       else if (isTerrain(tool) || tool === "land" || tool === "zone") {
         const n = g.path.length;
@@ -356,30 +325,35 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     onPointerCancel: finish
   };
 
-  const rotate = (step: number): void => {
-    if (selected && selected.kind === "stamps") { save({ ...current, stamps: current.stamps.map((s, n) => (n === selected.index ? { ...s, r: ((s.r || 0) + step + 4) % 4 } : s)) }); return; }
-    if (selected?.kind === "items") save({ ...current, items: (current.items ?? []).map((item, n) => (n === selected.index ? { ...item, r: (item.r + step + 4) % 4 } : item)) });
-    else setTurn((turn + step + 4) % 4);
+  // Tourne la selection, ou le prochain element a poser.
+  const rotate = (degrees: number): void => {
+    if (spinners.length > 0) save(spinWb(current, spinners, (angle, now) => ({ angle: angle + degrees, mirror: now })));
+    else setTurn((turn + degrees + 360) % 360);
+  };
+  const flip = (): void => {
+    if (spinners.length > 0) save(spinWb(current, spinners, (angle, now) => ({ angle, mirror: !now })));
+    else setMirror(!mirror);
+  };
+  const commitTrial = (): void => {
+    if (trial === null) return;
+    if (spinner && trial !== wbAngle(spinner)) save(spinWb(current, spinners, (_, now) => ({ angle: trial, mirror: now })));
+    setTrial(null);
   };
   const removeSelected = (): void => {
-    if (!selected) return;
-    const list: readonly unknown[] = current[selected.kind] ?? [];
-    save({ ...current, [selected.kind]: list.filter((_, n) => n !== selected.index) } as WbDrawing);
-    setSel(null);
+    if (chosen.length === 0) return;
+    save(removeWb(current, chosen));
+    setSel([]);
   };
   const duplicate = (): void => {
-    if (!selected) return;
-    const list: readonly unknown[] = current[selected.kind] ?? [];
-    const copy = { kind: selected.kind, index: list.length };
-    const next = { ...current, [selected.kind]: list.concat(list[selected.index]) } as WbDrawing;
-    save(moved(next, copy, 0.025, 0.025 * ratio));
-    setSel(copy);
+    const copy = chosen.length > 0 ? duplicateWb(current, chosen, ratio) : null;
+    if (!copy) return;
+    save(copy.drawing);
+    setSel(copy.sels);
   };
-
   const resize = (k: number): void => {
-    if (selected) save(scaled(current, selected, k));
+    if (chosen.length > 0) save(scaleWb(current, chosen, k));
   };
-  const editable = selected && (selected.kind === "texts" || selected.kind === "zones") ? selected : null;
+  const editable = single && (single.kind === "texts" || single.kind === "zones") ? single : null;
   const edited = !editable ? "" : editable.kind === "texts" ? current.texts?.[editable.index]?.s ?? "" : current.zones?.[editable.index]?.n ?? "";
   const rewrite = (value: string): void => {
     const next = value.trim().slice(0, 80);
@@ -390,7 +364,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   };
   const colorZone = (c: number): void => {
     setZoneColor(c);
-    if (selected?.kind === "zones") save({ ...current, zones: (current.zones ?? []).map((s, n) => (n === selected.index ? { ...s, c } : s)) });
+    const picked = chosen.filter((entry) => entry.kind === "zones").map((entry) => entry.index);
+    if (picked.length > 0) save({ ...current, zones: (current.zones ?? []).map((s, n) => (picked.includes(n) ? { ...s, c } : s)) });
   };
   const swatches = (chosen: number): React.ReactElement => (
     <div className="wb-map-row">
@@ -406,12 +381,15 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
       const key = event.key;
-      const turns = (key === "ArrowLeft" || key === "ArrowRight") && (isPiece(tool) || isStamp(tool) || (selected && selected.kind === "stamps") || selected?.kind === "items");
-      if (turns) rotate(key === "ArrowRight" ? 1 : -1);
-      else if ((key === "Delete" || key === "Backspace") && selected) removeSelected();
-      else if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === "d" && selected) duplicate();
-      else if ((key === "+" || key === "=") && selected && !event.ctrlKey) resize(1.2);
-      else if (key === "-" && selected && !event.ctrlKey) resize(1 / 1.2);
+      const turns = (key === "ArrowLeft" || key === "ArrowRight") && (isPiece(tool) || isStamp(tool) || spinners.length > 0);
+      const some = chosen.length > 0;
+      const letter = event.ctrlKey || event.metaKey ? key.toLowerCase() : "";
+      if (turns) rotate((key === "ArrowRight" ? 1 : -1) * (event.shiftKey ? 15 : 90));
+      else if ((key === "Delete" || key === "Backspace") && some) removeSelected();
+      else if (letter === "d" && some) duplicate();
+      else if (letter === "a" && tool === "select") setSel(allWbSels(open));
+      else if ((key === "+" || key === "=") && some && !event.ctrlKey) resize(1.2);
+      else if (key === "-" && some && !event.ctrlKey) resize(1 / 1.2);
       else if (key === "Escape") pick(tool);
       else return;
       event.preventDefault();
@@ -434,9 +412,10 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       ))}
     </div>
   );
-  const section = (title: string, content: React.ReactNode): React.ReactElement => (
-    <div className="wb-map-section"><span className="wb-map-label">{title}</span>{content}</div>
-  );
+  const section = (id: string, name: string, content: React.ReactNode): React.ReactElement => (<WbMapSection key={id} id={id} title={name}>{content}</WbMapSection>);
+  const turner = spinners.length > 0
+    ? <WbMapTurn angle={spinner ? trial ?? wbAngle(spinner) : null} mirror={spinner?.m === true} say={say} onPreview={setTrial} onCommit={commitTrial} onStep={rotate} onMirror={flip} />
+    : <WbMapTurn angle={turn} mirror={mirror} say={say} onPreview={setTurn} onCommit={() => undefined} onStep={rotate} onMirror={flip} />;
 
   const tools = (
     <>
@@ -444,19 +423,19 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
         <button type="button" aria-pressed={!inside} className={"wb-map-btn wb-map-outside" + (inside ? "" : " is-active")} onClick={() => setInside(false)}>{say("Ext\u00e9rieur", "Outdoor")}</button>
         <button type="button" aria-pressed={inside} className={"wb-map-btn wb-map-inside" + (inside ? " is-active" : "")} onClick={() => setInside(!inside)}>{say("Int\u00e9rieur", "Interior")}</button>
       </div>
-      {section(say("Style de la carte", "Map style"), (
+      {section("style", say("Style de la carte", "Map style"), (
         <div className="wb-map-grid">
           <button type="button" data-style="color" aria-pressed={!old && !space} className={"wb-map-btn" + (old || space ? "" : " is-active")} onClick={() => { const next: WbDrawing = { ...current }; delete next.style; if (old || space) save(next); }}>{say("Couleurs", "Colors")}</button>
           <button type="button" data-style="parchment" aria-pressed={old} className={"wb-map-btn" + (old ? " is-active" : "")} onClick={() => { if (!old) save({ ...current, style: "parchment" }); }}>{say("Parchemin", "Parchment")}</button>
           <button type="button" data-style="space" aria-pressed={space} className={"wb-map-btn" + (space ? " is-active" : "")} onClick={() => { if (!space) save({ ...current, style: "space" }); }}>{say("Espace", "Space")}</button>
                </div>
       ))}
-      {old && section(say("D\u00e9corations", "Decorations"), (
+      {old && section("decor", say("D\u00e9corations", "Decorations"), (
         <div className="wb-map-grid">
    {(["title", "compass"] as const).map((key) => (<button key={key} type="button" data-decor={key} title={say("Afficher ou masquer. Avec Selection, glissez-le pour le deplacer.", "Show or hide. With Select, drag it to move it.")} aria-pressed={current.decor?.[key] !== false} className={"wb-map-btn" + (current.decor?.[key] === false ? "" : " is-active")} onClick={() => toggleDecor(key)}>{key === "title" ? say("Titre", "Title") : say("Boussole", "Compass")}</button>))}
         </div>
       ))}
-      {section(say("Outils", "Tools"), (
+      {section("tools", say("Outils", "Tools"), (
         <>
           <div className="wb-map-grid">
             {button("select", say("S\u00e9lection", "Select"))}
@@ -468,6 +447,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
           </div>
           {tool === "text" && (<input type="text" className="wb-map-name-input" data-text-input maxLength={80} aria-label={say("Texte \u00e0 poser", "Text to place")} placeholder={say("Votre texte", "Your text")} value={label} onChange={(event) => setLabel(event.target.value)} />)}
           {(isTerrain(tool) || isStamp(tool) || tool === "wall") && sizes(false)}
+   {(isStamp(tool) || isPiece(tool)) && turner}
           {tool === "text" && (
      <div className="wb-map-grid wb-map-text-sizes">
        {[say("Minuscule", "Tiny"), say("Tr\u00e8s petit", "Very small"), say("Petit", "Small"), say("Moyen", "Medium"), say("Grand", "Large")].map((text, index) => (
@@ -477,7 +457,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
           )}
         </>
       ))}
-      {selected && section(say("\u00c9l\u00e9ment choisi", "Selected item"), (
+      {chosen.length > 0 && section("selected", chosen.length === 1 ? say("\u00c9l\u00e9ment choisi", "Selected item") : String(chosen.length) + say(" \u00e9l\u00e9ments choisis", " selected items"), (
         <>
           <div className="wb-map-grid">
             <button type="button" data-resize="down" className="wb-map-btn" onClick={() => resize(1 / 1.2)}>{say("Plus petit", "Smaller")}</button>
@@ -485,43 +465,46 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
             <button type="button" className="wb-map-btn" onClick={duplicate}>{say("Dupliquer", "Duplicate")}</button>
             <button type="button" className="wb-map-btn" onClick={removeSelected}>{say("Supprimer", "Delete")}</button>
           </div>
+          {spinners.length > 0 && turner}
           {editable && (<input key={editable.kind + String(editable.index) + edited} type="text" className="wb-map-name-input" data-edit-text maxLength={80} aria-label={say("Modifier le texte", "Edit the text")} placeholder={say("Nom ou texte", "Name or text")} defaultValue={edited} onBlur={(event) => rewrite(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />)}
-          {selected.kind === "zones" && swatches(current.zones?.[selected.index]?.c ?? 0)}
+                 {single?.kind === "zones" && swatches(current.zones?.[single.index]?.c ?? 0)}
         </>
       ))}
-      {!inside && section(say("Territoires", "Territories"), (
+      {section("layers", say("Calques", "Layers"), <WbMapLayers drawing={current} save={save} say={say} />)}
+      {!inside && section("zones", say("Territoires", "Territories"), (
         <>
           <div className="wb-map-row">{button("zone", say("Entourer", "Outline"))}</div>
           {tool === "zone" && (<><input type="text" className="wb-map-name-input" data-zone-name maxLength={80} aria-label={say("Nom du territoire", "Territory name")} placeholder={say("Nom du territoire", "Territory name")} value={zoneName} onChange={(event) => setZoneName(event.target.value)} />{swatches(zoneColor)}</>)}
         </>
       ))}
-      {!inside && section(say("Continent", "Continent"), (
+      {!inside && section("land", say("Continent", "Continent"), (
         <div className="wb-map-row">
           {button("land", say("Tracer", "Draw"))}
           {(current.lands?.length ?? 0) > 0 && <button type="button" data-sea aria-pressed={!current.noSea} className={"wb-map-btn" + (current.noSea ? "" : " is-active")} onClick={() => save({ ...current, noSea: !current.noSea })}>{say("Mer autour", "Sea around")}</button>}
         </div>
       ))}
-      {!inside && section(say("Terrains et chemins", "Terrains and paths"), <div className="wb-map-grid">{WB_TERRAINS.map((name) => button(name, say(...NAMES[name]), COLORS[name]))}</div>)}
-      {!inside && section(say("Tampons (\u2190 \u2192 : tourner)", "Stamps (arrows rotate)"), <div className="wb-map-grid">{WB_STAMPS.filter((name) => !SF_STAMPS.includes(name)).map((name) => button(name, say(...NAMES[name])))}</div>)}
-      {!inside && section(say("Science-fiction et espace", "Science fiction and space"), <div className="wb-map-grid">{SF_STAMPS.map((name) => button(name, say(...NAMES[name])))}</div>)}
-      {inside && section(say("Mod\u00e8les tout pr\u00eats", "Templates"), (
+      {!inside && section("terrain", say("Terrains et chemins", "Terrains and paths"), <div className="wb-map-grid">{WB_TERRAINS.map((name) => button(name, say(...NAMES[name]), COLORS[name]))}</div>)}
+      {!inside && section("stamps", say("Tampons", "Stamps"), <div className="wb-map-grid">{WB_STAMPS.filter((name) => !SF_STAMPS.includes(name)).map((name) => button(name, say(...NAMES[name])))}</div>)}
+      {!inside && section("sf", say("Science-fiction et espace", "Science fiction and space"), <div className="wb-map-grid">{SF_STAMPS.map((name) => button(name, say(...NAMES[name])))}</div>)}
+      {inside && section("models", say("Mod\u00e8les tout pr\u00eats", "Templates"), (
         <div className="wb-map-grid">
           {WB_TEMPLATES.map((model) => (<button key={model.id} type="button" data-template={model.id} className={"wb-map-btn" + (pending === model.id + "|" + title ? " is-active" : "")} onClick={() => applyTemplate(model.id)}>{pending === model.id + "|" + title ? say("Cliquez encore : remplacer", "Click again: replace") : say(...model.name)}</button>))}
         </div>
       ))}
-      {inside && section(say("Sols", "Floors"), <div className="wb-map-grid">{WB_FLOORS.map((name) => button(name, say(...INTERIOR_NAMES[name]), FLOOR_COLORS[name]))}</div>)}
-      {inside && section(say("Mobilier", "Furniture"), (
+      {inside && section("floors", say("Sols", "Floors"), <div className="wb-map-grid">{WB_FLOORS.map((name) => button(name, say(...INTERIOR_NAMES[name]), FLOOR_COLORS[name]))}</div>)}
+      {inside && section("items", say("Mobilier", "Furniture"), (
         <>
           <div className="wb-map-grid">{WB_FURNITURE.map((name) => button(name, say(...INTERIOR_NAMES[name])))}</div>
-          <div className="wb-map-row"><button type="button" className="wb-map-btn wb-draw-turn" onClick={() => rotate(1)}>{say("Tourner", "Rotate") + " (" + String(turn * 90) + "\u00b0)"}</button></div>
+          <div className="wb-map-row"><button type="button" className="wb-map-btn wb-draw-turn" onClick={() => rotate(90)}>{say("Tourner", "Rotate") + " (" + String(turn) + "\u00b0)"}</button></div>
           {sizes(true)}
         </>
       ))}
     </>
   );
 
-  const hint = tool === null ? say("Choisissez un outil \u00e0 gauche.", "Pick a tool on the left.")
-    : tool === "select" ? say("Cliquez puis glissez pour d\u00e9placer. Fl\u00e8ches \u2190 \u2192 : tourner un meuble. + et - : agrandir ou r\u00e9duire. Ctrl+D : dupliquer. Suppr : supprimer.", "Click and drag to move. Left and right arrows: rotate furniture. + and -: resize. Ctrl+D: duplicate. Del: delete.")
+  const hint = tool === null ? say("Choisissez un outil \u00e0 gauche, ou glissez la carte pour vous d\u00e9placer. Ctrl + molette : zoom.", "Pick a tool on the left, or drag the map to move around. Ctrl + wheel: zoom.")
+    : shut ? say("Le calque \u00ab " + WB_LAYER_NAMES[shut][0] + " \u00bb est masqu\u00e9 ou verrouill\u00e9 : rouvrez-le dans Calques pour dessiner dessus.", "The \"" + WB_LAYER_NAMES[shut][1] + "\" layer is hidden or locked: open it in Layers to draw on it.")
+    : tool === "select" ? say("Glissez pour d\u00e9placer. Maj + clic ou Maj + glisser : choisir plusieurs \u00e9l\u00e9ments. Fl\u00e8ches \u2190 \u2192 : tourner. + et - : taille. Ctrl+D : dupliquer. Suppr : supprimer.", "Drag to move. Shift + click or Shift + drag: select several items. Left and right arrows: rotate. + and -: size. Ctrl+D: duplicate. Del: delete.")
     : tool === "zone" ? say("Choisissez un nom et une couleur, puis glissez pour entourer le territoire.", "Pick a name and a color, then drag around the territory.")
     : tool === "land" ? say("Glissez pour tracer le contour : il se referme tout seul au rel\u00e2chement.", "Drag to trace the outline: it closes by itself.")
     : tool === "eraser" ? say("L\u2019\u00e9l\u00e9ment entour\u00e9 sera retir\u00e9 au clic.", "The outlined element is removed on click.")
@@ -532,8 +515,9 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
 
   const height = 1000 / ratio;
   const view = "0 0 1000 " + String(height);
-  const shown = (gesture && result(gesture)) || current;
-  const place = (x: number, y: number, w: number, r: number): string => "translate(" + String(x * 1000) + " " + String(y * height) + ") rotate(" + String(r * 90) + ") scale(" + String(w * 10) + ")";
+  const draft = trial !== null && spinner ? spinWb(current, spinners, (_, now) => ({ angle: trial, mirror: now })) : (gesture && result(gesture)) || current;
+  const shown = withoutWbLayers(draft, hidden);
+  const place = (x: number, y: number, w: number, spin: WbSpin): string => "translate(" + String(x * 1000) + " " + String(y * height) + ") rotate(" + String(wbAngle(spin)) + ") scale(" + (spin.m ? String(-w * 10) + " " : "") + String(w * 10) + ")";
   const floorLayer = (
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
       <FloorPatterns />
@@ -545,7 +529,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       ))}</g>
     </svg>
   );
-  const layer = (
+  const drawLayer = (
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
       {old ? <ParchmentDefs height={height} /> : <TerrainPatterns />}
       <g filter={old ? "url(#wb-rough)" : undefined}>
@@ -599,7 +583,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
         <line key={index} className="wb-draw-wall" x1={wall.x1 * 1000} y1={wall.y1 * height} x2={wall.x2 * 1000} y2={wall.y2 * height} stroke="#3a2f28" strokeWidth={wall.w * 1000} strokeLinecap="square" />
       ))}
       {shadow("wb-shadow-stamps", height)}
-      <g filter={old ? undefined : "url(#wb-shadow-stamps)"}>{shown.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, stamp.r || 0)}>{stampOf(stamp.k)}</g>))}</g>
+      <g filter={old ? undefined : "url(#wb-shadow-stamps)"}>{shown.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, stamp)}>{stampOf(stamp.k)}</g>))}</g>
       {(shown.texts ?? []).map((text, index) => (
         <text key={index} className="wb-draw-text" x={text.x * 1000} y={text.y * height} textAnchor="middle" dominantBaseline="middle" fontSize={text.w * 1000} fontWeight="700" fontStyle={old ? "italic" : undefined} fontFamily={old ? OLD_FONT : undefined} fill={old ? "#5a1f12" : "#2b2118"} stroke={old ? "#ecdcb0" : "#ffffff"} strokeWidth={text.w * 180} paintOrder="stroke">{text.s}</text>
       ))}
@@ -609,15 +593,16 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
       {shadow("wb-shadow-items", height)}
       {old && <SepiaFilter id="wb-sepia-items" height={height} />}
-      <g filter={old ? "url(#wb-sepia-items)" : "url(#wb-shadow-items)"}>{(shown.items ?? []).map((item, index) => (<g key={index} className="wb-draw-piece" transform={place(item.x, item.y, item.w, item.r)}>{pieceShape(item.k)}</g>))}</g>
+      <g filter={old ? "url(#wb-sepia-items)" : "url(#wb-shadow-items)"}>{(shown.items ?? []).map((item, index) => (<g key={index} className="wb-draw-piece" transform={place(item.x, item.y, item.w, item)}>{pieceShape(item.k)}</g>))}</g>
       {old && <ParchmentDecor height={height} title={title} decor={shown.decor} />}
     </svg>
   );
 
   const ghost = active && hover && !gesture ? hover : null;
   const spot = ghost ? onGrid(ghost) : null;
-  const target = tool === "eraser" && ghost ? hitAt(current, ghost.x, ghost.y, ratio) : selected;
-  const outline = target ? boxOf(shown, target, ratio) : null;
+  const doomed = tool === "eraser" && ghost ? wbHitAt(open, ghost.x, ghost.y, ratio) : null;
+  const outlines = (doomed ? [doomed] : chosen).flatMap((entry) => wbBoxOf(shown, entry, ratio) ?? []);
+  const frame = gesture?.frame && !sameSpot(gesture) ? rect(gesture.start, gesture.end) : null;
   const lines: React.ReactElement[] = [];
   if (grid) {
     const step = 1000 / GRID;
@@ -627,14 +612,15 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const overlay = (
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
       {grid && <g stroke="#000000" strokeOpacity="0.18" strokeWidth="1">{lines}</g>}
-      {ghost && spot && isPiece(tool) && <g className="wb-draw-ghost" data-turn={turn} transform={place(spot.x, spot.y, PIECE[size] ?? 0.07, turn)}>{pieceShape(tool)}</g>}
-      {ghost && spot && isStamp(tool) && <g className="wb-draw-ghost" transform={place(spot.x, spot.y, STAMP[size] ?? 0.05, turn)}>{stampOf(tool)}</g>}
+      {ghost && spot && isPiece(tool) && <g className="wb-draw-ghost" data-turn={Math.floor(turn / 90)} transform={place(spot.x, spot.y, PIECE[size] ?? 0.07, makeWbSpin(turn, mirror))}>{pieceShape(tool)}</g>}
+      {ghost && spot && isStamp(tool) && <g className="wb-draw-ghost" transform={place(spot.x, spot.y, STAMP[size] ?? 0.05, makeWbSpin(turn, mirror))}>{stampOf(tool)}</g>}
       {ghost && isTerrain(tool) && <circle className="wb-draw-ghost" cx={ghost.x * 1000} cy={ghost.y * height} r={(tool === "road" || tool === "river" || tool === "rail" ? 0.35 : 1) * (BRUSH[size] ?? 0.05) * 500} fill={COLORS[tool]} stroke="#000000" />}
-      {spot && tool === "text" && label.trim() && <text className="wb-draw-ghost" x={spot.x * 1000} y={spot.y * height} textAnchor="middle" dominantBaseline="middle" fontSize={(TEXT[size] ?? 0.034) * 1000} fontWeight="700" fill="#2b2118">{label.trim()}</text>}
+      {spot && tool === "text" && label.trim() && <text className="wb-draw-ghost" x={spot.x * 1000} y={spot.y * height} textAnchor="middle" dominantBaseline="middle" fontSize={(TEXT[textSize] ?? 0.034) * 1000} fontWeight="700" fill="#2b2118">{label.trim()}</text>}
       {spot && (tool === "wall" || tool === "room" || tool === "land" || tool === "zone" || isFloor(tool)) && <circle cx={spot.x * 1000} cy={spot.y * height} r="5" fill="#e0533d" />}
-      {outline && <rect className="wb-draw-selection" x={outline.x * 1000} y={outline.y * height} width={outline.w * 1000} height={outline.h * height} fill="none" stroke={tool === "eraser" ? "#e0533d" : "#3b82f6"} strokeWidth="3" strokeDasharray="8 5" />}
+      {frame && <rect className="wb-draw-frame" x={frame.x * 1000} y={frame.y * height} width={frame.w * 1000} height={frame.h * height} />}
+      {outlines.map((outline, index) => (<rect key={index} className="wb-draw-selection" x={outline.x * 1000} y={outline.y * height} width={outline.w * 1000} height={outline.h * height} fill="none" stroke={tool === "eraser" ? "#e0533d" : "#3b82f6"} strokeWidth="2" strokeDasharray="8 5" vectorEffect="non-scaling-stroke" />))}
     </svg>
   );
 
-  return { active, tool, handlers, tools, hint, floorLayer, layer, itemLayer, overlay, setInside, clearSelection: () => setSel(null) };
+  return { active, tool, handlers, tools, hint, floorLayer, layer: drawLayer, itemLayer, overlay, setInside, pinsHidden: hidden.includes("pins"), pinsLocked: (current.locked ?? []).includes("pins"), clearSelection: () => setSel([]) };
 }
