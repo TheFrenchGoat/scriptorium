@@ -38,12 +38,14 @@ interface Props {
   // Null : chaque element va dans le calque de son genre.
   active: string | null;
   onActive: (id: string | null) => void;
+  masking: boolean;
+  onMask: () => void;
   onOpacity: (trial: { id: string; o: number } | null) => void;
   save: (next: WbDrawing) => void;
   say: Say;
 }
 
-export function WbMapLayersPanel({ drawing, inside, active, onActive, onOpacity, save, say }: Props): React.ReactElement {
+export function WbMapLayersPanel({ drawing, inside, active, onActive, masking, onMask, onOpacity, save, say }: Props): React.ReactElement {
   const { showConfirm } = useDialogs();
   const [closed, setClosed] = useState(readClosed);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -129,8 +131,8 @@ export function WbMapLayersPanel({ drawing, inside, active, onActive, onOpacity,
     if (now?.over) save(moveWbLayer(drawing, now.id, now.over, now.below));
   };
 
-  const button = (key: string, icon: React.ComponentProps<typeof Icon>["name"], text: string, run: () => void, disabled = false): React.ReactElement => (
-    <button key={key} type="button" className="wb-map-icon-btn" data-layer-do={key} title={text} aria-label={text} disabled={disabled} onClick={run}><Icon name={icon} size={15} /></button>
+  const button = (key: string, icon: React.ComponentProps<typeof Icon>["name"], text: string, run: () => void, disabled = false, on = false): React.ReactElement => (
+    <button key={key} type="button" className={"wb-map-icon-btn" + (on ? " is-on" : "")} data-layer-do={key} title={text} aria-label={text} disabled={disabled} onClick={run}><Icon name={icon} size={15} /></button>
   );
 
   return (
@@ -164,8 +166,14 @@ export function WbMapLayersPanel({ drawing, inside, active, onActive, onOpacity,
   <button type="button" className={"wb-map-icon-btn" + (layer.h ? " is-on" : "")} data-layer-hide aria-pressed={layer.h === true} title={see} aria-label={see} onClick={() => save(changeWbLayer(drawing, layer.id, layer.h ? { h: undefined } : { h: true }))}><Icon name={layer.h ? "eyeOff" : "eye"} size={15} /></button>
          <button type="button" className={"wb-map-icon-btn" + (layer.k ? " is-on" : "")} data-layer-lock aria-pressed={layer.k === true} title={hold} aria-label={hold} onClick={() => save(changeWbLayer(drawing, layer.id, layer.k ? { k: undefined } : { k: true }))}><Icon name={layer.k ? "lock" : "unlock"} size={15} /></button>
 </div>
-       {picked && (
-         <div className="wb-map-layer-more">
+{picked && (
+  <div className="wb-map-layer-more">
+    {layer.m && (
+      <div className="wb-map-row">
+ <button type="button" data-mask-on aria-pressed={!layer.x} className={"wb-map-btn" + (layer.x ? "" : " is-active")} onClick={() => save(changeWbLayer(drawing, layer.id, { x: layer.x ? undefined : true }))}>{say("Masque actif", "Mask on")}</button>
+        <button type="button" data-mask-clear className="wb-map-btn" onClick={() => save(changeWbLayer(drawing, layer.id, { m: undefined }))}>{say("Vider", "Clear")}</button>
+      </div>
+    )}
     <label className="wb-map-range">
       <span>{say("Opacit\u00e9", "Opacity")}</span>
       <input type="range" data-layer-opacity min={0} max={100} step={5} value={trial ?? layer.o ?? 100} onChange={(event) => { const o = Number(event.target.value); setTrial(o); onOpacity({ id: layer.id, o }); }} onPointerUp={() => commit(layer)} onKeyUp={() => commit(layer)} onBlur={() => commit(layer)} />
@@ -174,6 +182,7 @@ export function WbMapLayersPanel({ drawing, inside, active, onActive, onOpacity,
     <div className="wb-map-layer-tools">
       {button("up", "chevronUp", say("Monter", "Move up"), () => shift(layer.id, -1), at <= 0)}
       {button("down", "chevronDown", say("Descendre", "Move down"), () => shift(layer.id, 1), at === movable.length - 1)}
+      {button("mask", "mask", say("Masque : cacher une partie au pinceau", "Mask: hide a part with the brush"), onMask, false, masking)}
       {button("rename", "pencil", say("Renommer", "Rename"), () => setRenaming(layer.id))}
       {button("copy", "copy", say("Dupliquer", "Duplicate"), () => copy(layer), layers.length >= WB_MAX_LAYERS)}
       {button("delete", "trash", say("Supprimer", "Delete"), () => void drop(layer), layers.length <= 2)}

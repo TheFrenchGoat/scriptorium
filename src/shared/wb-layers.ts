@@ -90,6 +90,8 @@ export function changeWbLayer(drawing: WbDrawing, id: string, change: Partial<Om
     if (!next.k) delete next.k;
     if (!next.n) delete next.n;
     if (next.o === undefined || next.o >= 100) delete next.o;
+    if (!next.m?.length) { delete next.m; delete next.x; }
+    if (!next.x) delete next.x;
     return next;
   }) };
 }
@@ -121,7 +123,7 @@ export function copyWbLayer(drawing: WbDrawing, id: string, name: string): { dra
     if (list.length + copies.length > WB_LIMITS[kind]) full = true;
     return copies.length > 0 ? list.concat(copies) : list;
   });
-  return full ? null : { drawing: source.o === undefined ? next : changeWbLayer(next, added.id, { o: source.o }), id: added.id };
+  return full ? null : { drawing: changeWbLayer(next, added.id, { o: source.o, m: source.m, x: source.x }), id: added.id };
 }
 
 // Retire un calque et tout son contenu. Le dernier calque ne peut pas etre retire.

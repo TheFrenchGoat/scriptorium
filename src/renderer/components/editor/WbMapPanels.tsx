@@ -38,6 +38,16 @@ export function WbMapSection({ id, title, children }: { id: string; title: strin
   );
 }
 
+export function WbMapRange({ name, label, value, min, max, step, onChange }: { name: string; label: string; value: number; min: number; max: number; step: number; onChange: (value: number) => void }): React.ReactElement {
+  return (
+    <label className="wb-map-range">
+      <span>{label}</span>
+      <input type="range" data-range={name} min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
+      <output>{String(value) + "%"}</output>
+    </label>
+  );
+}
+
 interface TurnProps {
   // Null quand plusieurs elements sont choisis : seuls les boutons restent.
   angle: number | null;

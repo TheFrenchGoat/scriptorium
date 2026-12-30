@@ -257,8 +257,9 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
         </div>
       ) : (
         <div className="wb-map-body">
-          <aside className="wb-map-side">
-            {draw.tools}
+   <aside className="wb-map-side">
+            <div className="wb-map-side-scroll">
+     {draw.tools}
             <WbMapScalePanel controller={controller} mapId={mapId} ratio={ratio} pins={pins} stops={route.map((step) => pins[step.place])} />
      <WbMapPlacing controller={controller} pins={pins} placing={placing} onPlace={setPlacing} />
             {travelers.length > 0 && (
@@ -296,8 +297,10 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
          />
               </div>
             )}
-          </aside>
-          <div className="wb-map-main">
+     </div>
+     {draw.options}
+   </aside>
+   <div className="wb-map-main">
             <div className="wb-map-scroll" ref={scrollRef}>
               <div
                 ref={stageRef}
