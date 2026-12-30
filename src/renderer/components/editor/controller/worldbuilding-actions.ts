@@ -68,9 +68,7 @@ export type WorldbuildingActions = Pick<
   | 'updateWbRelation'
   | "addWbFolder"
   | "moveWbEntries"
-  | "createWbFolder"
   | "renameWbFolder"
-  | "deleteWbFolder"
   | "toggleWbFolder"
   | "setWbItemFolder"
   | 'setWbIcon'
@@ -240,10 +238,6 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
  );
     },
 
-    createWbFolder(name, category) {
-      return insertFolder(name, category, null);
-    },
-
     addWbFolder(name, parentId) {
       return insertFolder(name, "character", parentId);
     },
@@ -280,8 +274,6 @@ export function createWorldbuildingActions(ctx: WorldbuildingActionsContext): Wo
       saveFolders();
       return true;
     },
-
-    deleteWbFolder: removeFolder,
 
     toggleWbFolder(folderId) {
       s.projectData.wbFolders = (s.projectData.wbFolders ?? []).map((folder) =>

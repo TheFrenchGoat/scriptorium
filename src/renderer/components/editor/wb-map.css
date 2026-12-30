@@ -8,6 +8,10 @@
 .wb-map-section { margin-bottom: 14px; }
 .wb-map-label { display: block; margin-bottom: 6px; color: var(--text-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
 .wb-map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.wb-map-places { max-height: 260px; margin-top: 6px; overflow-y: auto; }
+.wb-map-places .wb-map-btn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-map-side .ui-select { margin-top: 4px; }
+.wb-map-side .ui-select-btn { width: 100%; padding: 5px 8px; font-size: 13px; }
 .wb-map-row { display: flex; gap: 4px; margin-top: 4px; }
 .wb-map-row > * { flex: 1 1 0; }
 .wb-map-btn { padding: 5px 8px; font: inherit; font-size: 13px; cursor: pointer; color: var(--text-main); background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius); }
@@ -32,6 +36,7 @@
 .wb-draw-swatch { display: inline-block; width: 11px; height: 11px; margin-right: 5px; border: 1px solid var(--border); border-radius: 3px; vertical-align: -1px; }
 .wb-map-lines polyline { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 8 5; vector-effect: non-scaling-stroke; }
 .wb-map-pin { position: absolute; width: 0; height: 0; }
+.wb-map-enter, .wb-map-unpin { display: flex; align-items: center; justify-content: center; }
 .wb-map-enter { position: absolute; left: 12px; top: 10px; width: 22px; height: 22px; padding: 0; line-height: 1; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-panel); color: var(--text-main); cursor: pointer; }
 .wb-map-dot { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; padding: 0; border: 2px solid #fff; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; cursor: grab; touch-action: none; }
 .wb-map-name { position: absolute; left: 14px; top: -10px; white-space: nowrap; padding: 1px 6px; border-radius: 4px; background: var(--bg-panel); color: var(--text-main); font-size: 12px; pointer-events: none; }

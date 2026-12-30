@@ -39,7 +39,8 @@ test("interieurs: meubler une carte et y entrer depuis le lieu", async () => {
     await page.locator("#wb-ws-tab-map").click();
     const map = page.locator(".wb-map");
     await map.locator("[data-map=salle]").click();
-    await map.locator("[data-place-link]").selectOption("item_port");
+    await map.locator("#wbMapPlaceLink").click();
+    await page.locator(".ui-ss-panel .ui-select-option").nth(1).click();
     await map.locator(".wb-map-inside").click();
     await expect(map.locator("[data-tool=sea]")).toBeHidden();
     await map.locator("[data-tool=wood]").click();

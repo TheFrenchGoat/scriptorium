@@ -84,6 +84,7 @@ export function CustomWbTypeModal({
   const [icon, setIcon] = useState(DEFAULT_ICON);
   const [color, setColor] = useState(DEFAULT_COLOR);
   const [fields, setFields] = useState<FieldDraft[]>([]);
+  const [draggedId, setDraggedId] = useState<number | null>(null);
 
   const editedBuiltin = editingSlug ? controller.data().wbCategories?.[editingSlug]?.builtin ?? (['character', 'place', 'object', 'animal', 'other'].includes(editingSlug) ? (editingSlug as BuiltinWbType) : undefined) : undefined;
 
@@ -142,14 +143,48 @@ export function CustomWbTypeModal({
     setFields(created.fields.map((field) => ({ ...draft(field), existingKey: field.key })));
   };
 
-  /** Ajoute les rubriques absentes, chacune a la fin de sa partie. */
+  // Types crees ou modifies dans les autres projets, a reprendre ici.
+  const otherTypes = open ? controller.otherProjectTypes() : [];
+
+  /** Brouillons des rubriques d un type d un autre projet. */
+  const foreignDrafts = (definition: WbCategoryDef): FieldDraft[] =>
+    (definition.fields ?? []).map((field) => {
+      const found = definition.builtin ? WB_BUILTIN_FIELDS[definition.builtin].find((entry) => entry.key === field.key) : undefined;
+      const label = field.label && field.label !== field.key ? field.label : found ? pickText(found.label, lang) : field.label || field.key;
+      // Un type de fiche absent de ce projet : toutes les fiches sont proposees.
+      const known = field.referenceCategory && controller.data().wbCategories?.[field.referenceCategory];
+      return { ...draft({ ...field, label, referenceCategory: known ? field.referenceCategory : '' }), label };
+    });
+
+  const foreignLabel = (index: number): string => {
+    const entry = otherTypes[index];
+    const name = entry.definition.label || (entry.definition.builtin ? t(('wbLabel_' + entry.definition.builtin) as never) : entry.slug);
+    return name + ' \u2014 ' + entry.project;
+  };
+  const foreignOptions = otherTypes.map((entry, index) => ({ value: 'projet:' + index, label: foreignLabel(index), icon: entry.definition.icon || DEFAULT_ICON }));
+
+  const chooseTemplate = (value: string) => {
+    if (!value.startsWith('projet:')) return applyPreset(value);
+    const entry = otherTypes[Number(value.slice(7))];
+    if (!entry) return;
+    setName(entry.definition.label || (entry.definition.builtin ? t(('wbLabel_' + entry.definition.builtin) as never) : entry.slug));
+    setIcon(entry.definition.icon || DEFAULT_ICON);
+    setColor(entry.definition.color || DEFAULT_COLOR);
+    setFields(foreignDrafts(entry.definition));
+  };
+
   const addMissing = (list: { key: string; type: WbFieldType; label: { fr: string; en: string }; section?: string }[]) =>
+    addDrafts(list.map((field) => {
+      const label = pickText(field.label, lang);
+      return { ...draft({ label, type: field.type, section: field.section }), label, existingKey: field.key };
+    }));
+
+  /** Ajoute les rubriques absentes, chacune a la fin de sa partie. */
+  const addDrafts = (list: FieldDraft[]) =>
     setFields((prev) => {
       const next = prev.slice();
-      list.forEach((field) => {
-        const label = pickText(field.label, lang);
-        if (next.some((other) => other.existingKey === field.key || other.label.trim().toLowerCase() === label.toLowerCase())) return;
-        const added = { ...draft({ label, type: field.type, section: field.section }), label, existingKey: field.key };
+      list.forEach((added) => {
+ if (next.some((other) => other.existingKey === added.existingKey || other.label.trim().toLowerCase() === added.label.toLowerCase())) return;
  let at = next.length;
         for (let i = next.length - 1; i >= 0; i -= 1) {
           if (added.section && next[i].section === added.section) {
@@ -170,6 +205,21 @@ export function CustomWbTypeModal({
       [next[index], next[target]] = [next[target], next[index]];
       return next;
     });
+
+  /** La rubrique tenue a la souris prend la place de celle survolee. */
+  const dragOver = (event: React.DragEvent, targetId: number) => {
+    if (draggedId === null) return;
+    event.preventDefault();
+    if (draggedId === targetId) return;
+    setFields((prev) => {
+      const from = prev.findIndex((field) => field.id === draggedId);
+      const to = prev.findIndex((field) => field.id === targetId);
+      if (from < 0 || to < 0) return prev;
+      const next = prev.slice();
+      next.splice(to, 0, ...next.splice(from, 1));
+      return next;
+    });
+  };
 
   // Types de fiches proposés pour un champ Référence.
   const builtinLabels: Record<BuiltinWbType, string> = {
@@ -309,9 +359,10 @@ export function CustomWbTypeModal({
      value=""
      options={[
        { value: '', label: en ? 'No template' : 'Aucun mod\u00e8le' },
-       ...WB_CATEGORY_PRESETS.map((preset) => ({ value: preset.id, label: pickText(preset.label, lang), icon: preset.icon }))
+       ...WB_CATEGORY_PRESETS.map((preset) => ({ value: preset.id, label: pickText(preset.label, lang), icon: preset.icon })),
+        ...foreignOptions
      ]}
-     onChange={applyPreset}
+     onChange={chooseTemplate}
    />
  </div>
       )}
@@ -369,15 +420,41 @@ export function CustomWbTypeModal({
      </button>
    </div>
         )}
-        <datalist id="customTypeSections">
+        {editingSlug && foreignOptions.length > 0 && (
+          <Select
+     block
+     id="customTypeForeign"
+     ariaLabel={en ? 'Take the fields of another project' : 'Reprendre les rubriques d\u2019un autre projet'}
+     value=""
+     options={[{ value: '', label: en ? 'Take the fields of another project\u2026' : 'Reprendre les rubriques d\u2019un autre projet\u2026' }, ...foreignOptions]}
+     onChange={(value) => {
+       const entry = otherTypes[Number(value.slice(7))];
+       if (entry) addDrafts(foreignDrafts(entry.definition));
+     }}
+          />
+        )}
+ <datalist id="customTypeSections">
    {Object.keys(WB_SECTION_LABELS).map((id) => (
             <option key={id} value={sectionLabel(id, lang)} />
           ))}
         </datalist>
         <div className="custom-type-fields-list">
           {fields.map((field, index) => (
-            <div key={field.id}>
-              <div className="custom-type-field-row">
+     <div key={field.id} className={draggedId === field.id ? 'is-dragging' : undefined} onDragOver={(event) => dragOver(event, field.id)} onDrop={(event) => { if (draggedId !== null) event.preventDefault(); setDraggedId(null); }}>
+       <div className="custom-type-field-row">
+  <span
+    className="custom-type-grip"
+    draggable
+    title={en ? 'Drag to move' : 'Glisser pour d\u00e9placer'}
+           onDragStart={(event) => {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', field.label);
+      setDraggedId(field.id);
+    }}
+    onDragEnd={() => setDraggedId(null)}
+         >
+    <Icon name="more" size={14} />
+         </span>
                 <input
                   type="text"
                   className="custom-type-field-label"

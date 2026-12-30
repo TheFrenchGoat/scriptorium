@@ -3,7 +3,7 @@
 //
 // Le <select> natif ouvre une liste dessinée par Windows, que le CSS ne peut
 // presque pas modifier : elle ne suit donc pas le thème. Ce composant reprend
-// l'aspect des menus de l'atelier (CardsSelect) :
+// l'aspect des autres menus :
 // - clic, Entrée, Espace ou flèches : ouvre la liste ;
 // - flèches, Début, Fin : déplacent la surbrillance ; Entrée valide ;
 // - Échap ferme la liste sans fermer la fenêtre ou l'atelier ;

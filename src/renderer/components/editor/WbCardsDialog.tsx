@@ -4,6 +4,7 @@
 import React, { useState } from "react";
 import { useI18n } from "../../i18n";
 import { wbAllTags, wbTagsOf, wbTypeSlugs } from "../../lib/wb-view";
+import { findWbItemByName } from "../../lib/wb-migration";
 import { Modal } from "../common/Modal";
 import { Select } from "../common/Select";
 import type { EditorController } from "./useEditorController";
@@ -62,6 +63,8 @@ export function WbCardsDialog({ controller, request, onClose, onCreated }: WbCar
       onCreated(id, type);
     } else if (request.mode === "rename") {
       const name = text.trim();
+      const taken = findWbItemByName(world, name);
+      if (!name || (taken && taken.id !== request.id)) return setFailed(true);
       if (name !== target?.name && !(await controller.renameItem(request.id, name, "world"))) return setFailed(true);
     } else if (request.mode === "type") {
       if (type !== target?.wbType && !(await controller.setWbType(request.id, type))) return;

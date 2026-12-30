@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useI18n } from "../../i18n";
 import { WB_TRANSPORTS, wbDistanceKm, wbFormatKm, wbFormatTime, wbParseKm } from "../../../shared/wb-travel";
 import type { WbPoint } from "../../../shared/wb-map";
+import { SearchSelect } from "../common/SearchSelect";
 import type { EditorController } from "./useEditorController";
 
 export function WbMapScalePanel({ controller, mapId, ratio, pins, stops }: {
@@ -44,10 +45,13 @@ export function WbMapScalePanel({ controller, mapId, ratio, pins, stops }: {
     </ul>
   );
   const choice = (value: string, change: (id: string) => void, label: string): React.ReactElement => (
-    <select className="wb-map-name-input" aria-label={label} value={pins[value] ? value : ""} onChange={(event) => change(event.target.value)}>
-      <option value="">{label}</option>
-      {placed.map((id) => (<option key={id} value={id}>{data.world[id].name}</option>))}
-    </select>
+    <SearchSelect
+      ariaLabel={label}
+      placeholder={label}
+      value={pins[value] ? value : ""}
+      options={placed.map((id) => ({ value: id, label: data.world[id].name, icon: controller.registry.iconFor(data.world[id]), image: data.world[id].iconImage }))}
+      onChange={change}
+    />
   );
   return (
     <div className="wb-map-section" data-scale>

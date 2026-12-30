@@ -184,8 +184,13 @@
   cursor: pointer;
 }
 
-.wb-rel-control .wb-cards-dd {
+.wb-rel-control .ui-select {
   min-width: 170px;
+}
+
+.wb-rel-control .ui-select-btn {
+  width: 100%;
+  padding: 5px 8px 5px 10px;
 }
 
 .wb-rel-check {
@@ -557,16 +562,6 @@
   font-weight: 600;
 }
 
-.wb-rel-field .wb-rel-dd,
-.wb-rel-field .wb-cards-dd {
-  width: 100%;
-}
-
-.wb-rel-field .wb-rel-dd > button,
-.wb-rel-field .wb-cards-dd > button {
-  width: 100%;
-}
-
 .wb-rel-swap {
   align-self: center;
   display: inline-flex;
@@ -633,12 +628,6 @@ textarea.wb-rel-note {
   font-size: 0.9em;
 }
 
-.wb-rel-confirm-text {
-  margin: 0;
-  color: var(--text-main);
-  line-height: 1.5;
-}
-
 /* Boutons du pied de fenêtre */
 
 .modal-buttons .wb-rel-modal-primary,
@@ -673,41 +662,6 @@ textarea.wb-rel-note {
 
 .modal-buttons .wb-rel-modal-danger:first-child:not(:last-child) {
   margin-right: auto;
-}
-
-/* ---------- Menus déroulants (complément de wb-cards.css) ---------- */
-
-.wb-rel-dd-placeholder {
-  color: var(--text-muted);
-  font-style: italic;
-}
-
-.wb-rel-dd-group {
-  padding: 7px 10px 3px;
-  color: var(--text-muted);
-  font-size: 0.74em;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: default;
-  pointer-events: none;
-}
-
-.wb-rel-dd-group:not(:first-child) {
-  margin-top: 4px;
-  border-top: 1px solid var(--border);
-}
-
-/* La liste s'affiche au-dessus des champs suivants de la fenêtre */
-.wb-rel-form .wb-cards-dd-list {
-  z-index: 60;
-  max-height: 240px;
-  overflow-y: auto;
-}
-
-/* Laisse la liste dépasser du cadre de la fenêtre au lieu d'être coupée */
-.modal-content:has(.wb-rel-form) {
-  overflow: visible;
 }
 
 /* ---------- Animations réduites ---------- */

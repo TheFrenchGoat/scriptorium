@@ -92,10 +92,10 @@ function timelineOnDisk(dataDir: string): string[] {
 
 // Choisit une fiche dans une liste de la fenetre Relation.
 async function pickInRelSelect(page: Page, labelStart: string, name: string): Promise<void> {
-  const button = page.locator(".modal button.wb-cards-dd-btn[aria-label^=" + Q + labelStart + Q + "]");
+  const button = page.locator(".modal button.ui-select-btn[aria-label^=" + Q + labelStart + Q + "]");
   await expect(button).toBeVisible();
   await button.click();
-  const option = page.locator(".wb-rel-dd.open li").filter({ hasText: name }).first();
+  const option = page.locator(".ui-ss-panel .ui-select-option").filter({ hasText: name }).first();
   await expect(option).toBeVisible();
   await option.click();
   await expect(button).toContainText(name);

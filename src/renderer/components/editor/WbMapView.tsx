@@ -7,6 +7,10 @@ import { pushWbHistory, useWbHistoryVersion } from "../../lib/wb-history";
 import { openWbPanel } from "../../lib/wb-panel";
 import type { EditorController } from "./useEditorController";
 import "./wb-map.css";
+import { useDialogs } from "../common/Dialogs";
+import { Icon } from "../common/Icon";
+import { SearchSelect } from "../common/SearchSelect";
+import { WbMapPlacing } from "./WbMapPlacing";
 import { WbMapScalePanel } from "./WbMapScale";
 import { useWbDrawing } from "./WbMapDrawing";
 import { writeWbDrawing } from "../../../shared/wb-draw";
@@ -36,6 +40,7 @@ function blankPage(): string {
 
 export function WbMapView({ controller }: { controller: EditorController }): React.ReactElement {
   const { lang } = useI18n();
+  const { showConfirm } = useDialogs();
   const say = (fr: string, en: string): string => (lang === "en" ? en : fr);
   useWbHistoryVersion();
   const [choice, setChoice] = useState(lastMap);
@@ -44,7 +49,6 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
   const [limited, setLimited] = useState(true);
   const [zoom, setZoom] = useState(100);
   const [drag, setDrag] = useState<Drag | null>(null);
-  const [confirmRemove, setConfirmRemove] = useState(false);
   const [error, setError] = useState("");
   const [exported, setExported] = useState("");
   const [ratio, setRatio] = useState(1.5);
@@ -111,7 +115,6 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
     setChoice(id);
     setPlacing(null);
     setDrag(null);
-    setConfirmRemove(false);
     setError("");
     draw.clearSelection();
     setExported("");
@@ -161,12 +164,11 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
     setMaps(list.concat([{ id, name: say("Carte ", "Map ") + String(list.length + 2) }]));
     select(id);
   };
-  const removeCurrent = (): void => {
-    if (!confirmRemove) {
-      setConfirmRemove(true);
-      return;
-    }
-    setConfirmRemove(false);
+  const removeCurrent = async (): Promise<void> => {
+    const question = mapId === MAIN
+      ? say("Retirer l\u2019image de \u00ab " + mapName + " \u00bb ? Les fiches pos\u00e9es dessus sont gard\u00e9es.", "Remove the image of \"" + mapName + "\"? The sheets placed on it are kept.")
+      : say("Supprimer la carte \u00ab " + mapName + " \u00bb ? Les fiches sont gard\u00e9es.", "Delete the map \"" + mapName + "\"? The sheets are kept.");
+    if (!(await showConfirm(question))) return;
     if (mapId === MAIN) {
       controller.setWbMapImage(undefined);
     } else {
@@ -184,7 +186,6 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
   };
 
   const places = Object.entries(world).filter(([, item]) => item.wbType === "place");
-  const unplaced = places.filter(([id]) => !pins[id]);
   const travelers = Object.entries(world).filter(([, item]) => (item.states ?? []).some((state) => state.field === "@place"));
   const screenplay = data.screenplay;
   const order = controller.isScreenplayProject() && screenplay ? screenplay.scenes.map((scene) => scene.id) : Object.keys(data.chapters);
@@ -234,7 +235,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
           {[{ id: MAIN, name: mainName }, ...maps].map((map) => (
             <button key={map.id} type="button" data-map={map.id} className={"wb-map-btn" + (mapId === map.id ? " is-active" : "")} onClick={() => select(map.id)}>{map.name}</button>
           ))}
-          <button type="button" className="wb-map-btn wb-map-new" onClick={addMap}>{say("+ Nouvelle carte", "+ New map")}</button>
+          <button type="button" className="wb-map-btn wb-map-new" onClick={addMap}><Icon name="plus" size={14} /> {say("Nouvelle carte", "New map")}</button>
         </div>
         <span className="wb-map-spacer" />
         <input key={mapId + mapName} type="text" className="wb-map-name-input" maxLength={80} aria-label={say("Nom de la carte", "Map name")} title={say("Nom de la carte", "Map name")} defaultValue={mapName}
@@ -245,15 +246,15 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
           {image ? say("Changer d\u2019image", "Change the image") : say("Importer une image", "Import an image")}
         </button>
         {(image || mapId !== MAIN) && (
-          <button type="button" className="wb-map-btn wb-map-remove" onClick={removeCurrent}>
-            {confirmRemove ? say("Cliquez encore pour confirmer", "Click again to confirm") : mapId === MAIN ? say("Retirer l\u2019image", "Remove the image") : say("Supprimer la carte", "Delete the map")}
+          <button type="button" className="wb-map-btn wb-map-remove" onClick={() => void removeCurrent()}>
+            {mapId === MAIN ? say("Retirer l\u2019image", "Remove the image") : say("Supprimer la carte", "Delete the map")}
           </button>
         )}
         {image && (
           <>
-            <button type="button" className="wb-map-btn" aria-label="Zoom -" onClick={() => setZoom(Math.max(25, zoom - 25))}>-</button>
+            <button type="button" className="wb-map-btn" aria-label="Zoom -" onClick={() => setZoom(Math.max(25, zoom - 25))}><Icon name="minus" size={14} /></button>
             <span>{zoom}%</span>
-            <button type="button" className="wb-map-btn" aria-label="Zoom +" onClick={() => setZoom(Math.min(300, zoom + 25))}>+</button>
+            <button type="button" className="wb-map-btn" aria-label="Zoom +" onClick={() => setZoom(Math.min(300, zoom + 25))}><Icon name="plus" size={14} /></button>
             <button type="button" className="wb-map-btn wb-map-export" onClick={exportImage}>{say("Exporter en image", "Export as image")}</button>
           </>
         )}
@@ -270,16 +271,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
           <aside className="wb-map-side">
             {draw.tools}
             <WbMapScalePanel controller={controller} mapId={mapId} ratio={ratio} pins={pins} stops={route.map((step) => pins[step.place])} />
-            <div className="wb-map-section">
-              <span className="wb-map-label">{say("Lieux \u00e0 placer", "Places to put")}</span>
-              {places.length === 0 && <span>{say("Cr\u00e9ez d\u2019abord une fiche de lieu.", "Create a place sheet first.")}</span>}
-              {places.length > 0 && unplaced.length === 0 && <span>{say("Tous plac\u00e9s.", "All placed.")}</span>}
-              <div className="wb-map-grid">
-                {unplaced.map(([id, item]) => (
-                  <button key={id} type="button" data-place={id} className={"wb-map-btn" + (placing === id ? " is-active" : "")} onClick={() => setPlacing(placing === id ? null : id)}>{item.name}</button>
-                ))}
-              </div>
-            </div>
+     <WbMapPlacing controller={controller} pins={pins} placing={placing} onPlace={setPlacing} />
             {travelers.length > 0 && (
               <div className="wb-map-section">
                 <span className="wb-map-label">{say("Trajet", "Route")}</span>
@@ -306,10 +298,13 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
             {mapId !== MAIN && (
               <div className="wb-map-section">
                 <span className="wb-map-label">{say("Int\u00e9rieur du lieu", "Inside of the place")}</span>
-                <select className="wb-map-name-input" data-place-link value={extra?.place ?? ""} onChange={(event) => linkPlace(event.target.value)}>
-                  <option value="">{say("Aucun", "None")}</option>
-                  {places.map(([id, item]) => (<option key={id} value={id}>{item.name}</option>))}
-                </select>
+  <SearchSelect
+           id="wbMapPlaceLink"
+    ariaLabel={say("Int\u00e9rieur du lieu", "Inside of the place")}
+    value={extra?.place ?? ""}
+    options={[{ value: "", label: say("Aucun", "None") }, ...places.map(([id, item]) => ({ value: id, label: item.name, icon: controller.registry.iconFor(item), image: item.iconImage }))]}
+    onChange={linkPlace}
+         />
               </div>
             )}
           </aside>
@@ -372,15 +367,15 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
                       </button>
                       <span className="wb-map-name">{item.name}</span>
                       {inner && (
-                        <button type="button" className="wb-map-enter" title={say("Voir l\u2019int\u00e9rieur", "Show the inside")} aria-label={say("Voir l\u2019int\u00e9rieur", "Show the inside")} onClick={() => { select(inner.id); draw.setInside(true); }}>{"\u2302"}</button>
+                        <button type="button" className="wb-map-enter" title={say("Voir l\u2019int\u00e9rieur", "Show the inside")} aria-label={say("Voir l\u2019int\u00e9rieur", "Show the inside")} onClick={() => { select(inner.id); draw.setInside(true); }}><Icon name="home" size={14} /></button>
                       )}
-                      <button type="button" className="wb-map-unpin" title={say("Retirer de la carte", "Remove from the map")} aria-label={say("Retirer de la carte", "Remove from the map")} onClick={() => setPin(id, null)}>x</button>
+                      <button type="button" className="wb-map-unpin" title={say("Retirer de la carte", "Remove from the map")} aria-label={say("Retirer de la carte", "Remove from the map")} onClick={() => setPin(id, null)}><Icon name="close" size={10} /></button>
                     </div>
                   );
                 })}
               </div>
             </div>
-            <div className="wb-map-hint">{placing ? say("Cliquez maintenant sur la carte pour placer le lieu.", "Now click on the map to put the place.") : draw.hint}</div>
+            <div className="wb-map-hint">{placing ? say("Cliquez maintenant sur la carte pour poser la fiche.", "Now click on the map to put the sheet.") : draw.hint}</div>
           </div>
         </div>
       )}
