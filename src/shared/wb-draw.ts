@@ -168,7 +168,7 @@ function eraseWbBase(drawing: WbDrawing, x: number, y: number, ratio: number): W
   const texts = drawing.texts ?? [];
   for (let i = texts.length - 1; i >= 0; i -= 1) {
     const s = texts[i];
-    if (s && Math.abs(x - s.x) <= s.s.length * s.w * 0.3 && Math.abs(y - s.y) / ratio <= s.w / 2) return { ...drawing, texts: texts.filter((_, n) => n !== i) };
+    if (s && Math.abs(x - s.x) <= s.s.length * s.w * 0.3 && Math.abs(y - s.y) / ratio <= Math.max(s.w, 0.016) / 2) return { ...drawing, texts: texts.filter((_, n) => n !== i) };
   }
   for (let i = drawing.stamps.length - 1; i >= 0; i -= 1) {
     const s = drawing.stamps[i];

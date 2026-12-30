@@ -47,6 +47,12 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* Mode concentration : les boutons flottants (Session, Quitter) ont leur
+   place au-dessus, pour ne pas couvrir la croix de fermeture. */
+html.focus-mode .wb-ws {
+  padding-top: 48px;
+}
+
 .wb-ws-title {
   display: inline-flex;
   align-items: center;

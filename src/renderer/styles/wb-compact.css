@@ -260,24 +260,13 @@
   cursor: grab;
 }
 
-/* Actions de ligne : visibles au survol ou au clavier */
+/* Menu « … » de chaque ligne : toujours visible */
 .wb-side-panel-row-actions {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: 1px;
   padding-right: 3px;
-  opacity: 0;
-  transition: opacity 0.12s ease;
-}
-
-.wb-folder-head:hover .wb-side-panel-row-actions,
-.wb-folder-head:focus-within .wb-side-panel-row-actions,
-.ui-popmenu-btn.is-open,
-.wb-side-panel-row-actions:has(.is-open),
-.wb-side-panel-row:hover .wb-side-panel-row-actions,
-.wb-side-panel-row:focus-within .wb-side-panel-row-actions {
-  opacity: 1;
 }
 
 .wb-side-panel-row-btn {

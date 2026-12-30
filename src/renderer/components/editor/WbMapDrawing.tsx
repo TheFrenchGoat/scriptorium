@@ -26,7 +26,7 @@ const BRUSH = [0.02, 0.05, 0.1];
 const STAMP = [0.03, 0.05, 0.08];
 const PIECE = [0.04, 0.07, 0.11];
 const WALL = [0.004, 0.008, 0.016];
-const TEXT = [0.022, 0.034, 0.055];
+const TEXT = [0.008, 0.013, 0.022, 0.034, 0.055];
 const GRID = 40;
 
 const isTerrain = (tool: Tool): tool is WbTerrain => (WB_TERRAINS as readonly string[]).includes(tool ?? "");
@@ -160,6 +160,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const [turn, setTurn] = useState(0);
   const [grid, setGrid] = useState(false);
   const [label, setLabel] = useState("");
+  const [textSize, setTextSize] = useState(3);
   const [floorKind, setFloorKind] = useState<WbFloorKind>("wood");
   const [hover, setHover] = useState<WbPoint | null>(null);
   const [sel, setSel] = useState<Sel | null>(null);
@@ -316,7 +317,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       } else if (tool === "text") {
         const texts = current.texts ?? [];
         const s = label.trim().slice(0, 80);
-        if (s && texts.length < 1000) save({ ...current, texts: texts.concat({ ...spot, w: TEXT[size] ?? 0.034, s }) });
+        if (s && texts.length < 1000) save({ ...current, texts: texts.concat({ ...spot, w: TEXT[textSize] ?? 0.034, s }) });
       } else if (isStamp(tool)) {
         if (current.stamps.length < 3000) save({ ...current, stamps: current.stamps.concat({ r: turn, k: tool, ...spot, w: STAMP[size] ?? 0.05 }) });
       } else if (isPiece(tool)) {
@@ -448,7 +449,11 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
           <button type="button" data-style="color" aria-pressed={!old && !space} className={"wb-map-btn" + (old || space ? "" : " is-active")} onClick={() => { const next: WbDrawing = { ...current }; delete next.style; if (old || space) save(next); }}>{say("Couleurs", "Colors")}</button>
           <button type="button" data-style="parchment" aria-pressed={old} className={"wb-map-btn" + (old ? " is-active" : "")} onClick={() => { if (!old) save({ ...current, style: "parchment" }); }}>{say("Parchemin", "Parchment")}</button>
           <button type="button" data-style="space" aria-pressed={space} className={"wb-map-btn" + (space ? " is-active" : "")} onClick={() => { if (!space) save({ ...current, style: "space" }); }}>{say("Espace", "Space")}</button>
-          {old && (["title", "compass"] as const).map((key) => (<button key={key} type="button" data-decor={key} title={say("Afficher ou masquer. Avec Selection, glissez-le pour le deplacer.", "Show or hide. With Select, drag it to move it.")} aria-pressed={current.decor?.[key] !== false} className={"wb-map-btn" + (current.decor?.[key] === false ? "" : " is-active")} onClick={() => toggleDecor(key)}>{key === "title" ? say("Titre", "Title") : say("Boussole", "Compass")}</button>))}
+               </div>
+      ))}
+      {old && section(say("D\u00e9corations", "Decorations"), (
+        <div className="wb-map-grid">
+   {(["title", "compass"] as const).map((key) => (<button key={key} type="button" data-decor={key} title={say("Afficher ou masquer. Avec Selection, glissez-le pour le deplacer.", "Show or hide. With Select, drag it to move it.")} aria-pressed={current.decor?.[key] !== false} className={"wb-map-btn" + (current.decor?.[key] === false ? "" : " is-active")} onClick={() => toggleDecor(key)}>{key === "title" ? say("Titre", "Title") : say("Boussole", "Compass")}</button>))}
         </div>
       ))}
       {section(say("Outils", "Tools"), (
@@ -462,7 +467,14 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
             <button type="button" data-grid aria-pressed={grid} className={"wb-map-btn" + (grid ? " is-active" : "")} onClick={() => setGrid(!grid)}>{say("Quadrillage", "Grid")}</button>
           </div>
           {tool === "text" && (<input type="text" className="wb-map-name-input" data-text-input maxLength={80} aria-label={say("Texte \u00e0 poser", "Text to place")} placeholder={say("Votre texte", "Your text")} value={label} onChange={(event) => setLabel(event.target.value)} />)}
-          {(isTerrain(tool) || isStamp(tool) || tool === "wall" || tool === "text") && sizes(false)}
+          {(isTerrain(tool) || isStamp(tool) || tool === "wall") && sizes(false)}
+          {tool === "text" && (
+     <div className="wb-map-grid wb-map-text-sizes">
+       {[say("Minuscule", "Tiny"), say("Tr\u00e8s petit", "Very small"), say("Petit", "Small"), say("Moyen", "Medium"), say("Grand", "Large")].map((text, index) => (
+  <button key={text} type="button" data-text-size={index} aria-pressed={textSize === index} className={"wb-map-btn" + (textSize === index ? " is-active" : "")} onClick={() => setTextSize(index)}>{text}</button>
+       ))}
+            </div>
+          )}
         </>
       ))}
       {selected && section(say("\u00c9l\u00e9ment choisi", "Selected item"), (

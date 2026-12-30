@@ -12,6 +12,7 @@
 .wb-map-places .wb-map-btn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-map-side .ui-select { margin-top: 4px; }
 .wb-map-side .ui-select-btn { width: 100%; padding: 5px 8px; font-size: 13px; }
+.wb-map-text-sizes { margin-top: 4px; }
 .wb-map-row { display: flex; gap: 4px; margin-top: 4px; }
 .wb-map-row > * { flex: 1 1 0; }
 .wb-map-btn { padding: 5px 8px; font: inherit; font-size: 13px; cursor: pointer; color: var(--text-main); background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius); }
