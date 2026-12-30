@@ -410,7 +410,9 @@ export const fr = {
   // PANNEAU DES FICHES
   // -------------------------------------------------------------------------
 
-  wbFolderNew: "Nouveau dossier",
+    wbNameTaken: "Une fiche porte d\u00e9j\u00e0 ce nom.",
+    wbNameEmpty: "Donnez un nom \u00e0 la fiche.",
+    wbFolderNew: "Nouveau dossier",
   wbFolderRename: "Renommer le dossier",
   wbFolderDelete: "Supprimer le dossier",
   wbFolderDeleteText: "Les fiches de ce dossier sont gard\u00e9es et reviennent dans la liste.",
@@ -1832,7 +1834,9 @@ export const en: Record<TranslationKey, string> = {
   // SHEETS PANEL
   // -------------------------------------------------------------------------
 
-  wbFolderNew: "New folder",
+    wbNameTaken: "Another sheet already has this name.",
+    wbNameEmpty: "Give the sheet a name.",
+    wbFolderNew: "New folder",
   wbFolderRename: "Rename folder",
   wbFolderDelete: "Delete folder",
   wbFolderDeleteText: "The sheets in this folder are kept and go back to the list.",

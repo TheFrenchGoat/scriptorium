@@ -8,7 +8,7 @@ import { WbIconContent } from "../common/WbItemIcon";
 import type { SearchSelectOption } from "../common/SearchSelect";
 import type { WbItem } from "../../../shared/types";
 import type { EditorController } from "./useEditorController";
-import { openWbPanel } from "./WbSidePanel";
+import { openWbPanel } from "../../lib/wb-panel";
 
 const FOLDED_KEY = "scriptorium.wbSheet.folded";
 

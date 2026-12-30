@@ -66,10 +66,8 @@ import type {
   EditorController
 } from './useEditorController';
 
-import {
-  WbSidePanel,
-  useWbPanelListener
-} from './WbSidePanel';
+import { WbSidePanel } from './WbSidePanel';
+import { useWbPanelListener } from '../../lib/wb-panel';
 
 import type {
   ChapterMeta,
@@ -289,6 +287,9 @@ export function Sidebar({
     type: WbType;
     name: string;
   } | null>(null);
+
+  // Nom vide ou deja pris : message sous la case.
+  const [newWbFailed, setNewWbFailed] = useState(false);
 
   const [
     renaming,
@@ -703,6 +704,7 @@ export function Sidebar({
       type,
       name: ''
     });
+    setNewWbFailed(false);
 
     window.setTimeout(() => {
       newWbInputRef.current
@@ -725,11 +727,11 @@ export function Sidebar({
       if (createdId) {
         setNewWbState(null);
 
-        /*
-         * La nouvelle fiche s’affiche directement dans la section.
-         */
-        setWorldCollapsed(false);
-        setSelectedWbId(createdId);
+        // La fiche s’ouvre dans un onglet : la liste reste visible à gauche.
+ setWorldCollapsed(false);
+ setSelectedWbId(null);
+      } else {
+ setNewWbFailed(true);
       }
     };
 
@@ -2028,9 +2030,11 @@ onOpenCustomTypeModal(category.slug);
           value={
             newWbState?.name ?? ''
           }
+   aria-invalid={newWbFailed}
           onChange={(event) => {
-            setNewWbState(
-              (previous) =>
+            setNewWbFailed(false);
+     setNewWbState(
+       (previous) =>
                 previous
                   ? {
                       ...previous,
@@ -2038,10 +2042,15 @@ onOpenCustomTypeModal(category.slug);
                         event.target
                           .value
                     }
-                  : previous
-            );
-          }}
-        />
+           : previous
+     );
+   }}
+ />
+        {newWbFailed && (
+          <div className="wb-sheet-rel-error" role="alert">
+     {newWbState?.name.trim() ? t('wbNameTaken') : t('wbNameEmpty')}
+   </div>
+        )}
       </Modal>
 
       {/* ----------------------------------------------------------------- */}

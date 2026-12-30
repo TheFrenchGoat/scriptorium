@@ -100,8 +100,7 @@
   padding: 8px 8px 6px;
 }
 
-.wb-side-panel-search,
-.wb-side-panel-filter {
+.wb-side-panel-search {
   width: 100%;
   box-sizing: border-box;
   padding: 6px 8px;
@@ -120,48 +119,13 @@
   opacity: 1;
 }
 
-.wb-side-panel-search:hover,
-.wb-side-panel-filter:hover {
+.wb-side-panel-search:hover {
   border-color: var(--text-muted);
 }
 
-.wb-side-panel-search:focus,
-.wb-side-panel-filter:focus {
+.wb-side-panel-search:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
-}
-
-/* Menu des types : flèche dessinée aux couleurs du thème */
-.wb-side-panel-filter {
-  -webkit-appearance: none;
-  appearance: none;
-  padding-right: 26px;
-  cursor: pointer;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
-    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
-  background-position:
-    calc(100% - 14px) 50%,
-    calc(100% - 9px) 50%;
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-}
-
-.wb-side-panel-filter:focus {
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--accent) 50%),
-    linear-gradient(135deg, var(--accent) 50%, transparent 50%);
-}
-
-/* Liste déroulante : couleurs du thème */
-.wb-side-panel-filter option {
-  color: var(--text-main);
-  background-color: var(--bg-panel);
-}
-
-.wb-side-panel-filter option:checked {
-  color: #ffffff;
-  background-color: var(--accent);
 }
 
 .wb-side-panel-filter-row {
@@ -170,9 +134,44 @@
   gap: 6px;
 }
 
-.wb-side-panel-filter-row .wb-side-panel-filter {
+.wb-side-panel-filter-row .wb-side-panel-search {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.wb-side-panel-tool {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.wb-side-panel-tool:hover {
+  color: var(--text-main);
+  background-color: var(--bg-hover);
+}
+
+.wb-side-panel-tool.is-active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.wb-side-panel-total {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.wb-section-panel {
+  overflow: hidden;
 }
 
 .wb-side-panel-count {
@@ -272,6 +271,10 @@
   transition: opacity 0.12s ease;
 }
 
+.wb-folder-head:hover .wb-side-panel-row-actions,
+.wb-folder-head:focus-within .wb-side-panel-row-actions,
+.ui-popmenu-btn.is-open,
+.wb-side-panel-row-actions:has(.is-open),
 .wb-side-panel-row:hover .wb-side-panel-row-actions,
 .wb-side-panel-row:focus-within .wb-side-panel-row-actions {
   opacity: 1;
@@ -385,6 +388,10 @@ body.resizing-panel.resizing-row * {
 /* Dossiers de fiches (1.8) */
 .wb-folder-head { display: flex; align-items: center; gap: 2px; border-radius: 5px; }
 .wb-folder-head:hover { background-color: var(--bg-hover); }
+.wb-folder-head.dragging { opacity: 0.45; }
+.wb-folder-head.is-over { background-color: var(--bg-hover); box-shadow: inset 0 0 0 1px var(--accent); }
+.wb-folder-out { position: sticky; bottom: 6px; margin: 6px 8px; padding: 10px; border: 1px dashed var(--accent); border-radius: 6px; background-color: var(--bg-panel); color: var(--text-main); font-size: 13px; text-align: center; }
+.wb-folder-out.is-over { background-color: var(--bg-hover); border-style: solid; }
 .wb-folder-toggle { display: flex; flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0; padding: 5px 6px; border: none; background: transparent; color: var(--text-main); font-family: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
 .wb-folder-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-folder-list { list-style: none; margin: 0 0 0 10px; padding: 0 0 0 6px; border-left: 1px solid var(--border); }

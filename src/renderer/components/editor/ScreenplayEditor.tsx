@@ -46,7 +46,7 @@ import { highlightWorldBuilding } from '../../lib/highlight';
 import { ScreenplayElementEditor } from './ScreenplayElementEditor';
 import { WB_OPEN_TAB_EVENT, type WbOpenTabEventDetail } from '../../lib/wb-events';
 
-import { openWbPanel } from './WbSidePanel';
+import { openWbPanel } from '../../lib/wb-panel';
 import { Icon } from '../common/Icon';
 
 import {

@@ -32,7 +32,8 @@ test("dossiers de fiches", async () => {
     await page.locator("#wbFolderConfirm").click();
     await expect(folders).toHaveCount(1);
     await alice.hover();
-    await alice.locator(".wb-folder-move").click();
+    await alice.locator(".wb-side-panel-menu").click();
+    await page.locator(".ui-popmenu .wb-folder-move").click();
     await page.locator(".wb-folder-choice").filter({ hasText: "Famille" }).click();
     await expect(inside).toContainText("Alice");
     await expect(inside).not.toContainText("Bob");
@@ -44,11 +45,13 @@ test("dossiers de fiches", async () => {
       const stored = (readConfig(app.dataDir) as Stored | null)?.projects?.[NAME];
       return [stored?.wbFolders?.length, typeof stored?.world?.item_e2e_a?.folderId];
     }).toEqual([1, "string"]);
-    await page.locator(".wb-folder-delete").click();
-    await page.locator("#wbFolderConfirm").click();
+    await page.locator(".wb-folder-head").hover();
+    await page.locator(".wb-folder-menu").click();
+    await page.locator(".ui-popmenu .wb-folder-delete").click();
+    await page.getByRole("button", { name: "Confirmer" }).click();
     await expect(folders).toHaveCount(0);
     await expect(alice).toHaveCount(1);
-    await page.locator(".wb-side-panel-count").first().click();
+    await page.locator(".wb-side-panel-list").click({ position: { x: 2, y: 2 } });
     await page.keyboard.press("Control+z");
     await expect(folders).toHaveCount(1);
     await expect(inside).toContainText("Alice");

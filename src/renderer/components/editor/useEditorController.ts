@@ -63,7 +63,7 @@ import {
 import { createStatusStore } from './editor-status';
 import { createTrailingThrottle } from './typing-helpers';
 import { getSceneTextMeasure } from '../../lib/screenplay';
-import { openWbPanel } from './WbSidePanel';
+import { openWbPanel } from '../../lib/wb-panel';
 import { WB_OPEN_TAB_EVENT, type WbOpenTabEventDetail } from '../../lib/wb-events';
 import { cloneWbData, pushWbHistory, type WbHistoryEntry } from '../../lib/wb-history';
 import type {

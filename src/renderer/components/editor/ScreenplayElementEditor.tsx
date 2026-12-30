@@ -50,9 +50,7 @@ import type {
   WbRegistry
 } from '../../lib/wb-registry';
 
-import {
-  openWbPanel
-} from './WbSidePanel';
+import { openWbPanel } from '../../lib/wb-panel';
 
 import {
   WB_OPEN_TAB_EVENT,

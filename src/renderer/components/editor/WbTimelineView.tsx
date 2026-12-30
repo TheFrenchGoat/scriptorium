@@ -44,7 +44,7 @@ import { clearRequestedTimelineItem, closeWbWorkspace, requestedTimelineItem, WB
 import { useDialogs } from '../common/Dialogs';
 import { deleteWbEvent, eventPlaces, WbEventDialog } from './WbEventDialog';
 import type { EditorController } from './useEditorController';
-import { openWbPanel } from './WbSidePanel';
+import { openWbPanel } from '../../lib/wb-panel';
 import './wb-timeline.css';
 
 interface WbTimelineViewProps {

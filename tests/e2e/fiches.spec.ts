@@ -60,7 +60,7 @@ test("explorateur des fiches : dossiers, glisser, copier, couper, supprimer", as
     await expect(tiles).toHaveCount(2);
     await tiles.first().click();
     await page.keyboard.press("Delete");
-    await view.locator(".wb-explorer-yes").click();
+    await page.getByRole("button", { name: "Confirmer" }).click();
     await expect(tiles).toHaveCount(2);
     await tiles.first().click({ button: "right" });
     await expect(view.locator(".wb-explorer-menu")).toBeVisible();

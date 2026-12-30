@@ -18,9 +18,10 @@ import { WbIconContent } from '../common/WbItemIcon';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '../../i18n';
-import type { BuiltinWbType, WbCategoryDef, WbField, WbItem } from '../../../shared/types';
+import type { WbItem } from '../../../shared/types';
+import { wbExcerpt } from '../../lib/wb-view';
 import type { EditorController } from './useEditorController';
-import { openWbPanel } from './WbSidePanel';
+import { openWbPanel } from '../../lib/wb-panel';
 import { isOverComment } from '../../lib/comment-hover';
 import './wb-hover.css';
 
@@ -67,20 +68,9 @@ interface CardPosition {
   placement: 'below' | 'above';
 }
 
-/**
- * Retire les balises éventuelles et les espaces en trop.
- */
-function plainText(value: string): string {
-  return value
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function truncate(value: string, max: number): string {
-  if (value.length <= max) return value;
-  return value.slice(0, max - 1).trimEnd() + '…';
+/** Une fenêtre est ouverte : pas d'aperçu derrière elle. */
+function modalOpen(): boolean {
+  return document.querySelector('.modal, .modal-overlay, .modal-backdrop') !== null;
 }
 
 /**
@@ -103,9 +93,6 @@ interface WbHoverPreviewProps {
 
 export function WbHoverPreview({ controller }: WbHoverPreviewProps) {
   const { t } = useI18n();
-
-  /** Traduction d'une clé construite (ex. wbField_<key>). */
-  const tr = (key: string): string => (t as unknown as (k: string) => string)(key);
 
   const [hover, setHover] = useState<HoverState | null>(null);
   const [position, setPosition] = useState<CardPosition | null>(null);
@@ -159,7 +146,7 @@ export function WbHoverPreview({ controller }: WbHoverPreviewProps) {
 
   function show(element: HTMLElement): void {
     const id = element.dataset.wbKey;
-    if (!id || !element.isConnected) return;
+    if (!id || !element.isConnected || modalOpen()) return;
     const { x, y } = pointer.current;
     if (isOverComment(document.elementFromPoint(x, y), x, y)) return;
     const world = controllerRef.current.data().world ?? {};
@@ -226,7 +213,7 @@ export function WbHoverPreview({ controller }: WbHoverPreviewProps) {
       // Pas d'aperçu pendant une sélection, la frappe ou une modale.
       if (event.buttons !== 0) return;
       if (Date.now() - lastKeyAt.current < TYPING_PAUSE) return;
-      if (document.querySelector('.modal-overlay, .modal-backdrop')) return;
+      if (modalOpen()) return;
 
       clearShow();
       pendingEl.current = mention;
@@ -335,86 +322,15 @@ export function WbHoverPreview({ controller }: WbHoverPreviewProps) {
 
   const data = controller.data();
   const world: Record<string, WbItem> = data.world ?? {};
-  const categories: Record<string, WbCategoryDef> = data.wbCategories ?? {};
   const item = world[hover.id];
   if (!item) return null;
 
-  const builtinLabels: Record<BuiltinWbType, string> = {
-    character: t('wbLabel_character'),
-    place: t('wbLabel_place'),
-    object: t('wbLabel_object'),
-    animal: t('wbLabel_animal'),
-    other: t('wbLabel_other'),
-  };
-
-  function isBuiltinSlug(slug: string): slug is BuiltinWbType {
-    return Object.prototype.hasOwnProperty.call(builtinLabels, slug);
-  }
-
-  function categoryLabel(slug: string): string {
-    const def = categories[slug];
-    if (def && def.label && def.label.trim()) {
-      return def.label;
-    }
-    const builtin = def?.builtin ?? (isBuiltinSlug(slug) ? slug : undefined);
-    if (builtin) {
-      return builtinLabels[builtin];
-    }
-    return slug;
-  }
-
-  function fieldLabel(slug: string, field: WbField): string {
-    const def = categories[slug];
-    if (def?.builtin && (!field.label || field.label === field.key)) {
-      const key = 'wbField_' + field.key;
-      const translated = tr(key);
-      if (translated && translated !== key) return translated;
-    }
-    return def?.builtin ? controller.registry.fieldLabel(slug, field) : field.label || field.key;
-  }
-
-  function fieldsOf(target: WbItem): WbField[] {
-    const def = categories[target.wbType];
-    if (def && Array.isArray(def.fields) && def.fields.length > 0) {
-      return controller.registry.fieldsFor(target.wbType);
-    }
-    return Object.keys(target.content ?? {}).map((key) => ({
-      key,
-      label: key,
-      type: 'text' as const,
-    }));
-  }
-
-  function fieldValue(target: WbItem, field: WbField): string {
-    const raw = target.content?.[field.key];
-    if (typeof raw !== 'string' || !raw.trim()) return '';
-    if (field.type === 'reference') {
-      return world[raw]?.name ?? '';
-    }
-    if (field.type === "references") {
-      return raw.split(",").map((id) => world[id.trim()]?.name ?? "").filter((name) => name !== "").join(", ");
-    }
-    if (field.type === "checkbox") {
-      return raw === "1" ? t("wbFieldYes") : "";
-    }
-    return plainText(raw);
-  }
-
-  const icon = item.icon || categories[item.wbType]?.icon || '📄';
-  const color = item.color || categories[item.wbType]?.color || 'var(--accent)';
+  const { registry } = controller;
+  const icon = registry.iconFor(item);
+  const color = registry.colorFor(item);
   const aliases = (item.aliases ?? []).filter((alias) => alias.trim());
 
-  const excerpt: { key: string; label: string; value: string }[] = [];
-  for (const field of fieldsOf(item)) {
-    if (excerpt.length >= EXCERPT_COUNT) break;
-    const value = fieldValue(item, field);
-    if (!value) continue;
-    excerpt.push({
-      key: field.key,
-      label: fieldLabel(item.wbType, field),
-      value: truncate(value, EXCERPT_LENGTH),
-    });
-  }
+  const excerpt = wbExcerpt(registry, world, item, EXCERPT_COUNT, EXCERPT_LENGTH).lines;
 
   const itemId = item.id || hover.id;
 
@@ -468,7 +384,7 @@ export function WbHoverPreview({ controller }: WbHoverPreviewProps) {
         <span className="wb-hover-icon"><WbIconContent icon={icon} image={item.iconImage} /></span>
         <span className="wb-hover-titles">
           <span className="wb-hover-name">{item.name}</span>
-          <span className="wb-hover-type">{categoryLabel(item.wbType)}</span>
+          <span className="wb-hover-type">{controller.registry.labelFor(item.wbType)}</span>
         </span>
       </span>
       {aliases.length > 0 && (

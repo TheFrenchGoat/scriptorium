@@ -29,7 +29,7 @@ import { cloneWbData, pushWbHistory, useWbHistoryVersion } from '../../lib/wb-hi
 import { Modal } from '../common/Modal';
 import { Icon } from '../common/Icon';
 import type { EditorController } from './useEditorController';
-import { openWbPanel } from './WbSidePanel';
+import { openWbPanel } from '../../lib/wb-panel';
 import './wb-relations.css';
 
 // ---------------------------------------------------------------------------

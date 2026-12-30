@@ -4,7 +4,7 @@ import { useI18n } from "../../i18n";
 import { wbRoute, type WbExtraMap, type WbPoint } from "../../../shared/wb-map";
 import { fileToMapImage } from "../../lib/wb-map-image";
 import { pushWbHistory, useWbHistoryVersion } from "../../lib/wb-history";
-import { openWbPanel } from "./WbSidePanel";
+import { openWbPanel } from "../../lib/wb-panel";
 import type { EditorController } from "./useEditorController";
 import "./wb-map.css";
 import { WbMapScalePanel } from "./WbMapScale";

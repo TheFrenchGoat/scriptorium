@@ -157,6 +157,7 @@ test("Panneau des fiches : filtre par etiquette, dupliquer, Ctrl+Z et etiquettes
     const rows = page.locator(".wb-section .wb-side-panel-row");
     await expect(rows).toHaveCount(2, { timeout: 15000 });
     const tagSelect = page.locator(".wb-side-panel-list-tools button.ui-select-btn[aria-label=" + JSON.stringify(TAG_LABEL) + "]");
+    await page.locator(".wb-side-panel-filters-btn").click();
     await expect(tagSelect).toBeVisible();
     await chooseTag(page, tagSelect, 1);
     await expect(tagSelect).toContainText("tome 1");
@@ -166,7 +167,9 @@ test("Panneau des fiches : filtre par etiquette, dupliquer, Ctrl+Z et etiquettes
     await expect(rows).toHaveCount(2);
 
     // 2. Dupliquer Alice : copie placee apres elle, champs et etiquettes gardes, sans alias.
-    await rows.filter({ hasText: "Alice" }).first().locator(".wb-side-panel-duplicate").click();
+    await rows.filter({ hasText: "Alice" }).first().hover();
+    await rows.filter({ hasText: "Alice" }).first().locator(".wb-side-panel-menu").click();
+    await page.locator(".ui-popmenu .wb-side-panel-duplicate").click();
     await expect(page.locator("#wbNameInput_live_panel")).toHaveValue(COPY_NAME, { timeout: 15000 });
     await expect.poll(() => diskNames(launched.dataDir), { timeout: 15000 }).toEqual(["Alice", COPY_NAME, "Bob"]);
     const copy = diskWorld(launched.dataDir).find((item) => item.name === COPY_NAME);

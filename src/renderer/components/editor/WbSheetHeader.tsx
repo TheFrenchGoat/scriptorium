@@ -17,7 +17,7 @@ import { Modal } from "../common/Modal";
 import { PopMenu, type PopMenuEntry } from "../common/PopMenu";
 import { Select } from "../common/Select";
 import type { EditorController } from "./useEditorController";
-import { openWbPanel } from "./WbSidePanel";
+import { openWbPanel } from "../../lib/wb-panel";
 
 interface WbSheetHeaderProps {
   controller: EditorController;
