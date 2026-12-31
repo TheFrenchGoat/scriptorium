@@ -2,6 +2,7 @@
 import type { WbDrawing, WbPath, WbTown } from "./wb-draw";
 import { insideWbLand } from "./wb-draw";
 import { wbNoise } from "./wb-map-look";
+import { sameWbList } from "./wb-layers";
 import { wbCurve, wbSimplify } from "./wb-path";
 
 // Voie en unites du dessin : points, demi-largeur, et maisons alignees le long ou non.
@@ -16,18 +17,30 @@ function units(p: readonly number[], height: number): number[] {
   return p.map((value, n) => value * (n % 2 === 0 ? 1000 : height));
 }
 
+const roadOf = new WeakMap<object, { height: number; road: WbRoad }>();
+let lastRoads: WbRoad[] = [];
+
+// Voies du dessin. La meme liste est rendue tant qu aucune voie ne change :
+// les quartiers et les remparts ne sont alors pas recalcules.
 export function wbRoads(drawing: WbDrawing, height: number): WbRoad[] {
   const roads: WbRoad[] = [];
+  const keep = (entry: object, make: () => WbRoad): void => {
+    const before = roadOf.get(entry);
+    const road = before?.height === height ? before.road : make();
+    if (before?.road !== road) roadOf.set(entry, { height, road });
+    roads.push(road);
+  };
   for (const path of drawing.paths ?? []) {
     if (path.k !== "street" && path.k !== "wall" && path.k !== "double") continue;
     const street = path.k !== "wall";
-    roads.push({ p: units(wbCurve(path.p, path.s === true, 5), height), r: path.w * (street ? 500 : 900) + 1.5, street, gate: street });
+    keep(path, () => ({ p: units(wbCurve(path.p, path.s === true, 5), height), r: path.w * (street ? 500 : 900) + 1.5, street, gate: street }));
   }
   for (const stroke of drawing.strokes) {
     if (stroke.t !== "road" && stroke.t !== "river" && stroke.t !== "rail") continue;
-    roads.push({ p: units(wbSimplify(stroke.p, 1000 / height, 0.002), height), r: stroke.w * 175 + 1.5, street: stroke.t === "road", gate: stroke.t === "road" });
+    keep(stroke, () => ({ p: units(wbSimplify(stroke.p, 1000 / height, 0.002), height), r: stroke.w * 175 + 1.5, street: stroke.t === "road", gate: stroke.t === "road" }));
   }
-  return roads;
+  if (!sameWbList(roads, lastRoads)) lastRoads = roads;
+  return lastRoads;
 }
 
 type Segment = [number, number, number, number, number];

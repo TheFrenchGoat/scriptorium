@@ -47,8 +47,13 @@ export function wbTargetLayer(drawing: WbDrawing, kind: WbKind, active: string |
 
 export interface WbPart { drawing: WbDrawing; index: Record<WbKind, number[]>; count: number }
 
+const split = new WeakMap<WbDrawing, Record<string, WbPart>>();
+
 // Separe le dessin par calque, en gardant le numero d origine de chaque element.
+// Un dessin n est jamais modifie sur place : le resultat est garde en memoire.
 export function splitWb(drawing: WbDrawing): Record<string, WbPart> {
+  const before = split.get(drawing);
+  if (before) return before;
   const layers = wbLayers(drawing);
   const parts: Record<string, WbPart> = {};
   for (const layer of layers) parts[layer.id] = { drawing: { strokes: [], stamps: [] }, index: { strokes: [], stamps: [], walls: [], texts: [], floors: [], items: [], lands: [], zones: [], paths: [], towns: [] }, count: 0 };
@@ -62,8 +67,15 @@ export function splitWb(drawing: WbDrawing): Record<string, WbPart> {
       part.count += 1;
     });
   }
+  split.set(drawing, parts);
   return parts;
 }
+
+const sameList = (a: readonly unknown[] = [], b: readonly unknown[] = []): boolean => a === b || (a.length === b.length && a.every((entry, n) => entry === b[n]));
+
+// Vrai si deux calques contiennent exactement les memes elements.
+export const sameWbPart = (a: WbDrawing, b: WbDrawing): boolean => WB_KINDS.every((kind) => sameList(a[kind], b[kind]));
+export const sameWbList = sameList;
 
 // Range les elements ajoutes entre deux etats dans le calque en cours.
 export function fileWb(before: WbDrawing, after: WbDrawing, active: string | null): WbDrawing {

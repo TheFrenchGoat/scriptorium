@@ -1,5 +1,5 @@
 // Outils de dessin des cartes : selection, terrains, tampons, murs, textes, interieurs et gomme.
-import React, { useEffect, useRef, useState } from "react";
+import React, { memo, useEffect, useRef, useState } from "react";
 import { WB_LINES, WB_STAMPS, WB_TERRAINS, WB_VARIANTS, type WbLineKind, type WbNote, type WbOwnStamp, type WbTown, type WbPath, type WbText, type WbDrawing, type WbStampKind, type WbTerrain } from "../../../shared/wb-draw";
 import { WB_FLOORS, WB_FURNITURE, type WbFloorKind, type WbPieceKind } from "../../../shared/wb-interior";
 import type { WbPoint } from "../../../shared/wb-map";
@@ -90,6 +90,10 @@ function tidyLine<T extends LineLook>(line: T): T {
   if (!next.s) delete next.s;
   return next;
 }
+// Vignette du menu, dessinee une seule fois.
+const Thumb = memo(function Thumb({ kind, old, v }: { kind: WbStampKind; old: boolean; v: number }): React.ReactElement {
+  return <svg className="wb-map-thumb" viewBox="-58 -58 116 116" aria-hidden="true">{wbStampShape(kind, old, v)}</svg>;
+});
 const sameSpot = (g: Gesture): boolean => Math.abs(g.end.x - g.start.x) + Math.abs(g.end.y - g.start.y) < 0.004;
 
 export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, say, title, own, onAddOwn, onRemoveOwn }: Options) {
@@ -648,7 +652,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     ? <WbMapTurn angle={spinner ? trial ?? wbAngle(spinner) : null} mirror={spinners.every((entry) => entry.kind === "texts") ? null : spinner?.m === true} say={say} onPreview={setTrial} onCommit={commitTrial} onStep={rotate} onMirror={flip} />
     : <WbMapTurn angle={turn} mirror={tool === "text" ? null : mirror} say={say} onPreview={setTurn} onCommit={() => undefined} onStep={rotate} onMirror={flip} />;
 
-  const thumb = (kind: WbStampKind, v = 0): React.ReactElement => (<svg className="wb-map-thumb" viewBox="-58 -58 116 116" aria-hidden="true">{wbStampShape(kind, old, v)}</svg>);
+  const thumb = (kind: WbStampKind, v = 0): React.ReactElement => <Thumb kind={kind} old={old} v={v} />;
   const stampButton = (kind: WbStampKind): React.ReactElement => (
     <button key={kind} type="button" data-tool={kind} aria-pressed={tool === kind} title={say(...NAMES[kind])} className={"wb-map-btn wb-map-tile" + (tool === kind ? " is-active" : "")} onClick={() => pick(kind)}>
       {thumb(kind)}

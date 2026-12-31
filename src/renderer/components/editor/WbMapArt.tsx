@@ -5,7 +5,7 @@ import { wbAngle, type WbSpin } from "../../../shared/wb-draw-edit";
 import { wbLinePath } from "../../../shared/wb-path";
 import { wbCoast, wbRings } from "../../../shared/wb-map-look";
 import { extraStamp, variantStamp } from "./WbMapStamps";
-import { splitWb, wbLayers } from "../../../shared/wb-layers";
+import { sameWbList, sameWbPart, splitWb, wbLayers } from "../../../shared/wb-layers";
 import { FloorPatterns, pieceShape } from "./WbMapInterior";
 import { OLD_FONT, ParchmentBackground, ParchmentDecor, ParchmentDefs, SepiaFilter, parchmentStamp, wbPoints } from "./WbMapParchment";
 import { SF_STAMPS, SpaceBackground, sfStamp } from "./WbMapSpace";
@@ -100,7 +100,7 @@ function useDomId(): string {
   return "wbt" + useId().replace(/[^a-zA-Z0-9]/g, "");
 }
 
-export function WbMapText({ text, height, old, className }: { text: WbText; height: number; old: boolean; className: string }): React.ReactElement {
+export const WbMapText = memo(function WbMapText({ text, height, old, className }: { text: WbText; height: number; old: boolean; className: string }): React.ReactElement {
   const id = useDomId();
   const x = text.x * 1000;
   const y = text.y * height;
@@ -125,7 +125,7 @@ export function WbMapText({ text, height, old, className }: { text: WbText; heig
       <text {...look}><textPath href={"#" + id} startOffset="50%">{text.s}</textPath></text>
     </g>
   );
-}
+});
 
 // Traits, dans l unite de l epaisseur.
 export function wbDashes(kind: WbPath["k"], width: number): string | undefined {
@@ -133,7 +133,7 @@ export function wbDashes(kind: WbPath["k"], width: number): string | undefined {
   return parts?.map((part) => String(part * width)).join(" ");
 }
 
-export function WbMapLine({ path, height, old }: { path: WbPath; height: number; old: boolean }): React.ReactElement {
+export const WbMapLine = memo(function WbMapLine({ path, height, old }: { path: WbPath; height: number; old: boolean }): React.ReactElement {
   const id = useDomId();
   const width = path.w * 1000;
   const color = WB_INKS[path.c] ?? "#2b2118";
@@ -155,45 +155,23 @@ export function WbMapLine({ path, height, old }: { path: WbPath; height: number;
       )}
     </g>
   );
-}
+});
 
 // Hauts-fonds et rivage autour des cotes naturelles : couleur, largeur, opacite.
 const SHORE: readonly [string, number, number][] = [["#86b6e2", 62, 0.35], ["#a4cbec", 40, 0.5], ["#cbe4f4", 22, 0.75]];
 const OLD_SHORE: readonly [string, number, number][] = [["#8a6a3a", 56, 0.45], ["#c9ac72", 53, 1], ["#7d5c30", 37, 0.65], ["#cdb179", 34, 1], ["#6b4a22", 20, 0.9], ["#d4b87e", 16.5, 1]];
 
-// Contenu d un calque : surfaces, traces, objets, puis textes.
-function LayerContent({ part, height, old, sea, water, own, roads }: { own: readonly WbOwnStamp[]; roads: readonly WbRoad[]; part: WbDrawing; height: number; old: boolean; sea: boolean; water: boolean }): React.ReactElement {
-  const place = wbPlacer(height);
-  const streetId = useDomId();
-  const streets = (part.paths ?? []).filter((path) => path.k === "street");
-  // Une mer au bord fondu ou transparente n a pas de cote a l encre.
-  const hard = (entry: WbDrawing["strokes"][number]): boolean => entry.t === "sea" && !entry.f && !entry.o;
-  const lands = part.lands ?? [];
-  const shapes = lands.map((land) => (land.e ? wbCoast(land.p, height, land.e) : wbPoints(land.p, height)).join(" "));
-  const wild = shapes.filter((_, n) => lands[n]?.e);
-  const edge = (outline: string, key: string, color: string, width: number): React.ReactElement => (<polygon key={key} points={outline} fill="none" stroke={color} strokeWidth={width} strokeLinejoin="round" />);
-  const floors = part.floors ?? [];
-  const items = part.items ?? [];
-  return (
-    <>
-      {floors.length > 0 && <g filter={old ? "url(#wb-sepia-floors)" : undefined}>{floors.map((floor, index) => (
-        <rect key={index} className="wb-draw-floor" x={floor.x * 1000} y={floor.y * height} width={floor.w * 1000} height={floor.h * height} fill={"url(#wb-floor-" + floor.k + ")"} />
-      ))}</g>}
-      {(lands.length > 0 || part.strokes.length > 0) && <g filter={old ? "url(#wb-rough)" : undefined}>
-        {lands.length > 0 && (
-          <g className="wb-map-lands">
-            {sea && <rect x="-20" y="-20" width="1040" height={height + 40} fill="url(#wb-terrain-sea)" opacity={old ? 0.75 : 1} />}
-     {water && wild.length > 0 && (old ? OLD_SHORE : SHORE).map(([color, width, alpha]) => (<g key={width} className="wb-map-shore" opacity={alpha}>{wild.map((outline, n) => edge(outline, String(n), color, width))}</g>))}
-     {(old ? [["#6b4a22", 24], ["#d9c088", 19], ["#4a2c12", 7]] : [["#e3cc8a", 16]]).map(([color, width]) => shapes.map((outline, n) => (lands[n]?.e ? null : edge(outline, String(width) + "-" + String(n), String(color), Number(width)))))}
-     {wild.map((outline, n) => edge(outline, "shore" + String(n), old ? "#4a2c12" : "#e3cc8a", old ? 6 : 9))}
-     {shapes.map((outline, n) => (<polygon key={n} className="wb-draw-land" points={outline} fill={old ? "#dfc78b" : "url(#wb-terrain-grass)"} />))}
-          </g>
-        )}
-        {part.strokes.map((stroke, index) => {
-          const points = wbPoints(stroke.p, height);
-   const soft = { fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-          // Les cotes sont tracees une seule fois, juste avant la premiere mer.
-   const coast = old && index === part.strokes.findIndex(hard);
+const StampItem = memo(function StampItem({ stamp, height, old, known }: { stamp: WbDrawing["stamps"][number]; height: number; old: boolean; known: boolean }): React.ReactElement {
+  return <g className="wb-draw-stamp" transform={wbPlacer(height)(stamp.x, stamp.y, stamp.w, stamp)}>{stamp.k !== "own" ? wbStampShape(stamp.k, old, stamp.v) : known ? <use href={"#wb-own-" + String(stamp.i)} /> : ownShape(undefined)}</g>;
+});
+
+const PieceItem = memo(function PieceItem({ item, height }: { item: NonNullable<WbDrawing["items"]>[number]; height: number }): React.ReactElement {
+  return <g className="wb-draw-piece" transform={wbPlacer(height)(item.x, item.y, item.w, item)}>{pieceShape(item.k)}</g>;
+});
+
+const StrokeItem = memo(function StrokeItem({ stroke, height, old }: { stroke: WbDrawing["strokes"][number]; height: number; old: boolean }): React.ReactElement {
+  const points = wbPoints(stroke.p, height);
+  const soft = { fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
    const line = stroke.t === "rail"
      ? <>
          <path d={smooth(points)} fill="none" stroke={old ? "#4a2c12" : WB_COLORS.rail} strokeWidth={stroke.w * 350} strokeDasharray="3 9" />
@@ -205,12 +183,56 @@ function LayerContent({ part, height, old, sea, water, own, roads }: { own: read
          <path className="wb-draw-stroke" d={smooth(points)} {...soft} stroke={old ? (stroke.t === "road" ? "#6b3f1c" : "#c4a56c") : WB_COLORS[stroke.t]} strokeWidth={stroke.w * (old && stroke.t === "road" ? 130 : 350)} strokeDasharray={old && stroke.t === "road" ? "9 11" : undefined} />
        </>
      : <Brushed className="wb-draw-stroke" points={points.join(" ")} width={stroke.w * 1000} soft={stroke.f ?? 0} stroke={"url(#wb-terrain-" + stroke.t + ")"} />;
+  return stroke.o === undefined ? line : <g opacity={stroke.o / 100}>{line}</g>;
+});
+
+interface LayerProps { own: readonly WbOwnStamp[]; roads: readonly WbRoad[]; part: WbDrawing; height: number; old: boolean; sea: boolean; water: boolean }
+
+// Contenu d un calque : surfaces, traces, objets, puis textes. Un calque dont rien n a change n est pas repris.
+const LayerContent = memo(LayerItems, (a, b) => a.height === b.height && a.old === b.old && a.sea === b.sea && a.water === b.water && a.own === b.own && a.roads === b.roads && sameWbPart(a.part, b.part));
+
+// Continents : cotes et rivages, repris seulement si un continent change.
+const LandsItem = memo(function LandsItem({ lands, height, old, sea, water }: { lands: NonNullable<WbDrawing["lands"]>; height: number; old: boolean; sea: boolean; water: boolean }): React.ReactElement {
+  const shapes = lands.map((land) => (land.e ? wbCoast(land.p, height, land.e) : wbPoints(land.p, height)).join(" "));
+  const wild = shapes.filter((_, n) => lands[n]?.e);
+  const edge = (outline: string, key: string, color: string, width: number): React.ReactElement => (<polygon key={key} points={outline} fill="none" stroke={color} strokeWidth={width} strokeLinejoin="round" />);
+  return (
+          <g className="wb-map-lands">
+            {sea && <rect x="-20" y="-20" width="1040" height={height + 40} fill="url(#wb-terrain-sea)" opacity={old ? 0.75 : 1} />}
+     {water && wild.length > 0 && (old ? OLD_SHORE : SHORE).map(([color, width, alpha]) => (<g key={width} className="wb-map-shore" opacity={alpha}>{wild.map((outline, n) => edge(outline, String(n), color, width))}</g>))}
+     {(old ? [["#6b4a22", 24], ["#d9c088", 19], ["#4a2c12", 7]] : [["#e3cc8a", 16]]).map(([color, width]) => shapes.map((outline, n) => (lands[n]?.e ? null : edge(outline, String(width) + "-" + String(n), String(color), Number(width)))))}
+     {wild.map((outline, n) => edge(outline, "shore" + String(n), old ? "#4a2c12" : "#e3cc8a", old ? 6 : 9))}
+     {shapes.map((outline, n) => (<polygon key={n} className="wb-draw-land" points={outline} fill={old ? "#dfc78b" : "url(#wb-terrain-grass)"} />))}
+          </g>
+  );
+}, (a, b) => a.height === b.height && a.old === b.old && a.sea === b.sea && a.water === b.water && sameWbList(a.lands, b.lands));
+
+function LayerItems({ part, height, old, sea, water, own, roads }: LayerProps): React.ReactElement {
+  const streetId = useDomId();
+  const streets = (part.paths ?? []).filter((path) => path.k === "street");
+  // Une mer au bord fondu ou transparente n a pas de cote a l encre.
+  const hard = (entry: WbDrawing["strokes"][number]): boolean => entry.t === "sea" && !entry.f && !entry.o;
+  const lands = part.lands ?? [];
+  const coast = old ? part.strokes.findIndex(hard) : -1;
+  const floors = part.floors ?? [];
+  const items = part.items ?? [];
+  return (
+    <>
+      {floors.length > 0 && <g filter={old ? "url(#wb-sepia-floors)" : undefined}>{floors.map((floor, index) => (
+        <rect key={index} className="wb-draw-floor" x={floor.x * 1000} y={floor.y * height} width={floor.w * 1000} height={floor.h * height} fill={"url(#wb-floor-" + floor.k + ")"} />
+      ))}</g>}
+      {(lands.length > 0 || part.strokes.length > 0) && <g filter={old ? "url(#wb-rough)" : undefined}>
+        {lands.length > 0 && <LandsItem lands={lands} height={height} old={old} sea={sea} water={water} />}
+        {part.strokes.map((stroke, index) => {
+   const soft = { fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+          // Les cotes sont tracees une seule fois, juste avant la premiere mer.
+   const first = index === coast;
    return (
      <React.Fragment key={index}>
-       {coast && [["#6b4a22", 22], ["#d9c088", 18], ["#4a2c12", 7]].map(([color, extra]) => part.strokes.filter(hard).map((entry, n) => (
+       {first && [["#6b4a22", 22], ["#d9c088", 18], ["#4a2c12", 7]].map(([color, extra]) => part.strokes.filter(hard).map((entry, n) => (
   <polyline key={String(extra) + "-" + String(n)} points={wbPoints(entry.p, height).join(" ")} {...soft} stroke={String(color)} strokeWidth={entry.w * 1000 + Number(extra)} />
        )))}
-       {stroke.o === undefined ? line : <g opacity={stroke.o / 100}>{line}</g>}
+     <StrokeItem stroke={stroke} height={height} old={old} />
      </React.Fragment>
           );
         })}
@@ -232,27 +254,21 @@ function LayerContent({ part, height, old, sea, water, own, roads }: { own: read
       {(part.walls ?? []).map((wall, index) => (
  <line key={"wall" + String(index)} className="wb-draw-wall" x1={wall.x1 * 1000} y1={wall.y1 * height} x2={wall.x2 * 1000} y2={wall.y2 * height} stroke="#3a2f28" strokeWidth={wall.w * 1000} strokeLinecap="square" />
       ))}
-      {part.stamps.length > 0 && <g filter={old ? undefined : "url(#wb-shadow-stamps)"}>{part.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, stamp)}>{stamp.k !== "own" ? wbStampShape(stamp.k, old, stamp.v) : own.some((image) => image.id === stamp.i) ? <use href={"#wb-own-" + String(stamp.i)} /> : ownShape(undefined)}</g>))}</g>}
+      {part.stamps.length > 0 && <g filter={old ? undefined : "url(#wb-shadow-stamps)"}>{part.stamps.map((stamp, index) => (<StampItem key={index} stamp={stamp} height={height} old={old} known={stamp.k === "own" && own.some((image) => image.id === stamp.i)} />))}</g>}
       {(part.texts ?? []).map((text, index) => (
         <WbMapText key={"text" + String(index)} className="wb-draw-text" text={text} height={height} old={old} />
       ))}
-      {items.length > 0 && <g filter={old ? "url(#wb-sepia-items)" : "url(#wb-shadow-items)"}>{items.map((item, index) => (<g key={index} className="wb-draw-piece" transform={place(item.x, item.y, item.w, item)}>{pieceShape(item.k)}</g>))}</g>}
+      {items.length > 0 && <g filter={old ? "url(#wb-sepia-items)" : "url(#wb-shadow-items)"}>{items.map((item, index) => (<PieceItem key={index} item={item} height={height} />))}</g>}
     </>
   );
 }
 
-// Redessine seulement si le dessin change, et non a chaque mouvement de souris.
-export const WbMapArt = memo(function WbMapArt({ drawing, height, title, own }: { own: readonly WbOwnStamp[]; drawing: WbDrawing; height: number; title: string }): React.ReactElement {
-  const old = drawing.style === "parchment";
-  const parts = splitWb(drawing);
-  const roads = (drawing.towns?.length ?? 0) > 0 || drawing.paths?.some((path) => path.k === "wall") ? wbRoads(drawing, height) : [];
-  // Chaque image n est ecrite qu une fois, meme posee cent fois.
-  const used = own.filter((image) => drawing.stamps.some((stamp) => stamp.k === "own" && stamp.i === image.id));
-  const layers = [...wbLayers(drawing)].reverse().filter((layer) => !layer.h && (parts[layer.id]?.count ?? 0) > 0);
-  // La mer autour des continents est posee une fois, sous le plus bas d entre eux.
-  const lowest = drawing.noSea ? null : layers.find((layer) => (parts[layer.id]?.drawing.lands ?? []).length > 0)?.id;
+const NO_ROADS: readonly WbRoad[] = [];
+
+// Motifs, ombres et fond : ils ne dependent que du style.
+const Backdrop = memo(function Backdrop({ height, old, space }: { height: number; old: boolean; space: boolean }): React.ReactElement {
   return (
-    <svg className="wb-draw-layer wb-draw-art" viewBox={"0 0 1000 " + String(height)} preserveAspectRatio="none" aria-hidden="true">
+    <>
       <FloorPatterns />
       {old ? <ParchmentDefs height={height} /> : <TerrainPatterns />}
       {old && <SepiaFilter id="wb-sepia-floors" height={height} />}
@@ -260,7 +276,24 @@ export const WbMapArt = memo(function WbMapArt({ drawing, height, title, own }: 
       {shadow("wb-shadow-stamps", height)}
       {shadow("wb-shadow-items", height)}
       {old && <ParchmentBackground height={height} />}
-      {drawing.style === "space" && <SpaceBackground height={height} />}
+      {space && <SpaceBackground height={height} />}
+    </>
+  );
+});
+
+// Redessine seulement si le dessin change, et non a chaque mouvement de souris.
+export const WbMapArt = memo(function WbMapArt({ drawing, height, title, own }: { own: readonly WbOwnStamp[]; drawing: WbDrawing; height: number; title: string }): React.ReactElement {
+  const old = drawing.style === "parchment";
+  const parts = splitWb(drawing);
+  const roads = (drawing.towns?.length ?? 0) > 0 || drawing.paths?.some((path) => path.k === "wall") ? wbRoads(drawing, height) : NO_ROADS;
+  // Chaque image n est ecrite qu une fois, meme posee cent fois.
+  const used = own.filter((image) => drawing.stamps.some((stamp) => stamp.k === "own" && stamp.i === image.id));
+  const layers = [...wbLayers(drawing)].reverse().filter((layer) => !layer.h && (parts[layer.id]?.count ?? 0) > 0);
+  // La mer autour des continents est posee une fois, sous le plus bas d entre eux.
+  const lowest = drawing.noSea ? null : layers.find((layer) => (parts[layer.id]?.drawing.lands ?? []).length > 0)?.id;
+  return (
+    <svg className="wb-draw-layer wb-draw-art" viewBox={"0 0 1000 " + String(height)} preserveAspectRatio="none" aria-hidden="true">
+      <Backdrop height={height} old={old} space={drawing.style === "space"} />
       {used.length > 0 && <defs>{used.map((image) => (<React.Fragment key={image.id}>{ownShape(image, "wb-own-" + image.id)}</React.Fragment>))}</defs>}
       <defs>{layers.map((layer, n) => (layer.m && !layer.x ? (
         <mask key={layer.id} id={"wb-mask-" + String(n)} maskUnits="userSpaceOnUse" x="-20" y="-20" width="1040" height={height + 40}>

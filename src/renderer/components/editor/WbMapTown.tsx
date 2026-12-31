@@ -1,5 +1,5 @@
 // Rendu des villes : quartiers, rues et remparts, vus de dessus.
-import React from "react";
+import React, { memo } from "react";
 import type { WbPath, WbTown } from "../../../shared/wb-draw";
 import { wbLinePath } from "../../../shared/wb-path";
 import { wbCorners, wbGates, wbHouses, type WbRoad } from "../../../shared/wb-town";
@@ -11,7 +11,7 @@ const GROUND = ["#cdb690", "#b9c39a", "#a9adb5"];
 const text = (value: number): string => String(Math.round(value * 10) / 10);
 
 // Toutes les maisons d une teinte tiennent dans un seul trace : une grande ville reste legere.
-export function WbMapTown({ town, roads, height, old }: { town: WbTown; roads: readonly WbRoad[]; height: number; old: boolean }): React.ReactElement {
+export const WbMapTown = memo(function WbMapTown({ town, roads, height, old }: { town: WbTown; roads: readonly WbRoad[]; height: number; old: boolean }): React.ReactElement {
   const houses = wbHouses(town, roads, height);
   const tones = ["", "", ""];
   let half = "";
@@ -42,7 +42,7 @@ export function WbMapTown({ town, roads, height, old }: { town: WbTown; roads: r
       {ridge && <path d={ridge} fill="none" stroke={ink} strokeWidth="0.7" />}
     </g>
   );
-}
+});
 
 // Les bords de toutes les rues d abord, puis les chaussees : les carrefours sont ouverts.
 export function WbMapStreets({ paths, height, old, id }: { paths: readonly WbPath[]; height: number; old: boolean; id: string }): React.ReactElement {
@@ -70,7 +70,7 @@ export function WbMapStreets({ paths, height, old, id }: { paths: readonly WbPat
 }
 
 // Rempart : une tour a chaque point, une porte a chaque rue.
-export function WbMapRampart({ path, roads, height, old }: { path: WbPath; roads: readonly WbRoad[]; height: number; old: boolean }): React.ReactElement {
+export const WbMapRampart = memo(function WbMapRampart({ path, roads, height, old }: { path: WbPath; roads: readonly WbRoad[]; height: number; old: boolean }): React.ReactElement {
   const width = path.w * 1000;
   const d = wbLinePath(path.p, height, path.s === true);
   const ink = old ? "#4a2c12" : "#4b4b55";
@@ -100,4 +100,4 @@ export function WbMapRampart({ path, roads, height, old }: { path: WbPath; roads
       {path.n && <text className="wb-draw-path-name" x={(Math.min(...towers.map((t) => t.x)) + Math.max(...towers.map((t) => t.x))) / 2} y={Math.min(...towers.map((t) => t.y)) - width * 1.05 - 7} fontSize="17" fontWeight="700" fontStyle={old ? "italic" : undefined} style={{ fontFamily: old ? OLD_FONT : undefined }} textAnchor="middle" fill={old ? "#5a1f12" : "#2b2118"} stroke={old ? "#ecdcb0" : "#ffffff"} strokeWidth="3.5" paintOrder="stroke">{path.n}</text>}
     </g>
   );
-}
+});
