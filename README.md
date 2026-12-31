@@ -37,7 +37,8 @@ Les mises à jour sont ensuite proposées dans l'application ; rien n'est télé
 ## Vos données et votre vie privée
 
 - Projets et sauvegardes sont dans `%APPDATA%\scriptorium`. Gardez aussi une copie ailleurs (clé USB, autre disque).
-- Pas de compte, pas de publicité, pas de statistiques.
+- Pas de compte, pas de publicité.
+- Compteur anonyme, seulement si vous l'acceptez : au plus un signal par jour et un par mois, plus un la première fois. Ni texte, ni projet, ni nom, ni identifiant de votre ordinateur. Vous pouvez changer d'avis dans Paramètres, onglet Crédits. Il passe par [Aptabase](https://aptabase.com), sur des serveurs de l'Union européenne.
 - Le logiciel contacte GitHub pour chercher les mises à jour, et languagetool.org seulement si vous demandez à télécharger LanguageTool.
 
 ## Signaler un problème

@@ -101,7 +101,7 @@ fn server() -> MutexGuard<'static, Option<Server>> {
     SERVER.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-fn system_tool(name: &str) -> Command {
+pub fn system_tool(name: &str) -> Command {
     let root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:/Windows".to_string());
     let mut command = Command::new(PathBuf::from(root).join("System32").join(name));
     command.creation_flags(NO_WINDOW).stdin(Stdio::null()).stderr(Stdio::null());

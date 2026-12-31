@@ -9,7 +9,8 @@ const LAST_SEEN_KEY = 'scriptorium.whatsNew.lastSeenVersion';
 // Affiche une seule fois les nouveautes apres une mise a jour.
 // Premiere installation (aucun projet, aucune version memorisee) : rien n'est affiche.
 // La version n'est memorisee qu'a la fermeture de la fenetre.
-export function WhatsNew() {
+// onDone : fenetre fermee, ou rien a afficher.
+export function WhatsNew({ onDone }: { onDone?: () => void }) {
   const { t, lang } = useI18n();
   const [entries, setEntries] = useState<WhatsNewEntry[]>([]);
   const [currentVersion, setCurrentVersion] = useState('');
@@ -34,7 +35,8 @@ export function WhatsNew() {
         if (cancelled) return;
         if (toShow.length === 0) {
           window.localStorage.setItem(LAST_SEEN_KEY, current);
-          return;
+          onDone?.();
+   return;
         }
         setCurrentVersion(current);
         setEntries([...toShow].sort((a, b) => compareVersions(b.version, a.version)));
@@ -50,7 +52,8 @@ export function WhatsNew() {
   const close = useCallback(() => {
     if (currentVersion) window.localStorage.setItem(LAST_SEEN_KEY, currentVersion);
     setEntries([]);
-  }, [currentVersion]);
+    onDone?.();
+  }, [currentVersion, onDone]);
 
   if (entries.length === 0) return null;
 

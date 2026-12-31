@@ -1569,6 +1569,12 @@ export interface ScriptoriumApi {
 
   getAppVersion(): Promise<string>;
 
+  /** Compteur anonyme : vrai si un identifiant est fourni avec le logiciel. */
+  usageActive(): Promise<boolean>;
+
+  /** Envoie des signaux du compteur (apres accord seulement). */
+  sendUsage(events: string[], stamp: string, session: string): Promise<void>;
+
   confirmUpdateDownload(): Promise<void>;
 
   quitAndInstall(): Promise<void>;

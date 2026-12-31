@@ -21,6 +21,7 @@ mod pdf;
 mod system;
 mod grammar;
 mod update;
+mod usage;
 
 // Reglages par defaut de WebView2 dans Tauri, gardes quand on en ajoute un.
 const WEBVIEW_DEFAULT_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
@@ -154,7 +155,9 @@ fn main() {
             update::update_download,
             update::update_progress,
             update::update_install,
-            menu::set_comment_label,
+     menu::set_comment_label,
+     usage::usage_active,
+     usage::usage_send,
             close_ready,
             test_close
         ])

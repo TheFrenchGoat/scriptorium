@@ -1,6 +1,7 @@
 // Onglet "Credits" des deux fenetres de parametres.
-import { useState, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { useI18n } from "../../i18n";
+import { setUsageChoice, usageChoice } from "../../lib/usage";
 
 type Credit = { name: string; license: string; site?: string; fr?: string; en?: string };
 
@@ -64,6 +65,36 @@ const PRIVACY = {
   ]
 };
 
+// Remplace la premiere ligne quand le logiciel est fourni avec le compteur.
+const WITH_COUNTER = {
+  fr: [
+    "Vos textes restent sur votre ordinateur. Pas de compte, pas de publicité.",
+    "Compteur anonyme, seulement si vous l’acceptez : au plus un signal par jour et un par mois, plus un la première fois, avec la version du logiciel et « Windows ». Ni texte, ni projet, ni nom, ni identifiant de votre ordinateur. Le service Aptabase, sur des serveurs de l’Union européenne, reçoit votre adresse IP ; il indique en déduire le pays et la région sans la conserver."
+  ],
+  en: [
+    "Your texts stay on your computer. No account, no ads.",
+    "Anonymous counter, only if you agree: at most one signal a day and one a month, plus one the first time, with the app version and “Windows”. No text, project, name or identifier of your computer. The Aptabase service, on servers in the European Union, receives your IP address; it says it works out the country and region from it without storing it."
+  ]
+};
+
+function CounterSwitch({ en }: { en: boolean }): ReactElement {
+  const [on, setOn] = useState(() => usageChoice() === "yes");
+  return (
+    <label className="settings-snow-toggle">
+      <input
+ type="checkbox"
+        id="usageToggle"
+        checked={on}
+ onChange={(event) => {
+          setOn(event.target.checked);
+          setUsageChoice(event.target.checked ? "yes" : "no");
+ }}
+      />
+      {en ? "Take part in the anonymous counter" : "Participer au compteur anonyme"}
+    </label>
+  );
+}
+
 // Texte lu seulement a l ouverture.
 function LicenseText({ label, file }: { label: string; file: string }): ReactElement {
   const [text, setText] = useState("");
@@ -83,15 +114,22 @@ function LicenseText({ label, file }: { label: string; file: string }): ReactEle
 export function CreditsSection(): ReactElement {
   const { t, lang } = useI18n();
   const en = lang === "en";
+  const [counter, setCounter] = useState(false);
+  useEffect(() => {
+    void window.api.usageActive().then(setCounter).catch(() => undefined);
+  }, []);
+  const code = en ? "en" : "fr";
+  const privacy = counter ? [...WITH_COUNTER[code], ...PRIVACY[code].slice(1)] : PRIVACY[code];
 
   return (
     <div className="settings-section" style={{ borderBottom: "none", marginBottom: 0 }}>
       <h4 className="settings-section-title">{t("settingsSectionCredits")}</h4>
       <div className="wb-form-group">
         <label className="wb-label">{en ? "Privacy" : "Confidentialit\u00e9"}</label>
-        {PRIVACY[en ? "en" : "fr"].map((line) => (
+        {privacy.map((line) => (
    <p key={line} className="backup-section-hint">{line}</p>
-        ))}
+               ))}
+        {counter && <CounterSwitch en={en} />}
       </div>
       <div className="wb-form-group">
         <label className="wb-label">Licence</label>

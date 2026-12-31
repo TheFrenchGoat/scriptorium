@@ -1,0 +1,5 @@
+# Identifiant du compteur anonyme (Aptabase, region EU).
+# Collez-le seul sur la derniere ligne, par exemple : A-EU-0000000000
+# Tant qu il est absent, le compteur est inactif : rien n est demande ni envoye.
+# Il n est pas secret : il est visible dans tout logiciel qui s en sert.
+# Si vous modifiez Scriptorium pour le redistribuer, remplacez-le ou effacez-le.

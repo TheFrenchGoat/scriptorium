@@ -156,6 +156,10 @@ export function installTauriApi(): void {
     renameProjectBackups: (oldName: string, newName: string) => backups.renameProject(oldName, newName),
     sanitizeHtml: async (html: string) => sanitizeChapterHtml(html),
     getAppVersion: async () => (await invoke("app_version")) as string,
+    usageActive: async () => (await invoke("usage_active")) as boolean,
+    sendUsage: async (events: string[], stamp: string, session: string) => {
+      await invoke("usage_send", { events, stamp, session });
+    },
     // Lot T9a : plein ecran et liens externes.
     setFullScreen: async (enabled: boolean) => {
       await invoke("set_full_screen", { enabled });

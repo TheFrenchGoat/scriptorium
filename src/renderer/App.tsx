@@ -10,6 +10,7 @@ import { I18nProvider } from './i18n';
 import { DialogsProvider } from './components/common/Dialogs';
 import { ExportBusyOverlay } from './components/common/ExportBusyOverlay';
 import { WhatsNew } from './components/common/WhatsNew';
+import { UsageCounter } from './components/common/UsageCounter';
 import { UpdateNotifier } from './components/common/UpdateNotifier';
 import { ChristmasAnnounce, ChristmasSnow } from './components/common/Christmas';
 import { ProjectsPage } from './components/menu/ProjectsPage';
@@ -55,6 +56,8 @@ export function App(): React.ReactElement | null {
   const [view, setView] = useState<View>('menu');
   const [theme, setTheme] = useState<ThemeName>('dark');
   const [openedProject, setOpenedProject] = useState<string | null>(null);
+  const [newsDone, setNewsDone] = useState(false);
+  const onNewsDone = useCallback(() => { setNewsDone(true); }, []);
 
   useEffect(() => {
     void (async () => {
@@ -132,7 +135,8 @@ export function App(): React.ReactElement | null {
           />
         )}
         <ExportBusyOverlay />
-        <WhatsNew />
+        <WhatsNew onDone={onNewsDone} />
+        <UsageCounter ready={newsDone && view === 'menu'} />
         <UpdateNotifier />
         <ChristmasSnow active={theme === 'christmas'} />
         <ChristmasAnnounce
