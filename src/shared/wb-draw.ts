@@ -1,4 +1,5 @@
 // Dessin des cartes : coups de pinceau et tampons, en proportion de l image.
+import { wbCurve } from "./wb-path";
 import { cleanWbFloors, cleanWbFurniture, cleanWbOn, cleanWbTilt, findWbFloor, findWbPiece, type WbFloor, type WbPiece } from "./wb-interior";
 export const WB_TERRAINS = ["sea", "grass", "forest", "sand", "snow", "road", "river", "rail"] as const;
 export const WB_STAMPS = ["mountain", "tree", "house", "castle", "bridge", "tower", "ruins", "boat", "village", "building", "school", "hospital", "station", "factory", "airport", "planet", "ringed", "moon", "sun", "asteroids", "orbital", "dome", "spire", "spaceport", "ship", "hill", "volcano", "cliff", "rock", "cave", "palm", "cactus", "monster", "temple", "inn", "farm", "mill", "camp", "harbor", "lighthouse", "rampart", "gate", "statue"] as const;
@@ -296,8 +297,9 @@ function eraseWbBase(drawing: WbDrawing, x: number, y: number, ratio: number): W
   const paths = drawing.paths ?? [];
   for (let i = paths.length - 1; i >= 0; i -= 1) {
     const s = paths[i];
-    for (let n = 0; s && n + 3 < s.p.length; n += 2) {
-      if (distance(s.p[n] ?? 0, s.p[n + 1] ?? 0, s.p[n + 2] ?? 0, s.p[n + 3] ?? 0) <= Math.max(s.w / 2, 0.01)) return { ...drawing, paths: paths.filter((_, m) => m !== i) };
+    const p = s ? wbCurve(s.p, s.s === true) : [];
+    for (let n = 0; s && n + 3 < p.length; n += 2) {
+      if (distance(p[n] ?? 0, p[n + 1] ?? 0, p[n + 2] ?? 0, p[n + 3] ?? 0) <= Math.max(s.w / 2, 0.014)) return { ...drawing, paths: paths.filter((_, m) => m !== i) };
     }
   }
   for (let i = drawing.strokes.length - 1; i >= 0; i -= 1) {

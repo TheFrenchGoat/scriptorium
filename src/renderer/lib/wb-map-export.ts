@@ -26,6 +26,7 @@ export async function exportWbMap(stage: HTMLElement, name: string, pins: readon
     const copy = layer.cloneNode(true) as SVGSVGElement;
     copy.setAttribute("width", String(width));
     copy.setAttribute("height", String(height));
+    copy.style.fontFamily = "Roboto, 'Segoe UI', Arial, sans-serif";
     const xml = new XMLSerializer().serializeToString(copy);
     context.drawImage(await load("data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml)), 0, 0, width, height);
   }

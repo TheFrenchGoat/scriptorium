@@ -50,11 +50,30 @@ export function wbLinePath(p: readonly number[], height: number, straight: boole
   return path;
 }
 
-export interface WbNodes { p: readonly number[]; closed: boolean; min: number }
+// Points intermediaires de la ligne telle qu elle est dessinee (memes courbes que wbLinePath).
+export function wbCurve(p: readonly number[], straight: boolean, steps = 8): number[] {
+  const count = p.length / 2;
+  if (straight || count < 3) return [...p];
+  const out: number[] = [p[0] ?? 0, p[1] ?? 0];
+  const at = (n: number, axis: number): number => p[Math.min(count - 1, Math.max(0, n)) * 2 + axis] ?? 0;
+  for (let n = 1; n < count; n += 1) {
+    for (let k = 1; k <= steps; k += 1) {
+      const t = k / steps;
+      const u = 1 - t;
+      for (const axis of [0, 1]) {
+        const [a, b, c, d] = [at(n - 2, axis), at(n - 1, axis), at(n, axis), at(n + 1, axis)];
+ out.push(k === steps ? c : u * u * u * b + 3 * u * u * t * (b + (c - a) / 6) + 3 * u * t * t * (c - (d - b) / 6) + t * t * t * c);
+      }
+    }
+  }
+  return out;
+}
+
+export interface WbNodes { p: readonly number[]; closed: boolean; min: number; curve?: true }
 
 // Points d un element dont la forme peut etre reprise.
 export function wbNodesOf(drawing: WbDrawing, sel: WbSel): WbNodes | null {
-  if (sel.kind === "paths") { const s = drawing.paths?.[sel.index]; return s ? { p: s.p, closed: false, min: 2 } : null; }
+  if (sel.kind === "paths") { const s = drawing.paths?.[sel.index]; return s ? { p: s.p, closed: false, min: 2, ...(s.s ? {} : { curve: true as const }) } : null; }
   if (sel.kind === "zones" || sel.kind === "lands") { const s = drawing[sel.kind]?.[sel.index]; return s ? { p: s.p, closed: true, min: 3 } : null; }
   if (sel.kind !== "strokes") return null;
   const s = drawing.strokes[sel.index];
@@ -79,9 +98,31 @@ export function dropWbNode(nodes: WbNodes, n: number): number[] | null {
   return nodes.p.length / 2 <= nodes.min ? null : nodes.p.filter((_, i) => i !== n * 2 && i !== n * 2 + 1);
 }
 
+// Point ou milieu le plus proche. Un milieu serre entre deux points n est pas propose.
+export function wbGrab(nodes: WbNodes, x: number, y: number, ratio: number, reach: number): { node: number; insert: boolean } | null {
+  let best: { node: number; insert: boolean } | null = null;
+  let near = reach;
+  const test = (px: number, py: number, node: number, insert: boolean): void => {
+    const away = Math.hypot(px - x, (py - y) / ratio);
+    if (away <= near) { near = away; best = { node, insert }; }
+  };
+  wbMiddles(nodes).forEach((spot, n) => { if (isWbMiddleFree(nodes, n, ratio, reach)) test(spot.x, spot.y, n, true); });
+  for (let n = 0; n < nodes.p.length / 2; n += 1) test(nodes.p[n * 2] ?? 0, nodes.p[n * 2 + 1] ?? 0, n, false);
+  return best;
+}
+
+export function isWbMiddleFree(nodes: WbNodes, n: number, ratio: number, reach: number): boolean {
+  const m = (n + 1) % (nodes.p.length / 2);
+  return Math.hypot((nodes.p[n * 2] ?? 0) - (nodes.p[m * 2] ?? 0), ((nodes.p[n * 2 + 1] ?? 0) - (nodes.p[m * 2 + 1] ?? 0)) / ratio) > reach * 2.5;
+}
+
 // Milieux des segments : les attraper ajoute un point.
 export function wbMiddles(nodes: WbNodes): { x: number; y: number }[] {
   const count = nodes.p.length / 2;
+  if (nodes.curve) {
+    const fine = wbCurve(nodes.p, false, 2);
+    if (count > 2) return Array.from({ length: count - 1 }, (_, n) => ({ x: fine[n * 4 + 2] ?? 0, y: fine[n * 4 + 3] ?? 0 }));
+  }
   return Array.from({ length: nodes.closed ? count : count - 1 }, (_, n) => {
     const m = (n + 1) % count;
     return { x: ((nodes.p[n * 2] ?? 0) + (nodes.p[m * 2] ?? 0)) / 2, y: ((nodes.p[n * 2 + 1] ?? 0) + (nodes.p[m * 2 + 1] ?? 0)) / 2 };

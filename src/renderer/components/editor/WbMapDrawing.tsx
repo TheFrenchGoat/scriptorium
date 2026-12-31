@@ -13,7 +13,7 @@ import { WbMapLayersPanel, wbLayerName } from "./WbMapLayersPanel";
 import type { WbDecorKey } from "../../../shared/wb-draw";
 import { allWbSels, canSpinWb, duplicateWb, isWbSelOpen, makeWbSpin, moveWb, removeWb, sameWbSel, scaleWb, spinWb, wbAngle, wbBoxOf, wbHitAt, wbSelsIn, type WbSpin } from "../../../shared/wb-draw-edit";
 import { WbMapRange, WbMapSection, WbMapTurn } from "./WbMapPanels";
-import { WB_MAX_NODES, addWbNode, dropWbNode, moveWbNode, setWbNodes, wbMiddles, wbNodesOf, wbSimplify } from "../../../shared/wb-path";
+import { WB_MAX_NODES, addWbNode, dropWbNode, isWbMiddleFree, moveWbNode, setWbNodes, wbCurve, wbGrab, wbMiddles, wbNodesOf, wbSimplify } from "../../../shared/wb-path";
 import { wbSow } from "../../../shared/wb-map-look";
 import { decorBoxes } from "./WbMapParchment";
 
@@ -104,6 +104,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const [lineName, setLineName] = useState("");
   const [essay, setEssay] = useState<WbDrawing | null>(null);
   const [node, setNode] = useState<number | null>(null);
+  // Distance d accroche des points : 14 pixels a l ecran, quel que soit le zoom.
+  const [reach, setReach] = useState(0.014);
   const [noteOpen, setNoteOpen] = useState<string | null>(null);
   const [showNotes, setShowNotes] = useState(true);
   const [grid, setGrid] = useState(false);
@@ -133,7 +135,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const closedId = tool === "mask" ? (onLayer !== null && !isWbLayerOpen(current, onLayer) ? onLayer : undefined) : kindsOf(tool).map((kind) => wbTargetLayer(current, kind, onLayer)).find((id) => !isWbLayerOpen(current, id));
   const shut = layers.find((layer) => layer.id === closedId) ?? null;
   const active = tool !== null && !blocked && shut === null && (tool !== "mask" || onLayer !== null);
-  const chosen = tool === "select" ? sel.filter((entry) => isWbSelOpen(current, entry)) : [];
+  // Avec l outil Ligne, la derniere ligne tracee reste choisie : nom, aspect et points.
+  const chosen = tool === "select" ? sel.filter((entry) => isWbSelOpen(current, entry)) : tool === "path" ? sel.filter((entry) => entry.kind === "paths" && isWbSelOpen(current, entry)) : [];
   const single = chosen.length === 1 ? chosen[0] ?? null : null;
   const spinners = chosen.filter(canSpinWb);
   const spinner: WbSpin | null = single && spinners.length === 1 ? (single.kind === "stamps" ? current.stamps[single.index] : single.kind === "texts" ? current.texts?.[single.index] : current.items?.[single.index]) ?? null : null;
@@ -231,7 +234,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     if (isTerrain(tool)) return current.strokes.length < 2000 ? { ...current, strokes: current.strokes.concat({ t: tool, w: BRUSH[size] ?? 0.05, p: g.path, ...(area ? softness : {}), ...(flow < 100 ? { o: flow } : {}) }) } : null;
     if (tool === "path") {
       const paths = current.paths ?? [];
-      const p = wbSimplify(g.path, ratio, 0.003);
+      const p = wbSimplify(g.path, ratio, 0.006);
       const name = lineName.trim().slice(0, 80);
       const long = p.length >= 4 && Math.hypot((p[0] ?? 0) - (p[p.length - 2] ?? 0), ((p[1] ?? 0) - (p[p.length - 1] ?? 0)) / ratio) + p.length / 400 > 0.015;
       return long && paths.length < 1000 ? { ...current, paths: paths.concat(tidyLine({ ...lineLook, w: LINE[size] ?? 0.0045, p, ...(name ? { n: name } : {}) })) } : null;
@@ -294,6 +297,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   };
 
   const put = (next: WbDrawing): void => save(fileWb(current, next, onLayer));
+  const reachOf = (event: React.PointerEvent<HTMLDivElement>): number => Math.min(0.03, 14 / Math.max(1, event.currentTarget.getBoundingClientRect().width));
   const finish = (): void => {
     const g = gestureRef.current;
     if (!g) return;
@@ -311,6 +315,27 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     if (g.hit && sameSpot(g)) setSel([g.hit]);
     const next = result(g);
     if (next) save(next);
+    if (tool !== "path" || g.sels.length > 0) return;
+    setNode(null);
+    if (next) {
+      setSel([{ kind: "paths", index: (next.paths?.length ?? 1) - 1 }]);
+      setLineName("");
+      return;
+    }
+    // Simple clic : reprendre la ligne touchee, ou lacher celle en cours.
+    const hit = wbHitAt(current, g.start.x, g.start.y, ratio);
+    const line = hit?.kind === "paths" ? current.paths?.[hit.index] : undefined;
+    setSel(hit && line ? [hit] : []);
+    if (line) setLineLook({ k: line.k, c: line.c, ...(line.s ? { s: true as const } : {}) });
+  };
+  // Attrape un point de la forme choisie, ou un milieu pour en ajouter un.
+  const grabNode = (event: React.PointerEvent<HTMLDivElement>, point: WbPoint): boolean => {
+    const grabbed = nodes && single && !event.shiftKey ? wbGrab(nodes, point.x, point.y, ratio, reachOf(event)) : null;
+    if (!grabbed || !single) return false;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setNode(grabbed.insert ? null : grabbed.node);
+    setGesture({ start: point, end: point, path: [], sels: [single], node: grabbed.node, insert: grabbed.insert });
+    return true;
   };
 
   const handlers = {
@@ -352,16 +377,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
         if (field instanceof HTMLInputElement && field.hasAttribute("data-edit-text")) field.blur();
         event.currentTarget.setPointerCapture(event.pointerId);
  // Point de la forme choisie, ou milieu d un segment pour en ajouter un.
-        if (nodes && single && !event.shiftKey) {
-   const near = (x: number, y: number): boolean => Math.hypot(x - point.x, (y - point.y) / ratio) <= 0.011;
-          const grabbed = Array.from({ length: nodes.p.length / 2 }, (_, n) => n).find((n) => near(nodes.p[n * 2] ?? 0, nodes.p[n * 2 + 1] ?? 0));
-   const middle = grabbed === undefined ? wbMiddles(nodes).findIndex((spot) => near(spot.x, spot.y)) : -1;
-   if (grabbed !== undefined || middle >= 0) {
-     setNode(grabbed ?? null);
-     setGesture({ start: point, end: point, path: [], sels: [single], node: grabbed ?? middle, insert: grabbed === undefined });
-     return;
-   }
- }
+        if (grabNode(event, point)) return;
         setNode(null);
  const found = wbHitAt(current, point.x, point.y, ratio);
  // Majuscule, ou depart dans le vide : cadre de selection.
@@ -374,8 +390,14 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
         setSel(group);
  setGesture({ start: point, end: point, path: [], sels: [...group], hit: group.length > 1 ? found : null });
       } else {
+        if (tool === "path") {
+   // Un nom en cours de saisie est garde avant de continuer.
+   const field = document.activeElement;
+   if (field instanceof HTMLInputElement && field.hasAttribute("data-line-name")) field.blur();
+   if (grabNode(event, point)) return;
+        }
         event.currentTarget.setPointerCapture(event.pointerId);
-        const start = tool === "wall" ? snap(point) : free ? { x: round(point.x), y: round(point.y) } : spot;
+ const start = tool === "wall" ? snap(point) : free ? { x: round(point.x), y: round(point.y) } : spot;
         setGesture({ start, end: start, path: [start.x, start.y], sels: [] });
       }
     },
@@ -383,6 +405,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       const point = active ? locate(event.clientX, event.clientY) : null;
       if (!point) return;
       setHover(point);
+      setReach(reachOf(event));
       const g = gestureRef.current;
       if (!g) return;
       if (g.sels.length > 0 || g.decor || g.frame) setGesture({ ...g, end: point });
@@ -454,10 +477,22 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     else save(next);
   };
   const styleLine = (patch: Partial<LineLook>): void => {
-    if (tool === "path") { setLineLook({ ...lineLook, ...patch }); return; }
+    if (tool === "path") setLineLook({ ...lineLook, ...patch });
     const some = chosen.filter((entry) => entry.kind === "paths").map((entry) => entry.index);
-    save({ ...current, paths: (current.paths ?? []).map((path, n) => (some.includes(n) ? tidyLine({ ...path, ...patch }) : path)) });
+    if (some.length > 0) save({ ...current, paths: (current.paths ?? []).map((path, n) => (some.includes(n) ? tidyLine({ ...path, ...patch }) : path)) });
   };
+  // Nom ecrit : la ligne choisie, sinon la prochaine. La carte suit la frappe.
+  const typeLineName = (value: string): void => {
+    if (tool !== "path" || single?.kind !== "paths") { setLineName(value); return; }
+    const base = essay ?? current;
+    setEssay({ ...base, paths: (base.paths ?? []).map((path, n) => {
+      if (n !== single.index) return path;
+      const next = { ...path };
+      delete next.n;
+      return value ? { ...next, n: value } : next;
+    }) });
+  };
+  const freeLine = (): void => { setSel([]); setNode(null); };
   const commitEssay = (): void => {
     if (essay) save(essay);
     setEssay(null);
@@ -521,6 +556,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       else if (letter === "a" && tool === "select") setSel(allWbSels(current));
       else if ((key === "+" || key === "=") && some && !event.ctrlKey) resize(1.2);
       else if (key === "-" && some && !event.ctrlKey) resize(1 / 1.2);
+      else if (key === "Escape" && tool === "path" && some) freeLine();
       else if (key === "Escape") pick(tool);
       else return;
       event.preventDefault();
@@ -539,7 +575,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const sizes = (piece: boolean): React.ReactElement => (
     <div className="wb-map-row">
       {[say("Petit", "Small"), say("Moyen", "Medium"), say("Grand", "Large")].map((text, index) => (
-        <button key={text} type="button" {...(piece ? { "data-piece-size": index } : { "data-size": index })} className={"wb-map-btn" + (size === index ? " is-active" : "")} onClick={() => setSize(index)}>{text}</button>
+        <button key={text} type="button" {...(piece ? { "data-piece-size": index } : { "data-size": index })} className={"wb-map-btn" + (size === index ? " is-active" : "")} onClick={() => { setSize(index); if (tool === "path" && single?.kind === "paths") save({ ...current, paths: (current.paths ?? []).map((path, n) => (n === single.index ? { ...path, w: LINE[index] ?? path.w } : path)) }); }}>{text}</button>
       ))}
     </div>
   );
@@ -610,9 +646,15 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       <strong>{tool === "mask" ? say("Masque du calque", "Layer mask") : tool === "land" ? say("C\u00f4te", "Coast") : tool === "wall" ? say("Mur", "Wall") : tool === "text" ? say("Texte", "Text") : tool === "path" ? say(...LINE_NAMES[lineLook.k]) : isPiece(tool) ? say(...INTERIOR_NAMES[tool]) : isTerrain(tool) || isStamp(tool) ? say(...NAMES[tool]) : ""}</strong>
       {tool === "land" && coasts(coast)}
       {tool === "mask" && choice("mask", [["hide", say("Cacher", "Hide"), !reveal, () => setReveal(false)], ["show", say("R\u00e9v\u00e9ler", "Reveal"), reveal, () => setReveal(true)]])}
-      {tool === "path" && (<input type="text" className="wb-map-name-input" data-line-name maxLength={80} aria-label={say("Nom de la ligne", "Line name")} placeholder={say("Nom, facultatif", "Name, optional")} value={lineName} onChange={(event) => setLineName(event.target.value)} />)}
+      {tool === "path" && (<input type="text" className="wb-map-name-input" data-line-name maxLength={80} aria-label={say("Nom de la ligne", "Line name")} placeholder={say("Nom, facultatif", "Name, optional")} value={single?.kind === "paths" ? (essay ?? current).paths?.[single.index]?.n ?? "" : lineName} onChange={(event) => typeLineName(event.target.value)} onBlur={commitEssay} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />)}
       {tool !== "land" && tool !== "text" && !isPiece(tool) && sizes(false)}
       {tool === "path" && lineControls(lineLook)}
+      {tool === "path" && single && (
+        <div className="wb-map-row">
+          {picking !== null && <button type="button" data-drop-node className="wb-map-btn" onClick={dropNode}>{say("Retirer ce point", "Remove this point")}</button>}
+          <button type="button" data-line-new className="wb-map-btn" onClick={freeLine}>{say("Nouvelle ligne", "New line")}</button>
+        </div>
+      )}
       {tool === "text" && (<input type="text" className="wb-map-name-input" data-text-input maxLength={80} aria-label={say("Texte \u00e0 poser", "Text to place")} placeholder={say("Votre texte", "Your text")} value={label} onChange={(event) => setLabel(event.target.value)} />)}
       {tool === "text" && (
  <div className="wb-map-fonts">
@@ -663,7 +705,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
           </div>
         </>
       ))}
-      {chosen.length > 0 && section("selected", chosen.length === 1 ? say("\u00c9l\u00e9ment choisi", "Selected item") : String(chosen.length) + say(" \u00e9l\u00e9ments choisis", " selected items"), (
+      {tool === "select" && chosen.length > 0 && section("selected", chosen.length === 1 ? say("\u00c9l\u00e9ment choisi", "Selected item") : String(chosen.length) + say(" \u00e9l\u00e9ments choisis", " selected items"), (
         <>
           <div className="wb-map-grid">
             <button type="button" data-resize="down" className="wb-map-btn" onClick={() => resize(1 / 1.2)}>{say("Plus petit", "Smaller")}</button>
@@ -735,7 +777,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
 
   const hint = tool === null ? say("Choisissez un outil \u00e0 gauche, ou glissez la carte pour vous d\u00e9placer. Ctrl + molette : zoom.", "Pick a tool on the left, or drag the map to move around. Ctrl + wheel: zoom.")
     : shut ? say("Le calque \u00ab " + wbLayerName(shut, say) + " \u00bb est masqu\u00e9 ou verrouill\u00e9 : rouvrez-le dans Calques pour dessiner dessus.", "The \"" + wbLayerName(shut, say) + "\" layer is hidden or locked: open it in Layers to draw on it.")
-    : tool === "path" ? say("Glissez pour tracer. Ensuite, avec S\u00e9lection, vous pourrez d\u00e9placer chaque point de la ligne.", "Drag to draw. Then use Select to move each point of the line.")
+    : tool === "path" && single ? say("Cette ligne est choisie : tirez un gros point pour la d\u00e9former, un petit pour en ajouter un. Le nom et les couleurs s\u2019appliquent \u00e0 elle. Glissez ailleurs pour en tracer une autre.", "This line is selected: drag a big dot to reshape it, a small one to add a point. Name and colors apply to it. Drag elsewhere to draw another.")
+    : tool === "path" ? say("Glissez pour tracer une ligne, ou cliquez sur une ligne pour la reprendre.", "Drag to draw a line, or click a line to edit it.")
     : tool === "note" ? say("Cliquez sur la carte pour poser une note. Elle n\u2019appara\u00eet jamais dans l\u2019image export\u00e9e.", "Click the map to place a note. It never appears in the exported image.")
     : nodes ? say("Glissez un point pour changer la forme, un petit rond pour ajouter un point. Suppr retire le point choisi.", "Drag a point to change the shape, a small dot to add a point. Del removes the chosen point.")
     : tool === "select" ? say("Glissez pour d\u00e9placer. Maj + clic ou Maj + glisser : choisir plusieurs \u00e9l\u00e9ments. Fl\u00e8ches \u2190 \u2192 : tourner. + et - : taille. Ctrl+D : dupliquer. Suppr : supprimer.", "Drag to move. Shift + click or Shift + drag: select several items. Left and right arrows: rotate. + and -: size. Ctrl+D: duplicate. Del: delete.")
@@ -768,7 +811,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     for (let y = step; y < height; y += step) lines.push(<line key={"y" + String(y)} x1={0} y1={y} x2={1000} y2={y} />);
   }
   // Pendant le geste, les poignees suivent la forme.
-  const handles = single && nodes ? wbNodesOf(shown, single) : null;
+  const handles = single && nodes && (!gesture || gesture.sels.length > 0) ? wbNodesOf(shown, single) : null;
+  const hot = handles && hover && !gesture ? wbGrab(handles, hover.x, hover.y, ratio, reach) : null;
   const overlay = (
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
       {grid && <g stroke="#000000" strokeOpacity="0.18" strokeWidth="1">{lines}</g>}
@@ -777,21 +821,22 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       {ghost && spot && isStamp(tool) && !sow && <g className="wb-draw-ghost" transform={place(spot.x, spot.y, STAMP[size] ?? 0.05, makeWbSpin(turn, mirror))}>{wbStampShape(tool, old, nextVariant)}</g>}
       {ghost && isTerrain(tool) && <circle className="wb-draw-ghost" cx={ghost.x * 1000} cy={ghost.y * height} r={(tool === "road" || tool === "river" || tool === "rail" ? 0.35 : 1) * (BRUSH[size] ?? 0.05) * 500} fill={COLORS[tool]} stroke="#000000" />}
       {spot && tool === "text" && label.trim() && <WbMapText className="wb-draw-ghost" height={height} old={old} text={{ ...spot, w: TEXT[textSize] ?? 0.034, s: label.trim(), ...(turn ? makeWbSpin(turn, false) : {}), ...textLook }} />}
-      {spot && (tool === "wall" || tool === "room" || tool === "land" || tool === "zone" || tool === "path" || isFloor(tool)) && <circle cx={spot.x * 1000} cy={spot.y * height} r="5" fill="#e0533d" />}
+      {spot && !hot && (tool === "wall" || tool === "room" || tool === "land" || tool === "zone" || tool === "path" || isFloor(tool)) && <circle cx={spot.x * 1000} cy={spot.y * height} r="5" fill="#e0533d" />}
       {frame && <rect className="wb-draw-frame" x={frame.x * 1000} y={frame.y * height} width={frame.w * 1000} height={frame.h * height} />}
       {outlines.map((outline, index) => (<rect key={index} className="wb-draw-selection" x={outline.x * 1000} y={outline.y * height} width={outline.w * 1000} height={outline.h * height} fill="none" stroke={tool === "eraser" ? "#e0533d" : "#3b82f6"} strokeWidth="2" strokeDasharray="8 5" vectorEffect="non-scaling-stroke" />))}
-      {handles && !gesture?.insert && wbMiddles(handles).map((spot, n) => (<circle key={"m" + String(n)} className="wb-draw-middle" cx={spot.x * 1000} cy={spot.y * height} r="3.5" />))}
-      {handles && Array.from({ length: handles.p.length / 2 }, (_, n) => (<circle key={"p" + String(n)} className={"wb-draw-node" + (picking === n ? " is-active" : "")} cx={(handles.p[n * 2] ?? 0) * 1000} cy={(handles.p[n * 2 + 1] ?? 0) * height} r="6" />))}
+      {handles && !gesture?.insert && wbMiddles(handles).map((spot, n) => (isWbMiddleFree(handles, n, ratio, reach) ? <circle key={"m" + String(n)} className={"wb-draw-middle" + (hot?.insert && hot.node === n ? " is-hot" : "")} cx={spot.x * 1000} cy={spot.y * height} r={reach * 320} /> : null))}
+      {handles && Array.from({ length: handles.p.length / 2 }, (_, n) => (<circle key={"p" + String(n)} className={"wb-draw-node" + (picking === n ? " is-active" : "") + (hot && !hot.insert && hot.node === n ? " is-hot" : "")} cx={(handles.p[n * 2] ?? 0) * 1000} cy={(handles.p[n * 2 + 1] ?? 0) * height} r={reach * 520} />))}
     </svg>
   );
 
-  const line = shape && !shape.closed ? Array.from({ length: shape.p.length / 2 }, (_, n) => ({ x: shape.p[n * 2] ?? 0, y: shape.p[n * 2 + 1] ?? 0 })) : null;
+  const drawn = shape && !shape.closed ? wbCurve(shape.p, !shape.curve) : null;
+  const line = drawn ? Array.from({ length: drawn.length / 2 }, (_, n) => ({ x: drawn[n * 2] ?? 0, y: drawn[n * 2 + 1] ?? 0 })) : null;
   const saveNotes = (notes: WbNote[]): void => {
     const next: WbDrawing = { ...current, notes };
     if (notes.length === 0) delete next.notes;
     save(next);
   };
-  return { line, notes: showNotes ? current.notes ?? [] : [], noteOpen, setNoteOpen, saveNotes, active, tool, handlers, tools, options, hint, art, overlay, setInside,
+  return { line, grabbing: hot !== null || gesture?.node !== undefined, notes: showNotes ? current.notes ?? [] : [], noteOpen, setNoteOpen, saveNotes, active, tool, handlers, tools, options, hint, art, overlay, setInside,
     layersPanel: <WbMapLayersPanel drawing={current} inside={inside} active={onLayer} onActive={(id) => { setPicked(id); if (tool === "mask" && id === null) setTool(null); }} masking={tool === "mask"} onMask={() => pick("mask")} onOpacity={setFade} save={save} say={say} />,
     pinsHidden: layers[0]?.h === true, pinsLocked: layers[0]?.k === true, clearSelection: () => { setSel([]); setPicked(null); setNode(null); setEssay(null); setNoteOpen(null); } };
 }

@@ -46,6 +46,7 @@
 .wb-map-stage.is-placing, .wb-map-stage.is-drawing { cursor: crosshair; }
 .wb-map-stage.is-drawing { touch-action: none; user-select: none; }
 .wb-map-stage.is-selecting { cursor: move; }
+.wb-map-stage.is-drawing.is-grab { cursor: grab; }
 .wb-map-stage > img { display: block; width: 100%; height: auto; }
 .wb-draw-layer, .wb-map-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .wb-draw-ghost { opacity: 0.55; }
@@ -109,6 +110,8 @@ button.wb-map-layer-name { cursor: pointer; }
 .wb-map-lines-kinds .wb-map-btn { display: flex; align-items: center; justify-content: center; min-width: 0; height: 28px; padding: 0 2px; }
 .wb-map-lines-kinds svg { width: 100%; height: 12px; }
 .wb-draw-node { fill: #ffffff; stroke: #3b82f6; stroke-width: 2.5; }
+.wb-draw-node, .wb-draw-middle { vector-effect: non-scaling-stroke; }
+.wb-draw-node.is-hot, .wb-draw-middle.is-hot { stroke: #f59e0b; stroke-width: 4; }
 .wb-draw-node.is-active { fill: #3b82f6; stroke: #ffffff; }
 .wb-draw-middle { fill: #3b82f6; fill-opacity: 0.75; stroke: #ffffff; stroke-width: 1; }
 .wb-map-speeds { display: grid; gap: 4px; margin-top: 6px; }

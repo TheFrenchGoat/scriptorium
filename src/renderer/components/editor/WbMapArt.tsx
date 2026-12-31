@@ -98,7 +98,8 @@ export function WbMapText({ text, height, old, className }: { text: WbText; heig
   const look = {
     className, fontSize: size, fontWeight: 700, textAnchor: "middle" as const, paintOrder: "stroke",
     fontStyle: old && !text.f ? "italic" : undefined,
-    fontFamily: WB_FONTS[text.f ?? 0]?.family ?? (old ? OLD_FONT : undefined),
+    // En style : la regle generale de la page l emporte sur un simple attribut.
+    style: { fontFamily: WB_FONTS[text.f ?? 0]?.family ?? (old ? OLD_FONT : undefined) },
     letterSpacing: text.g ? size * 0.3 : undefined,
     fill: text.c ? WB_INKS[text.c] : old ? "#5a1f12" : "#2b2118",
     stroke: text.c === 7 ? "#2b2118" : old ? "#ecdcb0" : "#ffffff",
@@ -138,7 +139,7 @@ export function WbMapLine({ path, height, old }: { path: WbPath; height: number;
       {path.n && (
         <>
    <path id={id} d={flipped ? wbLinePath(back, height, path.s === true) : d} fill="none" />
-   <text className="wb-draw-path-name" dy={-width / 2 - 5} fontSize="17" fontWeight="700" fontStyle={old ? "italic" : undefined} fontFamily={old ? OLD_FONT : undefined} textAnchor="middle" fill={color} stroke={path.c === 7 ? "#2b2118" : old ? "#ecdcb0" : "#ffffff"} strokeWidth="3.5" paintOrder="stroke"><textPath href={"#" + id} startOffset="50%">{path.n}</textPath></text>
+   <text className="wb-draw-path-name" dy={-width / 2 - 5} fontSize="17" fontWeight="700" fontStyle={old ? "italic" : undefined} style={{ fontFamily: old ? OLD_FONT : undefined }} textAnchor="middle" fill={color} stroke={path.c === 7 ? "#2b2118" : old ? "#ecdcb0" : "#ffffff"} strokeWidth="3.5" paintOrder="stroke"><textPath href={"#" + id} startOffset="50%">{path.n}</textPath></text>
         </>
       )}
     </g>
@@ -209,7 +210,7 @@ function LayerContent({ part, height, old, sea, water }: { part: WbDrawing; heig
         return (
    <g key={"zone" + String(index)}>
      <polygon className="wb-draw-zone" points={wbPoints(zone.p, height).join(" ")} fill={color} fillOpacity="0.24" stroke={color} strokeWidth="4" strokeDasharray="14 7" strokeLinejoin="round" />
-     {zone.n && <text className="wb-draw-zone-name" x={(Math.min(...xs) + Math.max(...xs)) * 500} y={((Math.min(...ys) + Math.max(...ys)) / 2) * height} textAnchor="middle" dominantBaseline="middle" fontSize="26" fontWeight="700" fontFamily={old ? OLD_FONT : undefined} fill={color} stroke={old ? "#ecdcb0" : "#ffffff"} strokeWidth="5" paintOrder="stroke">{zone.n}</text>}
+     {zone.n && <text className="wb-draw-zone-name" x={(Math.min(...xs) + Math.max(...xs)) * 500} y={((Math.min(...ys) + Math.max(...ys)) / 2) * height} textAnchor="middle" dominantBaseline="middle" fontSize="26" fontWeight="700" style={{ fontFamily: old ? OLD_FONT : undefined }} fill={color} stroke={old ? "#ecdcb0" : "#ffffff"} strokeWidth="5" paintOrder="stroke">{zone.n}</text>}
           </g>
         );
       })}

@@ -102,7 +102,7 @@ export function ParchmentDecor({ height, title, decor }: { height: number; title
   const width = Math.min(360, Math.max(170, title.length * 17 + 60));
   const spikes = [0, 45, 90, 135, 180, 225, 270, 315];
   return (
-    <g className="wb-map-frame" fontFamily={OLD_FONT}>
+    <g className="wb-map-frame" style={{ fontFamily: OLD_FONT }}>
       <rect x="6" y="6" width="988" height={Math.max(0, height - 12)} fill="none" stroke={INK} strokeWidth="6" />
       <rect x="16" y="16" width="968" height={Math.max(0, height - 32)} fill="none" stroke={INK} strokeWidth="1.5" />
       {boxes.compass && (

@@ -1,7 +1,7 @@
 // Recit sur les cartes : textes stylises, lignes modifiables, notes secretes et temps de voyage.
 import { expect, test } from "@playwright/test";
 import { cleanWbDrawings, type WbDrawing } from "../../src/shared/wb-draw";
-import { addWbNode, dropWbNode, moveWbNode, wbLinePath, wbMiddles, wbSimplify } from "../../src/shared/wb-path";
+import { addWbNode, dropWbNode, wbCurve, wbGrab, moveWbNode, wbLinePath, wbMiddles, wbSimplify } from "../../src/shared/wb-path";
 import { cleanWbMapScales, wbTransportsOf, type WbMapScale } from "../../src/shared/wb-travel";
 import { launchApp, readConfig } from "./app";
 import { novelConfigChapters, openProject } from "./projet";
@@ -44,6 +44,13 @@ test("recit: points d une ligne", () => {
   expect(dropWbNode({ p, closed: true, min: 3 }, 1)).toBeNull();
   expect(wbMiddles({ p, closed: false, min: 2 })).toHaveLength(2);
   expect(wbMiddles({ p, closed: true, min: 3 })).toHaveLength(3);
+  // Le milieu propose est sur la courbe affichee, et le point le plus proche gagne.
+  const nodes = { p, closed: false, min: 2, curve: true as const };
+  const middle = wbMiddles(nodes)[0] ?? { x: 0, y: 0 };
+  expect(wbGrab(nodes, middle.x, middle.y, 1, 0.014)).toEqual({ node: 0, insert: true });
+  expect(wbGrab(nodes, 0.31, 0.3, 1, 0.014)).toEqual({ node: 1, insert: false });
+  expect(wbGrab(nodes, 0.4, 0.4, 1, 0.014)).toBeNull();
+  expect(wbCurve(p, false)).toHaveLength(34);
   expect(wbLinePath(p, 1000, true)).toBe("M100 100 L300 300 L500 100");
   expect(wbLinePath(p, 1000, false)).toMatch(/^M100 100 C.* 300 300 C.* 500 100$/);
 });
@@ -82,12 +89,21 @@ test("recit: texte, ligne, points, voyage et note", async () => {
     await click(0.5, 0.15);
     await expect.poll(() => { const text = stored()?.texts?.[0]; return [text?.f, text?.c, text?.b, text?.a].join(); }, slow).toBe("2,3,40,15");
     await expect(map.locator(".wb-draw-art textPath")).toHaveText("Mer du Nord");
+    // Chaque police change vraiment les lettres affichees.
+    const family = (): Promise<string> => map.locator(".wb-draw-art .wb-draw-text").first().evaluate((text) => getComputedStyle(text).fontFamily);
+    expect(await family()).toContain("Palatino");
     // Le meme reglage, sur le texte deja pose : un seul enregistrement, annulable.
     await map.locator("[data-tool=select]").click();
     await click(0.5, 0.15);
     await map.locator("[data-section=selected] [data-range=bend]").fill("0");
     await map.locator("[data-section=selected] [data-range=bend]").blur();
     await expect(map.locator(".wb-draw-art textPath")).toHaveCount(0);
+    const families = new Set<string>();
+    for (const font of [0, 1, 2, 3, 4, 5]) {
+      await map.locator("[data-section=selected] [data-font='" + String(font) + "']").click();
+      families.add(await family());
+    }
+    expect(families.size).toBe(6);
     await expect.poll(() => stored()?.texts?.[0]?.b, slow).toBeUndefined();
 
     // Ligne tracee a main levee : seuls les points utiles restent.
@@ -99,6 +115,27 @@ test("recit: texte, ligne, points, voyage et note", async () => {
     await drag([0.2, 0.3], [0.5, 0.6], [0.8, 0.3]);
     await expect.poll(() => { const path = stored()?.paths?.[0]; return [path?.k, path?.c, path?.s, path?.n, path?.p.length].join(); }, slow).toBe("dash,2,true,Vieille route,6");
     await expect(map.locator(".wb-draw-path-name")).toHaveText("Vieille route");
+
+    // Sans changer d outil : la ligne tracee est renommee, recoloree et deformee.
+    await expect(map.locator(".wb-draw-node")).toHaveCount(3);
+    await map.locator("[data-line-name]").fill("Frontiere du Nord");
+    await expect(map.locator(".wb-draw-path-name")).toHaveText("Frontiere du Nord");
+    await map.locator("[data-line-name]").press("Enter");
+    await expect.poll(() => stored()?.paths?.[0]?.n, slow).toBe("Frontiere du Nord");
+    await map.locator("[data-options] [data-ink='4']").click();
+    await drag([0.2, 0.3], [0.2, 0.25]);
+    await expect.poll(() => [stored()?.paths?.length, stored()?.paths?.[0]?.c, (stored()?.paths?.[0]?.p[1] ?? 1) < 0.27].join(), slow).toBe("1,4,true");
+    await drag([0.2, 0.25], [0.2, 0.3]);
+    // Un second trace ne reprend ni le nom, ni la place du premier.
+    await drag([0.1, 0.9], [0.3, 0.9]);
+    await expect.poll(() => [stored()?.paths?.length, stored()?.paths?.[1]?.n, stored()?.paths?.[0]?.n].join(), slow).toBe("2,,Frontiere du Nord");
+    await expect(map.locator("[data-line-name]")).toHaveValue("");
+    await page.keyboard.press("Delete");
+    await expect(map.locator(".wb-draw-path")).toHaveCount(1);
+    await click(0.3, 0.4);
+    await expect(map.locator("[data-line-name]")).toHaveValue("Frontiere du Nord");
+    await map.locator("[data-line-new]").click();
+    await expect(map.locator(".wb-draw-node")).toHaveCount(0);
 
     // Un point se deplace, s ajoute et se retire.
     await map.locator("[data-tool=select]").click();
