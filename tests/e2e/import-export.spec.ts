@@ -95,7 +95,7 @@ function ioConfig(name: string): Record<string, unknown> {
             tableOfContents: false,
      sceneSeparators: true,
      sceneSeparator: 'spaced-stars',
-     fixTypography: false
+     fixTypography: false, dropCaps: false
    }
         }
       }

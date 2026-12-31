@@ -180,7 +180,8 @@ export function createDefaultExportSettings(
       sceneSeparators: true,
       sceneSeparator: preset.sceneSeparator,
       keepEditorFormatting: false,
-      fixTypography: false
+      fixTypography: false,
+      dropCaps: false
     },
     bible: {
       mode: 'none',
@@ -345,7 +346,8 @@ export function normalizeExportSettings(value: unknown): ExportSettings {
         content.keepEditorFormatting,
         defaults.content.keepEditorFormatting
       ),
-      fixTypography: pickBoolean(content.fixTypography, defaults.content.fixTypography)
+      fixTypography: pickBoolean(content.fixTypography, defaults.content.fixTypography),
+      dropCaps: pickBoolean(content.dropCaps, defaults.content.dropCaps)
     },
     bible: {
       mode: pickOne(bible.mode, EXPORT_BIBLE_MODES, defaults.bible.mode),

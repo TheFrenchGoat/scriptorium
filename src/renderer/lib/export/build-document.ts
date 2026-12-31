@@ -22,6 +22,7 @@ import type {
   ExportRun
 } from '../../../shared/export-document';
 import { EXPORT_SEPARATOR_SYMBOLS } from '../../../shared/export-settings';
+import { splitDropCap } from '../../../shared/drop-cap';
 import { isSceneSeparatorText } from '../../../shared/scene-separators';
 import { buildBibleChapters, type BibleSource } from './build-bible';
 
@@ -423,6 +424,13 @@ export function buildExportDocument(
       title: name,
       blocks: parseChapterHtml(prepareHtml(name, projectData.chapters[name] ?? ''), parseOptions)
     }));
+
+  if (settings.content.dropCaps) {
+    for (const chapter of chapters) {
+      const first = chapter.blocks[0];
+      if (first?.kind === 'paragraph' && splitDropCap(first) !== null) first.dropCap = true;
+    }
+  }
 
   // La bible (si elle est demandée) suit le roman.
   if (bibleSource !== undefined) {

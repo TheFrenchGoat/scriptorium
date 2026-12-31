@@ -34,6 +34,8 @@ export interface ExportParagraphBlock {
   align?: ExportAlign;
   /** Premier paragraphe d'une suite : pas de retrait de première ligne. */
   noIndent?: boolean;
+  /** Premier paragraphe d'un chapitre a lettrine (voir drop-cap.ts). */
+  dropCap?: boolean;
 }
 
 export interface ExportEmptyBlock {

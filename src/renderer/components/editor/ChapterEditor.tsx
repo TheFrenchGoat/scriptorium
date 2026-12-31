@@ -15,6 +15,7 @@
 import { replaceLibreOfficeFontsInHtml } from './fontAliases';
 import { stripCommentMarks, stripCommentMarksInHtml } from '../../lib/comments';
 import { watchResumePosition } from "../../lib/resume-position";
+import { watchDropCap } from '../../lib/drop-cap';
 import {
   OWN_CLIPBOARD_TYPE,
   insertParagraphs,
@@ -305,12 +306,15 @@ export function ChapterEditor({
       scrollContainer.style.alignItems = 'flex-start';
     }
 
+    const stopDropCap = watchDropCap(editor, () => controller.getExportSettings().content.dropCaps);
+
     controller.attachEditor(editor);
     controller.onChapterMounted(chapterName);
     const stopResume = watchResumePosition(editor, controller.projectName, chapterName);
 
     return () => {
       stopResume();
+      stopDropCap();
       controller.attachEditor(null);
 
       if (editorArea) {

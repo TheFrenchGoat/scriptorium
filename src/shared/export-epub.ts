@@ -19,6 +19,7 @@ import { randomUUID } from './unique-id';
 
 import type { ExportBlock, ExportDocument, ExportRun } from './export-document';
 import { hasTableOfContents } from './export-document';
+import { dropCapCss, splitDropCap } from './drop-cap';
 import type { EpubExportOptions } from './types';
 import { buildZipWeb, type ZipFunction } from './zip-web';
 import type { ZipBuildEntry as ZipEntry } from './zip-build';
@@ -185,7 +186,11 @@ function blockToXhtml(block: ExportBlock, images: EpubImage[]): string {
   if (block.noIndent) classes.push('no-indent');
   if (block.align) classes.push(`align-${block.align}`);
   const attr = classes.length > 0 ? ` class="${classes.join(' ')}"` : '';
-  const content = block.runs.map(runToXhtml).join('');
+  const parts = block.dropCap ? splitDropCap(block) : null;
+  const content =
+    parts === null
+      ? block.runs.map(runToXhtml).join('')
+      : `<span class="dropcap">${runToXhtml(parts.cap)}</span>${parts.rest.map(runToXhtml).join('')}`;
 
   return `<p${attr}>${content === '' ? '&#160;' : content}</p>`;
 }
@@ -357,13 +362,17 @@ export async function buildExportEpubBytes(
     ''
   ].join('\n');
 
+  // 1.4 : interligne des paragraphes dans STYLE_CSS.
+  const usesDropCap = chapters.some((chapter) => chapter.xhtml.includes('<span class="dropcap">'));
+  const styleCss = usesDropCap ? `${STYLE_CSS}${dropCapCss(1.4)}\n` : STYLE_CSS;
+
   const entries: ZipEntry[] = [
     { name: 'mimetype', data: EPUB_MIME_TYPE, store: true },
     { name: 'META-INF/container.xml', data: CONTAINER_XML },
     { name: 'OEBPS/content.opf', data: opf },
     { name: 'OEBPS/nav.xhtml', data: nav },
     { name: 'OEBPS/toc.ncx', data: ncx },
-    { name: 'OEBPS/style.css', data: STYLE_CSS },
+    { name: 'OEBPS/style.css', data: styleCss },
     ...pages,
     ...media
   ];

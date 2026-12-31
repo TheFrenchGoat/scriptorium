@@ -384,6 +384,18 @@ input[type="text"]:focus { border-color: var(--accent); }
 /* Exposant (lot F3) : la balise sup ne doit pas agrandir la ligne. */
 #editor sup { line-height: 0; }
 
+/* Interrupteur « Lettrine » du menu Caractères. */
+.toolbar .dropcap-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: auto;
+  margin-top: 8px; padding: 8px 4px; text-align: left; white-space: normal;
+  background: none; border: none; border-top: 1px solid var(--border); border-radius: 0;
+}
+.toolbar .dropcap-toggle:hover { background: var(--bg-hover); }
+.dropcap-toggle-box {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 16px; height: 16px; border: 1px solid var(--text-muted); border-radius: 3px;
+}
+
 /* RÈGLE GRADUÉE (façon LibreOffice/Word) : marges et retrait de première
    ligne, réglables par glisser-déposer. Voir Ruler.tsx. */
 .editor-ruler-wrap {

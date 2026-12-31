@@ -962,6 +962,8 @@ export interface ExportContentSettings {
   keepEditorFormatting: boolean;
   /** Vrai : la typographie est corrigee dans le fichier exporte (le projet reste intact). */
   fixTypography: boolean;
+  /** Vrai : lettrine au debut de chaque chapitre du roman (editeur et exports). */
+  dropCaps: boolean;
   /**
    * Vrai : les lignes laissées vides entre les paragraphes sont retirées,
    * et les paragraphes reçoivent leur retrait de première ligne.

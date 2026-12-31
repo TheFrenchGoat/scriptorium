@@ -52,6 +52,7 @@ import {
 } from '../../lib/wb-history';
 import { useEditorStatus } from './editor-status';
 import { shallowEqual } from './typing-helpers';
+import { EXPORT_SETTINGS_EVENT } from '../../lib/drop-cap';
 import { useScreenplayHistoryState } from '../../lib/screenplay-history-state';
 import type { EditorController } from './useEditorController';
 import type {
@@ -639,6 +640,49 @@ const ALIGN_JUSTIFY_PATH = 'M2 3.5H16M2 7.2H16M2 10.8H16M2 14.5H16';
 // ---------------------------------------------------------------------------
 // COMPOSANT
 // ---------------------------------------------------------------------------
+
+/** Interrupteur « Lettrine » : le menu reste ouvert pour voir le resultat. */
+function DropCapItem({ controller }: { controller: EditorController }): React.ReactElement {
+  const { t } = useI18n();
+  const [enabled, setEnabled] = useState(() => controller.getExportSettings().content.dropCaps);
+
+  useEffect(() => {
+    const read = (): void => setEnabled(controller.getExportSettings().content.dropCaps);
+    read();
+    window.addEventListener(EXPORT_SETTINGS_EVENT, read);
+    return () => window.removeEventListener(EXPORT_SETTINGS_EVENT, read);
+  }, [controller]);
+
+  const toggle = (): void => {
+    const settings = controller.getExportSettings();
+    void controller
+      .saveExportSettings({
+ ...settings,
+        content: { ...settings.content, dropCaps: !settings.content.dropCaps }
+      })
+      .catch((error: unknown) => console.error(error));
+  };
+
+  return (
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={enabled}
+      className="dropcap-toggle"
+      title={t('dropCapsHint')}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={(event) => {
+ event.stopPropagation();
+ toggle();
+      }}
+    >
+      <span className="dropcap-toggle-box" aria-hidden="true">
+        {enabled && <Icon name="check" size={12} />}
+      </span>
+      {t('dropCaps')}
+    </button>
+  );
+}
 
 export function Toolbar({
   controller,
@@ -1567,10 +1611,11 @@ export function Toolbar({
       <Dropdown
         label={t('specialCharsBtn')}
         buttonTitle={t('specialCharsBtnTitle')}
-        menuStyle={{ width: 244, padding: 8 }}
+               menuStyle={{ width: 244, padding: 8 }}
       >
         {(close) => (
-          <div
+   <>
+   <div
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(7, 1fr)',
@@ -1596,11 +1641,13 @@ export function Toolbar({
                   close();
                 }}
               >
-                {character}
-              </DropdownItem>
-            ))}
+         {character}
+       </DropdownItem>
+     ))}
           </div>
-        )}
+   {!isScreenplayMode && <DropCapItem controller={controller} />}
+   </>
+)}
       </Dropdown>
 
       {!isScreenplayMode && (

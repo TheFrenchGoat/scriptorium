@@ -72,7 +72,7 @@ function panelConfig(): Record<string, unknown> {
             tableOfContents: false,
             sceneSeparators: true,
             sceneSeparator: "spaced-stars",
-            fixTypography: false
+            fixTypography: false, dropCaps: false
           },
           bible: { mode: "appendix", excludedCategories: [], portraits: false, relations: true, timeline: true }
         }

@@ -11,6 +11,7 @@ import {
   getRunningHeaderText,
   hasTableOfContents
 } from '../../../shared/export-document';
+import { dropCapCss, splitDropCap } from '../../../shared/drop-cap';
 import { EXPORT_PAGE_SIZES_MM } from '../../../shared/export-settings';
 
 function escapeHtml(value: string): string {
@@ -67,7 +68,19 @@ function blockToHtml(block: ExportBlock): string {
   if (block.align) classes.push(`align-${block.align}`);
   const attr = classes.length > 0 ? ` class="${classes.join(' ')}"` : '';
 
-  return `<p${attr}>${block.runs.map(runToHtml).join('')}</p>`;
+  const parts = block.dropCap ? splitDropCap(block) : null;
+  const content =
+    parts === null
+      ? block.runs.map(runToHtml).join('')
+      : `<span class="dropcap">${runToHtml(parts.cap)}</span>${parts.rest.map(runToHtml).join('')}`;
+
+  return `<p${attr}>${content}</p>`;
+}
+
+function usesDropCap(doc: ExportDocument): boolean {
+  return doc.chapters.some((chapter) =>
+    chapter.blocks.some((block) => block.kind === 'paragraph' && block.dropCap === true)
+  );
 }
 
 /** Chaîne CSS entre guillemets (sans possibilité de sortir de la balise style). */
@@ -156,7 +169,7 @@ p.separator { text-align: center; margin: 1em 0; }
 .bible-image { text-align: center; text-indent: 0; margin: 0.6em 0; }
 .bible-image img { display: inline-block; width: auto; height: auto; }
 .chapter:not(.page-break):not(:first-child) { margin-top: 3em; }
-`;
+${usesDropCap(doc) ? `${dropCapCss(L.lineHeight)}\n` : ''}`;
 }
 
 export function renderExportHtml(doc: ExportDocument): string {

@@ -15,6 +15,7 @@ import { getSceneHeadingText as getFountainSceneHeading } from '../../../lib/scr
 import { getLanguage, t } from '../../../i18n';
 import { isExportBusy, setExportBusy } from '../../../lib/export/export-busy';
 import { normalizeExportSettings } from '../../../../shared/export-settings';
+import { EXPORT_SETTINGS_EVENT } from '../../../lib/drop-cap';
 import { prepareExportImages } from '../../../lib/export/prepare-images';
 import { renderExportHtml } from '../../../lib/export/render-html';
 import { renderExportMarkdown, renderExportText } from '../../../lib/export/render-text';
@@ -146,6 +147,7 @@ export function createExportActions(ctx: ExportActionsContext): ExportActions {
 
     async saveExportSettings(settings) {
       s.projectData.exportSettings = normalizeExportSettings(settings);
+      window.dispatchEvent(new Event(EXPORT_SETTINGS_EVENT));
       s.projects[projectName] = s.projectData;
       await window.api.saveProjects(s.projects);
     },

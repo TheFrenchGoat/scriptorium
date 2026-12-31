@@ -585,9 +585,16 @@ export function ExportModal({
             checked={content.fixTypography}
             onChange={(checked) => setContent({ fixTypography: checked })}
           >
-            {t('exportFixTypography')}
-          </CheckRow>
-        </section>
+     {t('exportFixTypography')}
+   </CheckRow>
+
+          <CheckRow
+            checked={content.dropCaps}
+     onChange={(checked) => setContent({ dropCaps: checked })}
+   >
+     {t('dropCaps')}
+   </CheckRow>
+</section>
 
         <section className="export-section">
           <h4>{t('exportSectionBible')}</h4>

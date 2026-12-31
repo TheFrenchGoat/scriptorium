@@ -8,10 +8,14 @@
 import {
   AlignmentType,
   Document,
+  DropCapType,
   Footer,
+  FrameAnchorType,
+  FrameWrap,
   Header,
   HeadingLevel,
   ImageRun,
+  LineRuleType,
   Packer,
   PageNumber,
   Paragraph,
@@ -20,6 +24,7 @@ import {
 } from 'docx';
 import { decodeImageDataUrlBytes as decodeImageDataUrl } from './image-data-url';
 import type { ExportBlock, ExportDocument, ExportRun } from './export-document';
+import { DROP_CAP_LINES, dropCapSize, splitDropCap } from './drop-cap';
 import {
   chapterStartsNewPage,
   getRunningHeaderText,
@@ -80,6 +85,49 @@ function centered(text: string, base: BaseStyle, options: CenteredOptions): Para
         font: base.font,
         size: Math.round(base.size * options.sizeFactor),
         color: '000000'
+      })
+    ]
+  });
+}
+
+/**
+ * Lettrine de Word : un petit paragraphe encadre, place juste avant celui
+ * du texte. L'interligne exact et l'abaissement posent la lettre sur la
+ * troisieme ligne, comme le fait la commande « Lettrine » de Word.
+ */
+function makeDropCap(cap: ExportRun, doc: ExportDocument, base: BaseStyle): Paragraph {
+  const points = base.size / 2;
+  // Une ligne « simple » de Word mesure environ 1,15 fois la taille du texte.
+  const pitch = doc.layout.lineHeight * 1.15;
+  // En demi-points, seule unite comprise par toutes les versions de Word.
+  const lowering = Math.max(0, Math.round((0.6 * pitch - 0.22) * points * 2));
+
+  return new Paragraph({
+    keepNext: true,
+    frame: {
+      type: 'absolute',
+      position: { x: 0, y: 0 },
+      dropCap: DropCapType.DROP,
+      lines: DROP_CAP_LINES,
+      wrap: FrameWrap.AROUND,
+      anchor: { horizontal: FrameAnchorType.TEXT, vertical: FrameAnchorType.TEXT },
+      space: { horizontal: 60, vertical: 0 }
+    },
+    spacing: {
+      before: 0,
+      after: 0,
+      line: Math.round(DROP_CAP_LINES * pitch * points * 20),
+      lineRule: LineRuleType.EXACT
+    },
+    children: [
+      new TextRun({
+        text: cap.text,
+ bold: cap.bold === true,
+        italics: cap.italic === true,
+        font: cap.font ?? base.font,
+        size: Math.round(base.size * dropCapSize(pitch)),
+        color: cap.color ?? '000000',
+        position: `-${lowering}` as `-${number}pt`
       })
     ]
   });
@@ -204,7 +252,13 @@ export async function buildExportDocxBytes(doc: ExportDocument): Promise<Uint8Ar
     );
 
     for (const block of chapter.blocks) {
-      children.push(makeBlock(block, doc, base));
+      const parts = block.kind === 'paragraph' && block.dropCap ? splitDropCap(block) : null;
+      if (block.kind === 'paragraph' && parts !== null) {
+        children.push(makeDropCap(parts.cap, doc, base));
+ children.push(makeBlock({ ...block, runs: parts.rest, noIndent: true }, doc, base));
+      } else {
+        children.push(makeBlock(block, doc, base));
+      }
     }
   });
 

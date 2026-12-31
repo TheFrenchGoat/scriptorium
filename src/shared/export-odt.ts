@@ -24,6 +24,7 @@ import {
 import { EXPORT_PAGE_SIZES_MM } from './export-settings';
 import { buildZipWeb, type ZipFunction } from './zip-web';
 import { decodeImageDataUrlBytes as decodeImageDataUrl } from './image-data-url';
+import { DROP_CAP_LINES, splitDropCap } from './drop-cap';
 
 const ODT_MIME_TYPE = 'application/vnd.oasis.opendocument.text';
 
@@ -227,7 +228,7 @@ function buildContent(doc: ExportDocument, pictures: OdtPicture[] = []): string 
    * page de titre utilise la page maîtresse « First Page » (sans en-tête
    * ni numéro) ; les pages suivantes reprennent la page « Standard ».
    */
-  const paragraphStyle = (parent: string, properties: string[], pageBreak: boolean): string => {
+  const paragraphStyle = (parent: string, properties: string[], pageBreak: boolean, child = ''): string => {
     const onFirstPage = isFirstParagraph && doc.titlePage;
     isFirstParagraph = false;
 
@@ -236,11 +237,16 @@ function buildContent(doc: ExportDocument, pictures: OdtPicture[] = []): string 
 
     const attributes = onFirstPage ? ' style:master-page-name="First_20_Page"' : '';
 
-    if (all.length === 0 && attributes === '') {
+    if (all.length === 0 && attributes === '' && child === '') {
       return parent;
     }
 
-    const props = all.length > 0 ? `<style:paragraph-properties ${all.join(' ')}/>` : '';
+    const props =
+      child !== ''
+ ? `<style:paragraph-properties ${all.join(' ')}>${child}</style:paragraph-properties>`
+ : all.length > 0
+   ? `<style:paragraph-properties ${all.join(' ')}/>`
+          : '';
     return paragraphStyles.use(props, parent, attributes);
   };
 
@@ -302,7 +308,14 @@ function buildContent(doc: ExportDocument, pictures: OdtPicture[] = []): string 
     const indented = !block.noIndent && block.align === undefined && layout.firstLineIndentCm > 0;
     if (!indented && layout.firstLineIndentCm > 0) properties.push('fo:text-indent="0cm"');
 
-    return paragraph(paragraphStyle('Text_20_body', properties, false), renderRuns(block.runs));
+    // Lettrine : LibreOffice agrandit lui-meme les premiers caracteres.
+    const parts = block.dropCap ? splitDropCap(block) : null;
+    const dropCap =
+      parts === null
+        ? ''
+        : `<style:drop-cap style:lines="${DROP_CAP_LINES}" style:length="${parts.cap.text.length}" style:distance="0.1cm"/>`;
+
+    return paragraph(paragraphStyle('Text_20_body', properties, false, dropCap), renderRuns(block.runs));
   };
 
   // Page de titre
