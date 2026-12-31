@@ -1,7 +1,7 @@
 import { withSceneKeys } from './scene-keys';
 import { cleanWbMapScales } from './wb-travel';
 import { cleanWbMapImage, cleanWbMapName, cleanWbMapPins, cleanWbMaps } from "./wb-map";
-import { cleanWbDrawings } from "./wb-draw";
+import { cleanWbDrawings, cleanWbOwnStamps } from "./wb-draw";
 import { cleanWbStates } from "./wb-states";
 import { cleanIgnoredAlerts } from "./wb-alerts";
 // src/shared/sanitize.ts
@@ -1385,6 +1385,7 @@ type WorldBuildingData = Pick<
   | 'wbMaps'
   | 'wbMapDrawings'
   | 'wbMapPins'
+  | 'wbMapStamps'
   | 'customWbTypes'
 >;
 
@@ -1451,7 +1452,8 @@ function sanitizeWorldBuilding(projectData: Record<string, unknown>): WorldBuild
     wbMapScales: cleanWbMapScales(projectData.wbMapScales),
     wbMaps: cleanWbMaps(projectData.wbMaps, itemIds),
     wbMapDrawings: cleanWbDrawings(projectData.wbMapDrawings, (cleanWbMaps(projectData.wbMaps, itemIds) ?? []).map((map) => map.id)),
-    wbMapPins: cleanWbMapPins(projectData.wbMapPins, itemIds)
+    wbMapPins: cleanWbMapPins(projectData.wbMapPins, itemIds),
+    wbMapStamps: cleanWbOwnStamps(projectData.wbMapStamps)
   };
 }
 

@@ -1,7 +1,7 @@
 // Calculs de rendu des cartes : cotes naturelles, pinceau doux et pose en semis.
 
 // Nombre entre 0 et 1, toujours le meme pour les memes numeros.
-function noise(a: number, b: number): number {
+export function wbNoise(a: number, b: number): number {
   let h = (Math.imul(a + 11, 374761393) + Math.imul(b + 7, 668265263)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -20,7 +20,7 @@ export function wbCoast(p: readonly number[], height: number, level: 1 | 2): str
   const split = (ax: number, ay: number, bx: number, by: number, part: number, node: number): void => {
     const length = Math.hypot(bx - ax, by - ay);
     if (length < 7 || node >= 64) return;
-    const push = (noise(part, node) - 0.5) * 2 * force;
+    const push = (wbNoise(part, node) - 0.5) * 2 * force;
     const x = (ax + bx) / 2 - (by - ay) * push;
     const y = (ay + by) / 2 + (bx - ax) * push;
     split(ax, ay, x, y, part, node * 2);
@@ -62,7 +62,7 @@ export function wbSow(path: readonly number[], { ratio, radius, gap, size, varia
   const startY = path[1] ?? 0;
   const key = Math.round(startX * 9973) + Math.round(startY * 7919) * 31;
   let count = 0;
-  const random = (): number => { count += 1; return noise(key, count); };
+  const random = (): number => { count += 1; return wbNoise(key, count); };
   const seeds: WbSeed[] = [];
   const near = Math.max(0.004, gap);
   const sow = (cx: number, cy: number): void => {

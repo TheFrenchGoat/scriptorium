@@ -852,6 +852,8 @@ export interface ProjectData {
   wbMaps?: import("./wb-map").WbExtraMap[];
   wbMapDrawings?: Record<string, import("./wb-draw").WbDrawing>;
   wbMapPins?: Record<string, { x: number; y: number }>;
+  /** Images de l auteur utilisables comme tampons sur toutes ses cartes (1.12). */
+  wbMapStamps?: import("./wb-draw").WbOwnStamp[];
 
   /**
    * Ancien emplacement des types personnalisés (format 1).

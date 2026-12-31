@@ -2,7 +2,7 @@
 import React, { useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { wbRoute, type WbExtraMap, type WbPoint } from "../../../shared/wb-map";
-import { fileToMapImage } from "../../lib/wb-map-image";
+import { fileToMapImage, fileToStampImage } from "../../lib/wb-map-image";
 import { pushWbHistory, useWbHistoryVersion } from "../../lib/wb-history";
 import { openWbPanel } from "../../lib/wb-panel";
 import type { EditorController } from "./useEditorController";
@@ -15,10 +15,12 @@ import { WbMapPlacing } from "./WbMapPlacing";
 import { WbMapScalePanel } from "./WbMapScale";
 import { useWbDrawing } from "./WbMapDrawing";
 import { useWbMapNav } from "./useWbMapNav";
-import { writeWbDrawing } from "../../../shared/wb-draw";
-import { exportWbMap } from "../../lib/wb-map-export";
+import { writeWbDrawing, type WbDrawing, type WbOwnStamp } from "../../../shared/wb-draw";
+import { exportWbMap, type WbExportFormat } from "../../lib/wb-map-export";
+import { WbMapExport } from "./WbMapExport";
 
 const MAIN = "main";
+const NO_IMAGES: readonly WbOwnStamp[] = [];
 // Derniere carte affichee, gardee quand l atelier est referme.
 let lastMap = MAIN;
 
@@ -87,7 +89,48 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
     };
   };
 
+  // Images de l auteur : l ajout et le retrait s annulent comme le reste.
+  type Images = { own: WbOwnStamp[] | undefined; drawings: Record<string, WbDrawing> | undefined };
+  const setImages = (next: Images): void => {
+    change<Images>({ own: controller.data().wbMapStamps, drawings: controller.data().wbMapDrawings }, next, (value) => {
+      if (value.own?.length) controller.data().wbMapStamps = value.own;
+      else delete controller.data().wbMapStamps;
+      if (value.drawings) controller.data().wbMapDrawings = value.drawings;
+      else delete controller.data().wbMapDrawings;
+    });
+  };
+  const addOwn = async (files: File[]): Promise<void> => {
+    setError("");
+    const added: WbOwnStamp[] = [];
+    let failed = false;
+    for (const file of files) {
+      try {
+ const image = await fileToStampImage(file);
+        added.push({ id: "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), n: file.name.replace(/\.[^.]+$/, "").trim().slice(0, 60) || say("Image", "Image"), ...image });
+      } catch (problem) {
+        console.error("[carte]", problem);
+        failed = true;
+      }
+    }
+    const all = (controller.data().wbMapStamps ?? []).concat(added);
+    if (failed) setError(say("Certaines images ne peuvent pas \u00eatre utilis\u00e9es.", "Some images cannot be used."));
+    else if (all.length > 60) setError(say("60 images au plus par projet : les derni\u00e8res n\u2019ont pas \u00e9t\u00e9 ajout\u00e9es.", "60 images at most per project: the last ones were not added."));
+    if (added.length > 0) setImages({ own: all.slice(0, 60), drawings: controller.data().wbMapDrawings });
+  };
+  const removeOwn = async (id: string): Promise<void> => {
+    const drawings = controller.data().wbMapDrawings;
+    const count = Object.values(drawings ?? {}).reduce((sum, drawing) => sum + drawing.stamps.filter((stamp) => stamp.k === "own" && stamp.i === id).length, 0);
+    if (count > 0 && !(await showConfirm(say("Cette image est pos\u00e9e " + String(count) + " fois sur vos cartes. La retirer partout ?", "This image is placed " + String(count) + " times on your maps. Remove it everywhere?")))) return;
+    setImages({
+      own: (controller.data().wbMapStamps ?? []).filter((image) => image.id !== id),
+      drawings: drawings && Object.fromEntries(Object.entries(drawings).map(([map, drawing]) => [map, { ...drawing, stamps: drawing.stamps.filter((stamp) => stamp.k !== "own" || stamp.i !== id) }]))
+    });
+  };
+
   const draw = useWbDrawing({
+    own: data.wbMapStamps ?? NO_IMAGES,
+    onAddOwn: (files) => void addOwn(files),
+    onRemoveOwn: (id) => void removeOwn(id),
     drawing: data.wbMapDrawings?.[mapId],
     ratio,
     blocked: placing !== null || !image,
@@ -189,20 +232,21 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
     return index < 0 ? at : say("Sc\u00e8ne ", "Scene ") + String(index + 1);
   };
 
-  const exportImage = (): void => {
+  const exportImage = async (side: number, format: WbExportFormat): Promise<boolean> => {
     const stage = stageRef.current;
-    if (!stage) return;
+    if (!stage) return false;
     const marks = Object.entries(draw.pinsHidden ? {} : pins).flatMap(([id, point]) => {
       const item = world[id];
       return item ? [{ x: point.x, y: point.y, name: item.name, color: controller.registry.colorFor(item) }] : [];
     });
     setError("");
     setExported("");
-    void exportWbMap(stage, mapName, marks)
-      .then(() => setExported(say("Image export\u00e9e : regardez dans T\u00e9l\u00e9chargements.", "Image exported: look in Downloads.")))
+    return exportWbMap(stage, mapName, marks, side, format)
+      .then(() => { setExported(say("Image export\u00e9e : regardez dans T\u00e9l\u00e9chargements.", "Image exported: look in Downloads.")); return true; })
       .catch((problem: unknown) => {
         console.error("[carte]", problem);
-        setError(say("L\u2019export a \u00e9chou\u00e9.", "The export failed."));
+               setError(say("L\u2019export a \u00e9chou\u00e9. Essayez une taille plus petite.", "The export failed. Try a smaller size."));
+        return false;
       });
   };
 
@@ -245,7 +289,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
             <button type="button" className="wb-map-btn" aria-label="Zoom -" onClick={nav.zoomOut}><Icon name="minus" size={14} /></button>
             <button type="button" className="wb-map-btn wb-map-fit" title={say("Revoir toute la carte", "See the whole map")} onClick={nav.fit}>{nav.zoom}%</button>
             <button type="button" className="wb-map-btn" aria-label="Zoom +" onClick={nav.zoomIn}><Icon name="plus" size={14} /></button>
-            <button type="button" className="wb-map-btn wb-map-export" onClick={exportImage}>{say("Exporter en image", "Export as image")}</button>
+            <WbMapExport ratio={ratio} run={exportImage} say={say} />
           </>
         )}
       </div>

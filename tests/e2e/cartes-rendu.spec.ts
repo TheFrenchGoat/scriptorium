@@ -27,11 +27,12 @@ test("rendu : textures, ombres et export en image", async () => {
     await expect(map.locator("#wb-shadow-items")).toHaveCount(1);
     await page.evaluate(() => {
       HTMLAnchorElement.prototype.click = function () {
-        (window as unknown as { exported?: string }).exported = this.download + "|" + this.href.slice(0, 22);
+        (window as unknown as { exported?: string }).exported = this.download + "|" + this.href.slice(0, 5);
       };
     });
     await map.locator(".wb-map-export").click();
-    await expect.poll(() => page.evaluate(() => (window as unknown as { exported?: string }).exported || "")).toBe("Carte principale.png|data:image/png;base64,");
+    await map.locator("[data-export-go]").click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { exported?: string }).exported || "")).toBe("Carte principale.png|blob:");
   } finally {
     await app.close();
   }

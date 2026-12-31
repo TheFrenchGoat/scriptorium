@@ -6,7 +6,7 @@ export const WB_STAMPS = ["mountain", "tree", "house", "castle", "bridge", "towe
 export type WbTerrain = (typeof WB_TERRAINS)[number];
 export type WbStampKind = (typeof WB_STAMPS)[number];
 // Nombre de dessins differents, quand il y en a plusieurs.
-export const WB_VARIANTS: Partial<Record<WbStampKind, number>> = { mountain: 3, tree: 4, house: 3, village: 3, castle: 3 };
+export const WB_VARIANTS: Partial<Record<WbStampKind | "own", number>> = { mountain: 3, tree: 4, house: 3, village: 3, castle: 3 };
 
 // Dans chaque element, l est le calque choisi ; sans lui, celui de son genre.
 // f : douceur du bord (1 a 100) ; o : opacite (100 par defaut).
@@ -14,14 +14,20 @@ export interface WbStroke { t: WbTerrain; w: number; p: number[]; f?: number; o?
 // Coup de pinceau d un masque : cache, ou revele si s.
 export interface WbMaskStroke { w: number; p: number[]; f?: number; s?: true }
 // r : quarts de tour ; a : degres en plus (1 a 89) ; m : miroir.
-export interface WbStamp { k: WbStampKind; x: number; y: number; w: number; r?: number; a?: number; m?: true; v?: number; l?: string }
+// k own : image de l auteur, numero i.
+export interface WbStamp { i?: string; k: WbStampKind | "own"; x: number; y: number; w: number; r?: number; a?: number; m?: true; v?: number; l?: string }
 export interface WbWall { x1: number; y1: number; x2: number; y2: number; w: number; l?: string }
 // Texte : r et a (rotation), c (couleur), f (police), b (courbure, -100 a 100), g (lettres espacees).
 export interface WbText { x: number; y: number; w: number; s: string; r?: number; a?: number; c?: number; f?: number; b?: number; g?: true; l?: string }
 // Frontiere ou route : k (trait), c (couleur), s (droite au lieu de courbe), n (nom ecrit le long).
-export const WB_LINES = ["line", "dash", "dots", "double", "border"] as const;
+// street et wall : rue et rempart des villes.
+export const WB_LINES = ["line", "dash", "dots", "double", "border", "street", "wall"] as const;
 export type WbLineKind = (typeof WB_LINES)[number];
 export interface WbPath { k: WbLineKind; c: number; w: number; p: number[]; s?: true; n?: string; l?: string }
+// Quartier : contour, genre (populaire, riche, moderne), densite de 1 a 3 et taille des maisons.
+export interface WbTown { p: number[]; k: 0 | 1 | 2; d: 1 | 2 | 3; w: number; l?: string }
+// Image ajoutee par l auteur : nom, donnees et largeur divisee par hauteur.
+export interface WbOwnStamp { id: string; n: string; d: string; r: number }
 // Note secrete : titre, texte et fiche liee. Jamais exportee.
 export interface WbNote { id: string; x: number; y: number; t?: string; s?: string; i?: string }
 // e : cote naturelle (1) ou decoupee (2) ; sans lui, le trace reste lisse.
@@ -35,10 +41,10 @@ export const WB_BASE_LAYERS = ["pins", "items", "texts", "stamps", "walls", "zon
 export type WbBaseLayer = (typeof WB_BASE_LAYERS)[number];
 // n : nom donne ; h : masque ; k : verrouille ; o : opacite (100 par defaut) ; m : masque au pinceau ; x : ce masque est suspendu.
 export interface WbLayer { id: string; n?: string; h?: true; k?: true; o?: number; m?: WbMaskStroke[]; x?: true }
-export interface WbDrawing { paths?: WbPath[]; notes?: WbNote[]; layers?: WbLayer[]; zones?: WbZone[]; lands?: WbLand[]; noSea?: boolean; decor?: WbDecor; style?: "parchment" | "space"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
+export interface WbDrawing { towns?: WbTown[]; paths?: WbPath[]; notes?: WbNote[]; layers?: WbLayer[]; zones?: WbZone[]; lands?: WbLand[]; noSea?: boolean; decor?: WbDecor; style?: "parchment" | "space"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
 
 export function wbDrawingSize(drawing: WbDrawing): number {
-  return (drawing.zones?.length ?? 0) + (drawing.lands?.length ?? 0) + (drawing.floors?.length ?? 0) + (drawing.items?.length ?? 0) + drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0) + (drawing.paths?.length ?? 0) + (drawing.notes?.length ?? 0);
+  return (drawing.zones?.length ?? 0) + (drawing.lands?.length ?? 0) + (drawing.floors?.length ?? 0) + (drawing.items?.length ?? 0) + drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0) + (drawing.paths?.length ?? 0) + (drawing.towns?.length ?? 0) + (drawing.notes?.length ?? 0);
 }
 
 // Place prise par un texte, en largeurs de carte et avant rotation.
@@ -97,6 +103,31 @@ function cleanPaths(value: unknown, ids: ReadonlySet<string>): WbPath[] {
   return paths;
 }
 
+function cleanTowns(value: unknown, ids: ReadonlySet<string>): WbTown[] {
+  const towns: WbTown[] = [];
+  for (const entry of Array.isArray(value) ? value.slice(0, 200) : []) {
+    const s = (entry ?? {}) as Partial<WbTown>;
+    if (!Array.isArray(s.p) || !isUnit(s.w)) continue;
+    const p = s.p.slice(0, 4000);
+    if (p.length < 6 || p.length % 2 !== 0 || !p.every(isUnit)) continue;
+    towns.push({ p, k: s.k === 1 || s.k === 2 ? s.k : 0, d: s.d === 1 || s.d === 3 ? s.d : 2, w: s.w, ...cleanWbOn(s, ids) });
+  }
+  return towns;
+}
+
+// Images de l auteur, au plus 60 et de taille raisonnable.
+export function cleanWbOwnStamps(value: unknown): WbOwnStamp[] | undefined {
+  const own: WbOwnStamp[] = [];
+  for (const entry of Array.isArray(value) ? value.slice(0, 60) : []) {
+    const s = (entry ?? {}) as Partial<WbOwnStamp>;
+    if (typeof s.id !== "string" || !/^[a-z0-9_-]{1,40}$/i.test(s.id) || own.some((other) => other.id === s.id)) continue;
+    if (typeof s.d !== "string" || s.d.length > 2000000 || !/^data:image\/(webp|png|jpeg);base64,/.test(s.d)) continue;
+    const n = typeof s.n === "string" ? s.n.trim().slice(0, 60) : "";
+    own.push({ id: s.id, n: n || "?", d: s.d, r: typeof s.r === "number" && s.r > 0.02 && s.r < 50 ? s.r : 1 });
+  }
+  return own.length > 0 ? own : undefined;
+}
+
 function cleanNotes(value: unknown): WbNote[] {
   const notes: WbNote[] = [];
   for (const entry of Array.isArray(value) ? value.slice(0, 300) : []) {
@@ -132,6 +163,8 @@ function cleanExtras(value: object, result: WbDrawing, ids: ReadonlySet<string>)
   if (lands.length > 0) result.lands = lands;
   const paths = cleanPaths((value as { paths?: unknown }).paths, ids);
   if (paths.length > 0) result.paths = paths;
+  const towns = cleanTowns((value as { towns?: unknown }).towns, ids);
+  if (towns.length > 0) result.towns = towns;
   const notes = cleanNotes((value as { notes?: unknown }).notes);
   if (notes.length > 0) result.notes = notes;
   const list = (value as { zones?: unknown }).zones;
@@ -160,7 +193,7 @@ function cleanExtras(value: object, result: WbDrawing, ids: ReadonlySet<string>)
   if (Object.keys(decor).length > 0) result.decor = decor;
 }
 
-function insideWbLand(p: readonly number[], x: number, y: number): boolean {
+export function insideWbLand(p: readonly number[], x: number, y: number): boolean {
   let inside = false;
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
     const ax = p[i] ?? 0;
@@ -204,9 +237,10 @@ function cleanDrawing(value: unknown): WbDrawing | null {
   }
   for (const entry of Array.isArray(raw.stamps) ? raw.stamps.slice(0, 3000) : []) {
     const s = (entry ?? {}) as Partial<WbStamp>;
-    if (!s.k || !WB_STAMPS.includes(s.k) || !isUnit(s.x) || !isUnit(s.y) || !isUnit(s.w)) continue;
+    const own = s.k === "own" && typeof s.i === "string" && s.i !== "" && s.i.length <= 40 ? s.i : null;
+    if (!s.k || (own === null && !(WB_STAMPS as readonly string[]).includes(s.k)) || !isUnit(s.x) || !isUnit(s.y) || !isUnit(s.w)) continue;
     const v = percent(s.v, 1, (WB_VARIANTS[s.k] ?? 1) - 1);
-    stamps.push({ ...(v === null ? {} : { v }), k: s.k, x: s.x, y: s.y, w: s.w, ...(s.r === 1 || s.r === 2 || s.r === 3 ? { r: s.r } : {}), ...cleanWbTilt(s), ...cleanWbOn(s, ids) });
+    stamps.push({ ...(v === null ? {} : { v }), ...(own === null ? {} : { i: own }), k: s.k, x: s.x, y: s.y, w: s.w, ...(s.r === 1 || s.r === 2 || s.r === 3 ? { r: s.r } : {}), ...cleanWbTilt(s), ...cleanWbOn(s, ids) });
   }
   const result: WbDrawing = { strokes, stamps };
   if (layers) result.layers = layers;
@@ -251,6 +285,11 @@ export function eraseWbAt(drawing: WbDrawing, x: number, y: number, ratio: numbe
   for (let i = zones.length - 1; i >= 0; i -= 1) {
     const zone = zones[i];
     if (zone && insideWbLand(zone.p, x, y)) return { ...drawing, zones: zones.filter((_, n) => n !== i) };
+  }
+  const towns = drawing.towns ?? [];
+  for (let i = towns.length - 1; i >= 0; i -= 1) {
+    const town = towns[i];
+    if (town && insideWbLand(town.p, x, y)) return { ...drawing, towns: towns.filter((_, n) => n !== i) };
   }
   const floors = drawing.floors ?? [];
   const floor = findWbFloor(floors, x, y);

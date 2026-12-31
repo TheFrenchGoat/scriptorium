@@ -1,6 +1,6 @@
 // Rendu d une carte : fond, puis chaque calque du plus bas au plus haut.
 import React, { memo, useId } from "react";
-import type { WbDrawing, WbPath, WbStampKind, WbTerrain, WbText } from "../../../shared/wb-draw";
+import type { WbDrawing, WbOwnStamp, WbPath, WbStampKind, WbTerrain, WbText } from "../../../shared/wb-draw";
 import { wbAngle, type WbSpin } from "../../../shared/wb-draw-edit";
 import { wbLinePath } from "../../../shared/wb-path";
 import { wbCoast, wbRings } from "../../../shared/wb-map-look";
@@ -9,6 +9,8 @@ import { splitWb, wbLayers } from "../../../shared/wb-layers";
 import { FloorPatterns, pieceShape } from "./WbMapInterior";
 import { OLD_FONT, ParchmentBackground, ParchmentDecor, ParchmentDefs, SepiaFilter, parchmentStamp, wbPoints } from "./WbMapParchment";
 import { SF_STAMPS, SpaceBackground, sfStamp } from "./WbMapSpace";
+import { WbMapRampart, WbMapStreets, WbMapTown } from "./WbMapTown";
+import { wbRoads, type WbRoad } from "../../../shared/wb-town";
 import { TerrainPatterns, shadow } from "./WbMapTextures";
 
 export const WB_COLORS: Record<WbTerrain, string> = { sea: "#5b8fc9", grass: "#8fbf5f", forest: "#3f7d3a", sand: "#e3cc8a", snow: "#f4f6f8", road: "#a8835c", river: "#4f9bd9", rail: "#4a4a52" };
@@ -65,7 +67,16 @@ function modernStamp(kind: WbStampKind, old: boolean): React.ReactElement {
   return (<><circle r="46" fill={wall} {...line} /><path d="M0 -34 L6 -10 L34 8 V16 L6 8 L4 24 L14 32 V37 L0 33 L-14 37 V32 L-4 24 L-6 8 L-34 16 V8 L-6 -10 Z" fill={ink} /></>);
 }
 
-export function wbStampShape(kind: WbStampKind, old: boolean, v = 0): React.ReactElement {
+// Image de l auteur, dans un carre de 100 sur 100.
+export function ownShape(image: WbOwnStamp | undefined, id?: string): React.ReactElement {
+  if (!image) return <rect x="-40" y="-40" width="80" height="80" fill="#ffffff" fillOpacity="0.4" stroke="#8a8a94" strokeWidth="4" strokeDasharray="10 8" />;
+  const w = image.r >= 1 ? 100 : 100 * image.r;
+  const h = image.r >= 1 ? 100 / image.r : 100;
+  return <image id={id} href={image.d} x={-w / 2} y={-h / 2} width={w} height={h} preserveAspectRatio="none" />;
+}
+
+export function wbStampShape(kind: WbStampKind | "own", old: boolean, v = 0, image?: WbOwnStamp): React.ReactElement {
+  if (kind === "own") return ownShape(image);
   const other = v > 0 ? variantStamp(kind, v, old) : extraStamp(kind, old);
   if (other) return other;
   if (SF_STAMPS.includes(kind)) return sfStamp(kind);
@@ -151,8 +162,10 @@ const SHORE: readonly [string, number, number][] = [["#86b6e2", 62, 0.35], ["#a4
 const OLD_SHORE: readonly [string, number, number][] = [["#8a6a3a", 56, 0.45], ["#c9ac72", 53, 1], ["#7d5c30", 37, 0.65], ["#cdb179", 34, 1], ["#6b4a22", 20, 0.9], ["#d4b87e", 16.5, 1]];
 
 // Contenu d un calque : surfaces, traces, objets, puis textes.
-function LayerContent({ part, height, old, sea, water }: { part: WbDrawing; height: number; old: boolean; sea: boolean; water: boolean }): React.ReactElement {
+function LayerContent({ part, height, old, sea, water, own, roads }: { own: readonly WbOwnStamp[]; roads: readonly WbRoad[]; part: WbDrawing; height: number; old: boolean; sea: boolean; water: boolean }): React.ReactElement {
   const place = wbPlacer(height);
+  const streetId = useDomId();
+  const streets = (part.paths ?? []).filter((path) => path.k === "street");
   // Une mer au bord fondu ou transparente n a pas de cote a l encre.
   const hard = (entry: WbDrawing["strokes"][number]): boolean => entry.t === "sea" && !entry.f && !entry.o;
   const lands = part.lands ?? [];
@@ -202,7 +215,9 @@ function LayerContent({ part, height, old, sea, water }: { part: WbDrawing; heig
           );
         })}
       </g>}
-      {(part.paths ?? []).map((path, index) => (<WbMapLine key={"path" + String(index)} path={path} height={height} old={old} />))}
+      {(part.towns ?? []).map((town, index) => (<WbMapTown key={"town" + String(index)} town={town} roads={roads} height={height} old={old} />))}
+      {streets.length > 0 && <WbMapStreets paths={streets} height={height} old={old} id={streetId} />}
+      {(part.paths ?? []).map((path, index) => (path.k === "street" ? null : path.k === "wall" ? <WbMapRampart key={"path" + String(index)} path={path} roads={roads} height={height} old={old} /> : <WbMapLine key={"path" + String(index)} path={path} height={height} old={old} />))}
       {(part.zones ?? []).map((zone, index) => {
  const xs = zone.p.filter((_, n) => n % 2 === 0);
         const ys = zone.p.filter((_, n) => n % 2 === 1);
@@ -217,7 +232,7 @@ function LayerContent({ part, height, old, sea, water }: { part: WbDrawing; heig
       {(part.walls ?? []).map((wall, index) => (
  <line key={"wall" + String(index)} className="wb-draw-wall" x1={wall.x1 * 1000} y1={wall.y1 * height} x2={wall.x2 * 1000} y2={wall.y2 * height} stroke="#3a2f28" strokeWidth={wall.w * 1000} strokeLinecap="square" />
       ))}
-      {part.stamps.length > 0 && <g filter={old ? undefined : "url(#wb-shadow-stamps)"}>{part.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, stamp)}>{wbStampShape(stamp.k, old, stamp.v)}</g>))}</g>}
+      {part.stamps.length > 0 && <g filter={old ? undefined : "url(#wb-shadow-stamps)"}>{part.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, stamp)}>{stamp.k !== "own" ? wbStampShape(stamp.k, old, stamp.v) : own.some((image) => image.id === stamp.i) ? <use href={"#wb-own-" + String(stamp.i)} /> : ownShape(undefined)}</g>))}</g>}
       {(part.texts ?? []).map((text, index) => (
         <WbMapText key={"text" + String(index)} className="wb-draw-text" text={text} height={height} old={old} />
       ))}
@@ -227,9 +242,12 @@ function LayerContent({ part, height, old, sea, water }: { part: WbDrawing; heig
 }
 
 // Redessine seulement si le dessin change, et non a chaque mouvement de souris.
-export const WbMapArt = memo(function WbMapArt({ drawing, height, title }: { drawing: WbDrawing; height: number; title: string }): React.ReactElement {
+export const WbMapArt = memo(function WbMapArt({ drawing, height, title, own }: { own: readonly WbOwnStamp[]; drawing: WbDrawing; height: number; title: string }): React.ReactElement {
   const old = drawing.style === "parchment";
   const parts = splitWb(drawing);
+  const roads = (drawing.towns?.length ?? 0) > 0 || drawing.paths?.some((path) => path.k === "wall") ? wbRoads(drawing, height) : [];
+  // Chaque image n est ecrite qu une fois, meme posee cent fois.
+  const used = own.filter((image) => drawing.stamps.some((stamp) => stamp.k === "own" && stamp.i === image.id));
   const layers = [...wbLayers(drawing)].reverse().filter((layer) => !layer.h && (parts[layer.id]?.count ?? 0) > 0);
   // La mer autour des continents est posee une fois, sous le plus bas d entre eux.
   const lowest = drawing.noSea ? null : layers.find((layer) => (parts[layer.id]?.drawing.lands ?? []).length > 0)?.id;
@@ -243,6 +261,7 @@ export const WbMapArt = memo(function WbMapArt({ drawing, height, title }: { dra
       {shadow("wb-shadow-items", height)}
       {old && <ParchmentBackground height={height} />}
       {drawing.style === "space" && <SpaceBackground height={height} />}
+      {used.length > 0 && <defs>{used.map((image) => (<React.Fragment key={image.id}>{ownShape(image, "wb-own-" + image.id)}</React.Fragment>))}</defs>}
       <defs>{layers.map((layer, n) => (layer.m && !layer.x ? (
         <mask key={layer.id} id={"wb-mask-" + String(n)} maskUnits="userSpaceOnUse" x="-20" y="-20" width="1040" height={height + 40}>
           <rect x="-20" y="-20" width="1040" height={height + 40} fill="#ffffff" />
@@ -251,7 +270,7 @@ export const WbMapArt = memo(function WbMapArt({ drawing, height, title }: { dra
       ) : null))}</defs>
       {layers.map((layer, n) => (
         <g key={layer.id} mask={layer.m && !layer.x ? "url(#wb-mask-" + String(n) + ")" : undefined} data-art-layer={layer.id} opacity={layer.o === undefined ? undefined : layer.o / 100}>
-          <LayerContent part={parts[layer.id]?.drawing ?? { strokes: [], stamps: [] }} height={height} old={old} sea={layer.id === lowest} water={!drawing.noSea} />
+          <LayerContent part={parts[layer.id]?.drawing ?? { strokes: [], stamps: [] }} height={height} old={old} own={own} roads={roads} sea={layer.id === lowest} water={!drawing.noSea} />
  </g>
       ))}
       {old && <ParchmentDecor height={height} title={title} decor={drawing.decor} />}

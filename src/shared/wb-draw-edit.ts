@@ -66,8 +66,8 @@ export function wbHitAt(drawing: WbDrawing, x: number, y: number, ratio: number)
       const part = parts[id];
       if (!part || part.count === 0) continue;
       const own: WbDrawing = wide
-        ? { strokes: [], stamps: [], zones: part.drawing.zones ?? [], floors: part.drawing.floors ?? [], lands: part.drawing.lands ?? [] }
-        : { ...part.drawing, zones: [], floors: [], lands: [] };
+        ? { strokes: [], stamps: [], zones: part.drawing.zones ?? [], towns: part.drawing.towns ?? [], floors: part.drawing.floors ?? [], lands: part.drawing.lands ?? [] }
+        : { ...part.drawing, zones: [], towns: [], floors: [], lands: [] };
       const found = hitIn(own, x, y, ratio);
       const index = found ? part.index[found.kind][found.index] : undefined;
       if (found && index !== undefined) return { kind: found.kind, index };

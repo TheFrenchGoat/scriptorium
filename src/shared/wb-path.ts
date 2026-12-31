@@ -74,7 +74,7 @@ export interface WbNodes { p: readonly number[]; closed: boolean; min: number; c
 // Points d un element dont la forme peut etre reprise.
 export function wbNodesOf(drawing: WbDrawing, sel: WbSel): WbNodes | null {
   if (sel.kind === "paths") { const s = drawing.paths?.[sel.index]; return s ? { p: s.p, closed: false, min: 2, ...(s.s ? {} : { curve: true as const }) } : null; }
-  if (sel.kind === "zones" || sel.kind === "lands") { const s = drawing[sel.kind]?.[sel.index]; return s ? { p: s.p, closed: true, min: 3 } : null; }
+  if (sel.kind === "zones" || sel.kind === "lands" || sel.kind === "towns") { const s = drawing[sel.kind]?.[sel.index]; return s ? { p: s.p, closed: true, min: 3 } : null; }
   if (sel.kind !== "strokes") return null;
   const s = drawing.strokes[sel.index];
   return s && (s.t === "road" || s.t === "river" || s.t === "rail") ? { p: s.p, closed: false, min: 2 } : null;
@@ -86,7 +86,11 @@ export function setWbNodes(drawing: WbDrawing, sel: WbSel, p: number[]): WbDrawi
 }
 
 export function moveWbNode(p: readonly number[], n: number, x: number, y: number): number[] {
-  return p.map((value, i) => (i === n * 2 ? unit(x) : i === n * 2 + 1 ? unit(y) : value));
+  // Trace referme sur lui-meme : son premier et son dernier point restent ensemble.
+  const last = p.length / 2 - 1;
+  const loop = last > 2 && p[0] === p[last * 2] && p[1] === p[last * 2 + 1];
+  const moving = loop && (n === 0 || n === last) ? [0, last] : [n];
+  return p.map((value, i) => (moving.includes(Math.floor(i / 2)) ? unit(i % 2 === 0 ? x : y) : value));
 }
 
 // Ajoute un point juste apres le numero n.
