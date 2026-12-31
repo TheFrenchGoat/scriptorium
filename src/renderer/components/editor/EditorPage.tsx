@@ -63,6 +63,7 @@ import { CommentHighlights, NotesPanel, readNotesPanelOpen, saveNotesPanelOpen }
 import { captureCommentSelection, isCommentId, type CommentCapture } from '../../lib/comments';
 import { ChapterEditor } from './ChapterEditor';
 import { ReadingMode } from './ReadingMode';
+import { ScreenplayReadingMode } from './ScreenplayReadingMode';
 import { ScreenplayEditor } from './ScreenplayEditor';
 import { WbSheet } from './WbSheet';
 import { WbCardsView } from './WbCardsView';
@@ -1440,18 +1441,16 @@ export function EditorPage({
      {t('statsHeaderBtn')}
    </button>
 
-   {!controller.isScreenplayProject() && (
-     <button
+   <button
        id="btnReading"
 type="button"
-       title={t('readingBtnHint')}
-       disabled={controller.exportChapterNames().length === 0}
+       title={t(controller.isScreenplayProject() ? 'readingScriptHint' : 'readingBtnHint')}
+       disabled={(controller.isScreenplayProject() ? (controller.data().screenplay?.scenes ?? []) : controller.exportChapterNames()).length === 0}
        onClick={() => { setReading(true); }}
      >
        <Icon name="glasses" size={16} />{' '}
        {t('readingBtn')}
             </button>
-          )}
 
    <Dropdown
             label={
@@ -1878,6 +1877,14 @@ type="button"
           );
         }}
       />
+
+      {reading && controller.isScreenplayProject() && controller.data().screenplay && (
+        <ScreenplayReadingMode
+   controller={controller}
+   screenplay={controller.data().screenplay!}
+          onClose={() => { setReading(false); }}
+        />
+      )}
 
       {reading && !controller.isScreenplayProject() && (
  <ReadingMode controller={controller} onClose={() => { setReading(false); }} />

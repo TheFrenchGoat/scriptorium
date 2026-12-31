@@ -2,11 +2,10 @@
 // Mode lecture : le roman en plein ecran, page par page, sans rien modifier.
 //
 // Un seul chapitre est mis en page a la fois, avec les colonnes du
-// navigateur : chaque colonne est une page. Le reste de l'application est
-// rendu inactif (attribut inert) et ne recoit aucune touche.
+// navigateur : chaque colonne est une page. Le cadre (barres, touches, bords)
+// est dans ReaderFrame.tsx.
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import { useI18n } from '../../i18n';
 import { dropCapCss } from '../../../shared/drop-cap';
@@ -14,7 +13,6 @@ import {
   READING_FONTS,
   READING_SIZE,
   READING_SPEED,
-  READING_THEMES,
   clampReadingSize,
   editPassage,
   loadReadingPosition,
@@ -28,54 +26,14 @@ import {
   type ReadingFont,
   type ReadingPrefs
 } from '../../lib/reading';
-import { Icon } from '../common/Icon';
+import { READER_TEXTS, ReaderFrame, ReaderSize, ReaderThemes, formatMinutes, type ReaderPanel } from './ReaderFrame';
 import type { EditorController } from './useEditorController';
-import './reading-mode.css';
 
 const LINE_HEIGHT = 1.6;
 const PAGE_GAP = 80;
 /** Au-dela de cette largeur, deux pages cote a cote. */
 const TWO_PAGES_FROM = 1080;
 const PAGE_MAX_WIDTH = 620;
-const WHEEL_PAUSE_MS = 350;
-
-const TEXTS = {
-  fr: {
-    close: 'Quitter la lecture', contents: 'Sommaire', display: 'Affichage', edit: 'Modifier ici',
-    editHint: 'Revenir dans l’éditeur, à ce passage', previous: 'Page précédente', next: 'Page suivante',
-    smaller: 'Réduire le texte', larger: 'Agrandir le texte', size: 'Taille', font: 'Police', background: 'Fond',
-    light: 'Clair', sepia: 'Sépia', dark: 'Sombre', empty: 'Ce chapitre est vide.', end: 'Fin du roman',
-    page: 'Page', of: 'sur', left: 'restantes', about: 'environ', reader: 'Mode lecture'
-  },
-  en: {
-    close: 'Leave reading mode', contents: 'Contents', display: 'Display', edit: 'Edit here',
-    editHint: 'Go back to the editor, at this passage', previous: 'Previous page', next: 'Next page',
-    smaller: 'Smaller text', larger: 'Larger text', size: 'Size', font: 'Font', background: 'Background',
-    light: 'Light', sepia: 'Sepia', dark: 'Dark', empty: 'This chapter is empty.', end: 'End of the novel',
-    page: 'Page', of: 'of', left: 'left', about: 'about', reader: 'Reading mode'
-  }
-};
-
-// Ecouteur pose au chargement du fichier, donc avant ceux de l'editeur :
-// pendant la lecture, aucun raccourci d'ecriture ne se declenche.
-let readerKeys: ((event: KeyboardEvent) => void) | null = null;
-window.addEventListener(
-  'keydown',
-  (event) => {
-    if (readerKeys === null) return;
-    event.stopImmediatePropagation();
-    readerKeys(event);
-  },
-  true
-);
-
-function formatMinutes(minutes: number): string {
-  const total = Math.max(1, Math.round(minutes));
-  if (total < 60) return `${total} min`;
-  const rest = total % 60;
-  return rest === 0 ? `${Math.floor(total / 60)} h` : `${Math.floor(total / 60)} h ${String(rest).padStart(2, '0')}`;
-}
-
 interface Layout {
   pages: number;
   pageWidth: number;
@@ -92,7 +50,7 @@ export interface ReadingModeProps {
 
 export function ReadingMode({ controller, onClose }: ReadingModeProps): React.ReactElement {
   const { lang } = useI18n();
-  const text = lang === 'en' ? TEXTS.en : TEXTS.fr;
+  const text = lang === 'en' ? READER_TEXTS.en : READER_TEXTS.fr;
   const project = controller.projectName;
 
   const [chapters] = useState(() => readingChapters(controller));
@@ -110,12 +68,10 @@ export function ReadingMode({ controller, onClose }: ReadingModeProps): React.Re
   const [page, setPage] = useState(0);
   const [pageCount, setPageCount] = useState(1);
   const [layout, setLayout] = useState<Layout | null>(null);
-  const [panel, setPanel] = useState<'contents' | 'display' | null>(null);
   const [fontsLoaded, setFontsLoaded] = useState(0);
   /** Glissement : seulement en tournant une page du meme chapitre. */
   const [glide, setGlide] = useState(false);
 
-  const rootRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const flowRef = useRef<HTMLDivElement | null>(null);
   /** Position : premier caractere de la page choisie. */
@@ -127,20 +83,6 @@ export function ReadingMode({ controller, onClose }: ReadingModeProps): React.Re
   const pageStep = layout ? layout.pageWidth + PAGE_GAP : 1;
   const lastPage = Math.max(0, Math.ceil(pageCount / perView) - 1) * perView;
   const atEnd = index === chapters.length - 1 && page >= lastPage;
-
-  // Le reste de l'application est inactif pendant la lecture.
-  useEffect(() => {
-    const appRoot = document.getElementById('root');
-    const focused = document.activeElement;
-    appRoot?.setAttribute('inert', '');
-    rootRef.current?.focus();
-    window.api.setFullScreen(true).catch(() => undefined);
-    return () => {
-      appRoot?.removeAttribute('inert');
-      window.api.setFullScreen(false).catch(() => undefined);
-      if (focused instanceof HTMLElement && focused.isConnected) focused.focus({ preventScroll: true });
-    };
-  }, []);
 
   // Dimensions : une ou deux pages selon la largeur de l'ecran.
   useLayoutEffect(() => {
@@ -263,78 +205,6 @@ export function ReadingMode({ controller, onClose }: ReadingModeProps): React.Re
     if (title !== undefined) editPassage(controller, title, passage);
   };
 
-  const onKey = (event: KeyboardEvent): void => {
-    const target = event.target instanceof HTMLElement ? event.target : null;
-    const button = target?.closest('button') ?? null;
-
-    if (event.key === 'Tab') {
-      // La tabulation reste dans la fenetre de lecture.
-      const items = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? []);
-      if (items.length === 0) return;
-      const at = button ? items.indexOf(button) : -1;
-      const next = event.shiftKey ? (at <= 0 ? items.length - 1 : at - 1) : (at + 1) % items.length;
-      event.preventDefault();
-      items[next].focus();
-      return;
-    }
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      if (panel !== null) setPanel(null);
-      else onClose();
-      return;
-    }
-    if (event.key === 'F11') {
-      event.preventDefault();
-      return;
-    }
-    if (event.ctrlKey || event.metaKey || event.altKey) {
-      // Copier reste possible ; imprimer, recharger ou zoomer, non.
-      if (event.key.toLowerCase() !== 'c' && !event.altKey) event.preventDefault();
-      return;
-    }
-    // Entree et Espace activent le bouton choisi au clavier.
-    if (button && (event.key === 'Enter' || event.key === ' ')) return;
-    // Dans le sommaire, les fleches verticales font defiler la liste.
-    if (panel === 'contents' && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) return;
-
-    const actions: Record<string, () => void> = {
-      ArrowRight: goNext,
-      ArrowDown: goNext,
-      PageDown: goNext,
-      ' ': event.shiftKey ? goPrevious : goNext,
-      ArrowLeft: goPrevious,
-      ArrowUp: goPrevious,
-      PageUp: goPrevious,
-      Home: () => turnTo(0),
-      End: () => turnTo(lastPage),
-      '+': () => changePrefs({ size: prefs.size + READING_SIZE.step }),
-      '-': () => changePrefs({ size: prefs.size - READING_SIZE.step })
-    };
-    const action = actions[event.key];
-    if (!action) return;
-    event.preventDefault();
-    action();
-  };
-
-  const onKeyRef = useRef(onKey);
-  onKeyRef.current = onKey;
-  useEffect(() => {
-    readerKeys = (event) => onKeyRef.current(event);
-    return () => {
-      readerKeys = null;
-    };
-  }, []);
-
-  const wheelRef = useRef(0);
-  const onWheel = (event: React.WheelEvent): void => {
-    if (Math.abs(event.deltaY) < 4 || event.ctrlKey) return;
-    const now = Date.now();
-    if (now - wheelRef.current < WHEEL_PAUSE_MS) return;
-    wheelRef.current = now;
-    if (event.deltaY > 0) goNext();
-    else goPrevious();
-  };
-
   const totalWords = chapters.reduce((sum, item) => sum + item.words, 0);
   const wordsRead =
     chapters.slice(0, index).reduce((sum, item) => sum + item.words, 0) +
@@ -357,147 +227,100 @@ export function ReadingMode({ controller, onClose }: ReadingModeProps): React.Re
       }
     : { visibility: 'hidden' };
 
-  const togglePanel = (name: 'contents' | 'display'): void => setPanel((old) => (old === name ? null : name));
+  const resize = (direction: 1 | -1): void => changePrefs({ size: prefs.size + direction * READING_SIZE.step });
+  const minutesLeft = Math.max(1, (totalWords - wordsRead) / READING_SPEED);
 
-  return createPortal(
-    <div
-      ref={rootRef}
-      className="reader"
-      data-reading-theme={prefs.theme}
-      role="dialog"
-      aria-modal="true"
-      aria-label={text.reader}
-      tabIndex={-1}
-    >
-      <style>{`.reader ${dropCapCss(LINE_HEIGHT, 'classic')}`}</style>
-
-      <header className="reader-bar">
-        <div className="reader-group">
-          <button type="button" className="reader-close" title={text.close} aria-label={text.close} onClick={onClose}>
-            <Icon name="close" />
+  const panels: ReaderPanel[] = [
+    {
+      id: 'contents',
+      label: text.contents,
+      side: 'left',
+      className: 'reader-contents',
+      render: (close) =>
+        chapters.map((item, position) => (
+   <button
+     key={item.title}
+     type="button"
+     className={position === index ? 'current' : undefined}
+     aria-current={position === index ? 'true' : undefined}
+            ref={position === index ? (element) => element?.scrollIntoView({ block: 'center' }) : undefined}
+     onClick={() => {
+       close();
+       if (position === index) turnTo(0);
+       else openChapter(position, 0);
+     }}
+   >
+     {item.title}
           </button>
-          <button type="button" aria-expanded={panel === 'contents'} onClick={() => togglePanel('contents')}>
-     {text.contents}
-   </button>
-        </div>
- <span className="reader-title">{project}</span>
-        <div className="reader-group reader-group-end">
-   <button type="button" aria-expanded={panel === 'display'} onClick={() => togglePanel('display')}>
-     {text.display}
-   </button>
-   <button type="button" title={text.editHint} disabled={!chapter} onClick={editHere}>
-     <Icon name="pencil" size={14} /> {text.edit}
-          </button>
-        </div>
-      </header>
-
-      {panel !== null && <div className="reader-veil" onMouseDown={() => setPanel(null)} />}
-
-      {panel === 'contents' && (
- <nav className="reader-panel reader-contents" aria-label={text.contents}>
-          {chapters.map((item, position) => (
-     <button
-       key={item.title}
-       type="button"
-       className={position === index ? 'current' : undefined}
-       aria-current={position === index ? 'true' : undefined}
-       ref={position === index ? (element) => element?.scrollIntoView({ block: 'center' }) : undefined}
-       onClick={() => {
-         setPanel(null);
-         if (position === index) turnTo(0);
-         else openChapter(position, 0);
-       }}
-     >
-       {item.title}
-            </button>
-          ))}
-        </nav>
-      )}
-
-      {panel === 'display' && (
-        <div className="reader-panel reader-display" role="group" aria-label={text.display}>
-          <span>{text.size}</span>
-          <div>
-     <button
-       type="button" aria-label={text.smaller} title={text.smaller}
-disabled={prefs.size <= READING_SIZE.min}
-       onClick={() => changePrefs({ size: prefs.size - READING_SIZE.step })}
-     >
-       <Icon name="minus" size={14} />
-     </button>
-     <output>{prefs.size}</output>
-     <button
-       type="button" aria-label={text.larger} title={text.larger}
-       disabled={prefs.size >= READING_SIZE.max}
-       onClick={() => changePrefs({ size: prefs.size + READING_SIZE.step })}
-     >
-       <Icon name="plus" size={14} />
-     </button>
-          </div>
+        ))
+    },
+    {
+      id: 'display',
+      label: text.display,
+      side: 'right',
+      className: 'reader-display',
+      render: () => (
+        <>
+          <ReaderSize
+     text={text}
+     value={String(prefs.size)}
+     canShrink={prefs.size > READING_SIZE.min}
+     canGrow={prefs.size < READING_SIZE.max}
+     onSize={resize}
+   />
    <span>{text.font}</span>
    <div>
-     {(Object.keys(READING_FONTS) as ReadingFont[]).map((font) => (
-       <button
-         key={font} type="button" aria-pressed={prefs.font === font}
-  style={{ fontFamily: READING_FONTS[font].css }}
-         onClick={() => changePrefs({ font })}
->
-         {READING_FONTS[font].label}
+            {(Object.keys(READING_FONTS) as ReadingFont[]).map((font) => (
+<button
+         key={font}
+         type="button"
+  aria-pressed={prefs.font === font}
+         style={{ fontFamily: READING_FONTS[font].css }}
+  onClick={() => changePrefs({ font })}
+       >
+  {READING_FONTS[font].label}
        </button>
      ))}
+          </div>
+   <ReaderThemes text={text} value={prefs.theme} onChange={(theme) => changePrefs({ theme })} />
+ </>
+      )
+    }
+  ];
+
+  return (
+    <ReaderFrame
+      text={text}
+      title={project}
+      theme={prefs.theme}
+      panels={panels}
+      onClose={onClose}
+      onEdit={editHere}
+      canEdit={chapter !== undefined}
+      onTurn={(direction) => (direction === 1 ? goNext() : goPrevious())}
+      canTurn={(direction) => (direction === 1 ? !atEnd && chapters.length > 0 : index > 0 || page > 0)}
+      onEdge={(edge) => turnTo(edge === 'first' ? 0 : lastPage)}
+      onSize={resize}
+      pages={`${pages} ${text.of} ${pageCount}`}
+      progress={progress}
+      status={`${progress} % · ${atEnd ? text.end : `${text.about} ${formatMinutes(minutesLeft)} ${text.left}`}`}
+    >
+      <style>{`.reader ${dropCapCss(LINE_HEIGHT, 'classic')}`}</style>
+      <div className="reader-stage" ref={stageRef}>
+        <div className="reader-window" style={{ width: viewWidth, height: layout?.height }}>
+          {/* key : un nouveau chapitre s'affiche sans glisser depuis l'ancien. */}
+          <div
+     key={index}
+            ref={flowRef}
+     className={glide ? 'reader-flow glide' : 'reader-flow'}
+     style={flowStyle}
+     lang={controller.getTypographyLanguage()}
+          >
+     <h2>{chapter?.title ?? project}</h2>
+            {html === '' ? <p className="empty">{text.empty}</p> : <div dangerouslySetInnerHTML={{ __html: html }} />}
    </div>
-          <span>{text.background}</span>
-          <div>
-     {READING_THEMES.map((theme) => (
-       <button key={theme} type="button" aria-pressed={prefs.theme === theme} onClick={() => changePrefs({ theme })}>
-  {text[theme]}
-       </button>
-     ))}
-          </div>
         </div>
-      )}
-
-      <main className="reader-main" onWheel={onWheel}>
- <button
-          type="button" className="reader-turn" title={text.previous} aria-label={text.previous}
-   disabled={index === 0 && page === 0} onClick={goPrevious}
- >
-          <Icon name="chevronLeft" size={26} />
-        </button>
-
-        <div className="reader-stage" ref={stageRef}>
-   <div className="reader-window" style={{ width: viewWidth, height: layout?.height }}>
-     {/* key : un nouveau chapitre s'affiche sans glisser depuis l'ancien. */}
-     <div
-       key={index} ref={flowRef} className={glide ? 'reader-flow glide' : 'reader-flow'} style={flowStyle}
-lang={controller.getTypographyLanguage()}
-            >
-       <h2>{chapter?.title ?? project}</h2>
-       {html === '' ? <p className="empty">{text.empty}</p> : <div dangerouslySetInnerHTML={{ __html: html }} />}
-     </div>
-          </div>
- </div>
-
-        <button
-   type="button" className="reader-turn" title={text.next} aria-label={text.next}
-          disabled={atEnd || chapters.length === 0} onClick={goNext}
-        >
-   <Icon name="chevronRight" size={26} />
-        </button>
-      </main>
-
-      <footer className="reader-foot">
-        <span className="reader-pages">
-   {pages} {text.of} {pageCount}
-        </span>
- <div className="reader-progress" aria-hidden="true">
-          <div style={{ width: `${progress}%` }} />
- </div>
-        <span className="reader-left">
-          {progress} % · {atEnd ? text.end : `${text.about} ${formatMinutes((totalWords - wordsRead) / READING_SPEED)} ${text.left}`}
-        </span>
-      </footer>
-    </div>,
-    document.body
+      </div>
+    </ReaderFrame>
   );
 }

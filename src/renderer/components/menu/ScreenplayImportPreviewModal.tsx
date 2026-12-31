@@ -8,6 +8,7 @@
 import { useMemo, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { Modal } from '../common/Modal';
+import { roleName } from '../../lib/screenplay-reading';
 import { countWordsInHtml } from '../../lib/stats';
 import { getSceneHeadingText, screenplayHtmlToPlainText } from '../../lib/screenplay';
 import type { ImportedProject, ProjectData } from '../../../shared/types';
@@ -26,16 +27,6 @@ export interface ScreenplayImportPreviewModalProps {
 
 /** Nombre maximal d'éléments affichés pour une scène. */
 const PREVIEW_MAX_ELEMENTS = 400;
-
-/** Nom d'un personnage sans extension (V.O.), (OFF)… */
-function characterName(text: string): string {
-  return text
-    .replace(/$[^)]*$/g, ' ')
-    .replace(/\^/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLocaleUpperCase();
-}
 
 export function ScreenplayImportPreviewModal({
   filePath,
@@ -73,7 +64,7 @@ export function ScreenplayImportPreviewModal({
       for (const element of scene.elements) {
         words += countWordsInHtml(element.html);
         if (element.type === 'character') {
-          const name = characterName(screenplayHtmlToPlainText(element.html));
+          const name = roleName(screenplayHtmlToPlainText(element.html));
           if (name !== '') names.add(name);
         }
       }

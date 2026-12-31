@@ -21,6 +21,8 @@ export interface ReadingPrefs {
   theme: ReadingTheme;
   font: ReadingFont;
   size: number;
+  /** Loupe des scenarios : 1 = page entiere a l'ecran. */
+  scriptZoom: number;
 }
 
 export interface ReadingPosition {
@@ -68,7 +70,8 @@ export function loadReadingPrefs(): ReadingPrefs {
   return {
     theme: READING_THEMES.find((theme) => theme === raw.theme) ?? 'sepia',
     font: (Object.keys(READING_FONTS) as ReadingFont[]).find((font) => font === raw.font) ?? 'georgia',
-    size: typeof raw.size === 'number' && Number.isFinite(raw.size) ? clampReadingSize(raw.size) : READING_SIZE.initial
+    size: typeof raw.size === 'number' && Number.isFinite(raw.size) ? clampReadingSize(raw.size) : READING_SIZE.initial,
+    scriptZoom: typeof raw.scriptZoom === 'number' && raw.scriptZoom >= 1 && raw.scriptZoom <= 2 ? raw.scriptZoom : 1
   };
 }
 

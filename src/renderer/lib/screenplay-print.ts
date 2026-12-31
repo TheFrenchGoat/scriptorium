@@ -87,7 +87,7 @@ function titlePageText(value: unknown): string {
   return '';
 }
 
-function buildTitlePageHtml(projectName: string, screenplay: ScreenplayDocument): string {
+export function buildTitlePageHtml(projectName: string, screenplay: ScreenplayDocument): string {
   const page = screenplay.titlePage;
   if (!page?.enabled) return '';
 
@@ -143,22 +143,10 @@ function buildScenesHtml(screenplay: ScreenplayDocument): string {
     .join('');
 }
 
-/** Document HTML complet, prêt à être imprimé en PDF. */
-export function buildBasicScreenplayPrintHtml(
-  projectName: string,
-  screenplay: ScreenplayDocument,
-): string {
-  const { settings } = screenplay;
-  const pageSize = settings.pageFormat === 'letter' ? 'Letter' : 'A4';
-  const headingWeight = settings.boldSceneHeadings ? ' font-weight: bold;' : '';
-  const lang = escapePlainTextForHtml(String(settings.conventionLanguage));
-
-  const css = `
-@page { size: ${pageSize}; margin: 25.4mm 20mm 25.4mm 38mm; }
-* { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; color: #000; background: #fff; }
-body { font-family: "Courier Prime", "Courier New", Courier, monospace; font-size: 12pt; line-height: 1.2; }
-.title-page { position: relative; width: 100%; height: 100vh; break-after: page; page-break-after: always; }
+/** Mise en page des lignes, commune au PDF et au mode lecture. */
+export function screenplayPageCss(boldHeadings: boolean): string {
+  const headingWeight = boldHeadings ? ' font-weight: bold;' : '';
+  return `.title-page { position: relative; width: 100%; height: 100vh; break-after: page; page-break-after: always; }
 .title-main { position: absolute; top: 38%; left: 10%; right: 10%; text-align: center; }
 .title { margin-bottom: 24pt; text-transform: uppercase; }
 .authors, .source { margin-top: 12pt; white-space: pre-wrap; }
@@ -175,6 +163,23 @@ body { font-family: "Courier Prime", "Courier New", Courier, monospace; font-siz
 .transition { width: 54%; margin: 12pt 0 12pt auto; text-align: right; text-transform: uppercase; break-after: avoid; page-break-after: avoid; }
 .shot { width: 100%; margin: 12pt 0; text-align: left; text-transform: uppercase; break-after: avoid; page-break-after: avoid; }
 `;
+}
+
+/** Document HTML complet, prêt à être imprimé en PDF. */
+export function buildBasicScreenplayPrintHtml(
+  projectName: string,
+  screenplay: ScreenplayDocument,
+): string {
+  const { settings } = screenplay;
+  const pageSize = settings.pageFormat === 'letter' ? 'Letter' : 'A4';
+  const lang = escapePlainTextForHtml(String(settings.conventionLanguage));
+
+  const css = `
+@page { size: ${pageSize}; margin: 25.4mm 20mm 25.4mm 38mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; color: #000; background: #fff; }
+body { font-family: "Courier Prime", "Courier New", Courier, monospace; font-size: 12pt; line-height: 1.2; }
+${screenplayPageCss(settings.boldSceneHeadings)}`;
 
   return `<!DOCTYPE html>
 <html lang="${lang}">
