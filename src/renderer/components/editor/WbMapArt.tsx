@@ -17,7 +17,7 @@ export const WB_ZONE_COLORS = ["#c0392b", "#2e6fbd", "#3b8c4a", "#d08a1e", "#7a4
 export const WB_INKS = ["#2b2118", "#a8321f", "#2e6fbd", "#2f7d45", "#c98314", "#7a4fa8", "#6b3f1c", "#ffffff"];
 // Polices presentes dans Windows : l image exportee ne peut pas en utiliser d autres.
 export const WB_FONTS: readonly { fr: string; en: string; family: string | undefined }[] = [
-  { fr: "Du style", en: "Default", family: undefined },
+  { fr: "Par d\u00e9faut", en: "Default", family: undefined },
   { fr: "Livre", en: "Book", family: "Georgia, serif" },
   { fr: "Ancienne", en: "Old", family: OLD_FONT },
   { fr: "Plume", en: "Script", family: "Segoe Script, Brush Script MT, cursive" },

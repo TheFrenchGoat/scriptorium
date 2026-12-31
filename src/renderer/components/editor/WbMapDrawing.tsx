@@ -13,7 +13,7 @@ import { WbMapLayersPanel, wbLayerName } from "./WbMapLayersPanel";
 import type { WbDecorKey } from "../../../shared/wb-draw";
 import { allWbSels, canSpinWb, duplicateWb, isWbSelOpen, makeWbSpin, moveWb, removeWb, sameWbSel, scaleWb, spinWb, wbAngle, wbBoxOf, wbHitAt, wbSelsIn, type WbSpin } from "../../../shared/wb-draw-edit";
 import { WbMapRange, WbMapSection, WbMapTurn } from "./WbMapPanels";
-import { WB_MAX_NODES, addWbNode, dropWbNode, isWbMiddleFree, moveWbNode, setWbNodes, wbCurve, wbGrab, wbMiddles, wbNodesOf, wbSimplify } from "../../../shared/wb-path";
+import { WB_MAX_NODES, addWbNode, dropWbNode, isWbMiddleFree, moveWbNode, setWbNodes, wbCurve, wbGrab, wbLinePath, wbMiddles, wbNodesOf, wbSimplify } from "../../../shared/wb-path";
 import { wbSow } from "../../../shared/wb-map-look";
 import { decorBoxes } from "./WbMapParchment";
 
@@ -298,6 +298,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
 
   const put = (next: WbDrawing): void => save(fileWb(current, next, onLayer));
   const reachOf = (event: React.PointerEvent<HTMLDivElement>): number => Math.min(0.03, 14 / Math.max(1, event.currentTarget.getBoundingClientRect().width));
+  // Ligne sous la souris, meme si un tampon est pose dessus.
+  const lineAt = (point: WbPoint): WbSel | null => wbHitAt({ ...current, strokes: [], stamps: [], walls: [], texts: [], items: [], zones: [], floors: [], lands: [] }, point.x, point.y, ratio);
   const finish = (): void => {
     const g = gestureRef.current;
     if (!g) return;
@@ -323,8 +325,8 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       return;
     }
     // Simple clic : reprendre la ligne touchee, ou lacher celle en cours.
-    const hit = wbHitAt(current, g.start.x, g.start.y, ratio);
-    const line = hit?.kind === "paths" ? current.paths?.[hit.index] : undefined;
+    const hit = lineAt(g.start);
+    const line = hit ? current.paths?.[hit.index] : undefined;
     setSel(hit && line ? [hit] : []);
     if (line) setLineLook({ k: line.k, c: line.c, ...(line.s ? { s: true as const } : {}) });
   };
@@ -616,7 +618,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   const textControls = (look: TextLook): React.ReactElement => (
     <>
       <div className="wb-map-fonts">
-        {WB_FONTS.map((font, f) => (<button key={font.fr} type="button" data-font={f} aria-pressed={(look.f ?? 0) === f} className={"wb-map-btn" + ((look.f ?? 0) === f ? " is-active" : "")} style={{ fontFamily: font.family }} onClick={() => styleText({ f })}>{say(font.fr, font.en)}</button>))}
+        {WB_FONTS.map((font, f) => (<button key={font.fr} type="button" data-font={f} title={f === 0 ? say("L\u2019\u00e9criture pr\u00e9vue pour le style de la carte : ancienne en Parchemin, moderne en Couleurs et Espace", "The lettering that goes with the map style: old in Parchment, modern in Colors and Space") : undefined} aria-pressed={(look.f ?? 0) === f} className={"wb-map-btn" + ((look.f ?? 0) === f ? " is-active" : "")} style={{ fontFamily: font.family }} onClick={() => styleText({ f })}>{say(font.fr, font.en)}</button>))}
       </div>
       {inks(look.c ?? 0, (c) => styleText({ c }))}
       <WbMapRange name="bend" label={say("Courbure", "Curve")} value={look.b ?? 0} min={-100} max={100} step={10} onChange={(b) => styleText({ b }, true)} onCommit={commitEssay} />
@@ -813,6 +815,9 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
   // Pendant le geste, les poignees suivent la forme.
   const handles = single && nodes && (!gesture || gesture.sels.length > 0) ? wbNodesOf(shown, single) : null;
   const hot = handles && hover && !gesture ? wbGrab(handles, hover.x, hover.y, ratio, reach) : null;
+  // Element que la souris peut reprendre : le curseur change, et la ligne s eclaire.
+  const under = !active || !hover || gesture || hot ? null : tool === "path" ? lineAt(hover) : tool === "select" ? wbHitAt(current, hover.x, hover.y, ratio) : null;
+  const over = under !== null || (tool === "select" && (gesture?.sels.length ?? 0) > 0) || (tool === "select" && Boolean(gesture?.decor || (hover && decorHit(hover))));
   const overlay = (
     <svg className="wb-draw-layer" viewBox={view} preserveAspectRatio="none" aria-hidden="true">
       {grid && <g stroke="#000000" strokeOpacity="0.18" strokeWidth="1">{lines}</g>}
@@ -824,6 +829,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
       {spot && !hot && (tool === "wall" || tool === "room" || tool === "land" || tool === "zone" || tool === "path" || isFloor(tool)) && <circle cx={spot.x * 1000} cy={spot.y * height} r="5" fill="#e0533d" />}
       {frame && <rect className="wb-draw-frame" x={frame.x * 1000} y={frame.y * height} width={frame.w * 1000} height={frame.h * height} />}
       {outlines.map((outline, index) => (<rect key={index} className="wb-draw-selection" x={outline.x * 1000} y={outline.y * height} width={outline.w * 1000} height={outline.h * height} fill="none" stroke={tool === "eraser" ? "#e0533d" : "#3b82f6"} strokeWidth="2" strokeDasharray="8 5" vectorEffect="non-scaling-stroke" />))}
+      {under?.kind === "paths" && !chosen.some((entry) => sameWbSel(entry, under)) && <path className="wb-draw-line-over" d={wbLinePath(current.paths?.[under.index]?.p ?? [], height, current.paths?.[under.index]?.s === true)} strokeWidth={(current.paths?.[under.index]?.w ?? 0) * 1000 + reach * 700} />}
       {handles && !gesture?.insert && wbMiddles(handles).map((spot, n) => (isWbMiddleFree(handles, n, ratio, reach) ? <circle key={"m" + String(n)} className={"wb-draw-middle" + (hot?.insert && hot.node === n ? " is-hot" : "")} cx={spot.x * 1000} cy={spot.y * height} r={reach * 320} /> : null))}
       {handles && Array.from({ length: handles.p.length / 2 }, (_, n) => (<circle key={"p" + String(n)} className={"wb-draw-node" + (picking === n ? " is-active" : "") + (hot && !hot.insert && hot.node === n ? " is-hot" : "")} cx={(handles.p[n * 2] ?? 0) * 1000} cy={(handles.p[n * 2 + 1] ?? 0) * height} r={reach * 520} />))}
     </svg>
@@ -836,7 +842,7 @@ export function useWbDrawing({ drawing, ratio, blocked, locate, visible, save, s
     if (notes.length === 0) delete next.notes;
     save(next);
   };
-  return { line, grabbing: hot !== null || gesture?.node !== undefined, notes: showNotes ? current.notes ?? [] : [], noteOpen, setNoteOpen, saveNotes, active, tool, handlers, tools, options, hint, art, overlay, setInside,
+  return { line, over, grabbing: hot !== null || gesture?.node !== undefined, notes: showNotes ? current.notes ?? [] : [], noteOpen, setNoteOpen, saveNotes, active, tool, handlers, tools, options, hint, art, overlay, setInside,
     layersPanel: <WbMapLayersPanel drawing={current} inside={inside} active={onLayer} onActive={(id) => { setPicked(id); if (tool === "mask" && id === null) setTool(null); }} masking={tool === "mask"} onMask={() => pick("mask")} onOpacity={setFade} save={save} say={say} />,
     pinsHidden: layers[0]?.h === true, pinsLocked: layers[0]?.k === true, clearSelection: () => { setSel([]); setPicked(null); setNode(null); setEssay(null); setNoteOpen(null); } };
 }

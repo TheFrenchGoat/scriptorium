@@ -132,13 +132,27 @@ test("recit: texte, ligne, points, voyage et note", async () => {
     await expect(map.locator("[data-line-name]")).toHaveValue("");
     await page.keyboard.press("Delete");
     await expect(map.locator(".wb-draw-path")).toHaveCount(1);
+    // Au survol d une ligne : main et surbrillance, seulement la ou un clic la reprend.
+    const cursor = (): Promise<string> => map.locator(".wb-map-stage").evaluate((stage) => getComputedStyle(stage).cursor);
+    await page.mouse.move(...(await at(0.7, 0.8)));
+    await expect.poll(cursor).toBe("crosshair");
+    await expect(map.locator(".wb-draw-line-over")).toHaveCount(0);
+    await page.mouse.move(...(await at(0.3, 0.4)));
+    await expect.poll(cursor).toBe("pointer");
+    await expect(map.locator(".wb-draw-line-over")).toHaveCount(1);
     await click(0.3, 0.4);
+    await page.mouse.move(...(await at(0.2, 0.3)));
+    await expect.poll(cursor).toBe("grab");
     await expect(map.locator("[data-line-name]")).toHaveValue("Frontiere du Nord");
     await map.locator("[data-line-new]").click();
     await expect(map.locator(".wb-draw-node")).toHaveCount(0);
 
     // Un point se deplace, s ajoute et se retire.
     await map.locator("[data-tool=select]").click();
+    await page.mouse.move(...(await at(0.7, 0.8)));
+    await expect.poll(cursor).toBe("default");
+    await page.mouse.move(...(await at(0.3, 0.4)));
+    await expect.poll(cursor).toBe("move");
     await click(0.3, 0.4);
     await expect(map.locator(".wb-draw-node")).toHaveCount(3);
     await expect(map.locator(".wb-draw-middle")).toHaveCount(2);

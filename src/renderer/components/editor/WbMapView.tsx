@@ -305,7 +305,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
             <div className="wb-map-scroll" ref={scrollRef}>
               <div
                 ref={stageRef}
-                className={"wb-map-stage" + (placing ? " is-placing" : draw.active ? "" : " is-idle") + (draw.active ? (draw.tool === "select" ? " is-drawing is-selecting" : " is-drawing") : "") + (draw.grabbing ? " is-grab" : "")} {...draw.handlers}
+                className={"wb-map-stage" + (placing ? " is-placing" : draw.active ? "" : " is-idle") + (draw.active ? (draw.tool === "select" ? " is-drawing is-selecting" : " is-drawing") : "") + (draw.grabbing ? " is-grab" : draw.over ? " is-over" : "")} {...draw.handlers}
                 style={{ width: "calc(min(100cqw, " + String(100 * ratio) + "cqh) * " + String(nav.zoom / 100) + ")" }}
                 onClick={(event) => {
                   const point = placing ? locate(event.clientX, event.clientY) : null;
