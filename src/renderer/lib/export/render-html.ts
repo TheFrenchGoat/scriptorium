@@ -77,10 +77,15 @@ function blockToHtml(block: ExportBlock): string {
   return `<p${attr}>${content}</p>`;
 }
 
-function usesDropCap(doc: ExportDocument): boolean {
-  return doc.chapters.some((chapter) =>
-    chapter.blocks.some((block) => block.kind === 'paragraph' && block.dropCap === true)
-  );
+/** Regle de la lettrine, ou rien si le document n'en contient pas. */
+function dropCapRule(doc: ExportDocument): string {
+  for (const chapter of doc.chapters) {
+    const first = chapter.blocks[0];
+    if (first?.kind === 'paragraph' && first.dropCap) {
+      return `${dropCapCss(doc.layout.lineHeight, first.dropCap)}\n`;
+    }
+  }
+  return '';
 }
 
 /** Chaîne CSS entre guillemets (sans possibilité de sortir de la balise style). */
@@ -169,7 +174,7 @@ p.separator { text-align: center; margin: 1em 0; }
 .bible-image { text-align: center; text-indent: 0; margin: 0.6em 0; }
 .bible-image img { display: inline-block; width: auto; height: auto; }
 .chapter:not(.page-break):not(:first-child) { margin-top: 3em; }
-${usesDropCap(doc) ? `${dropCapCss(L.lineHeight)}\n` : ''}`;
+${dropCapRule(doc)}`;
 }
 
 export function renderExportHtml(doc: ExportDocument): string {

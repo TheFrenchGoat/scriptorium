@@ -73,7 +73,7 @@ function bibleConfig(): Record<string, unknown> {
             tableOfContents: false,
             sceneSeparators: true,
             sceneSeparator: "spaced-stars",
-            fixTypography: false, dropCaps: false
+            fixTypography: false, dropCaps: false, dropCapStyle: 'classic'
           },
           bible: {
             mode: "appendix",

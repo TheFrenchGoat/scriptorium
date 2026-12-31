@@ -24,7 +24,7 @@ import {
 import { EXPORT_PAGE_SIZES_MM } from './export-settings';
 import { buildZipWeb, type ZipFunction } from './zip-web';
 import { decodeImageDataUrlBytes as decodeImageDataUrl } from './image-data-url';
-import { DROP_CAP_LINES, splitDropCap } from './drop-cap';
+import { splitDropCap } from './drop-cap';
 
 const ODT_MIME_TYPE = 'application/vnd.oasis.opendocument.text';
 
@@ -313,9 +313,28 @@ function buildContent(doc: ExportDocument, pictures: OdtPicture[] = []): string 
     const dropCap =
       parts === null
         ? ''
-        : `<style:drop-cap style:lines="${DROP_CAP_LINES}" style:length="${parts.cap.text.length}" style:distance="0.1cm"/>`;
+        : `<style:drop-cap style:lines="${parts.look.lines}" style:length="${parts.cap.text.length}" style:distance="0.1cm"/>`;
 
-    return paragraph(paragraphStyle('Text_20_body', properties, false, dropCap), renderRuns(block.runs));
+    let inner = '';
+    if (parts === null) {
+      inner = renderRuns(block.runs);
+    } else {
+      // Gras, couleur, fond et cadre sont ceux des premiers caracteres.
+      const box =
+        parts.look.box === 'fill'
+          ? ' fo:background-color="#000000"'
+          : parts.look.box === 'frame'
+     ? ' fo:border="0.75pt solid #000000" fo:padding="0.05cm"'
+     : '';
+      const base = runTextProperties(parts.cap) || (box === '' ? '' : '<style:text-properties/>');
+      const cap = encodeText(parts.cap.text);
+      inner =
+        base === ''
+          ? renderRuns(block.runs)
+   : `<text:span text:style-name="${textStyles.use(base.replace('/>', `${box}/>`))}">${cap}</text:span>${renderRuns(parts.rest)}`;
+    }
+
+    return paragraph(paragraphStyle('Text_20_body', properties, false, dropCap), inner);
   };
 
   // Page de titre

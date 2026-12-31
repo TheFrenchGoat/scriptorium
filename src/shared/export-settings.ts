@@ -15,6 +15,7 @@ import type {
   ExportSettings,
   ExportTemplateId
 } from './types';
+import { DROP_CAP_STYLES } from './drop-cap';
 
 export const EXPORT_FORMATS: readonly ExportFormat[] = ['pdf', 'docx', 'odt', 'epub', 'txt', 'md'];
 
@@ -181,7 +182,8 @@ export function createDefaultExportSettings(
       sceneSeparator: preset.sceneSeparator,
       keepEditorFormatting: false,
       fixTypography: false,
-      dropCaps: false
+      dropCaps: false,
+      dropCapStyle: 'classic'
     },
     bible: {
       mode: 'none',
@@ -347,7 +349,8 @@ export function normalizeExportSettings(value: unknown): ExportSettings {
         defaults.content.keepEditorFormatting
       ),
       fixTypography: pickBoolean(content.fixTypography, defaults.content.fixTypography),
-      dropCaps: pickBoolean(content.dropCaps, defaults.content.dropCaps)
+      dropCaps: pickBoolean(content.dropCaps, defaults.content.dropCaps),
+      dropCapStyle: pickOne(content.dropCapStyle, DROP_CAP_STYLES, defaults.content.dropCapStyle)
     },
     bible: {
       mode: pickOne(bible.mode, EXPORT_BIBLE_MODES, defaults.bible.mode),

@@ -942,6 +942,17 @@ export interface ExportTitlePageSettings {
   author: string;
 }
 
+/** Aspect de la lettrine dans les fichiers exportes (voir drop-cap.ts). */
+export type ExportDropCapStyle =
+  | 'classic'
+  | 'small'
+  | 'large'
+  | 'bold'
+  | 'italic'
+  | 'color'
+  | 'framed'
+  | 'filled';
+
 export interface ExportContentSettings {
   /**
    * Chapitres décochés.
@@ -964,6 +975,7 @@ export interface ExportContentSettings {
   fixTypography: boolean;
   /** Vrai : lettrine au debut de chaque chapitre du roman (editeur et exports). */
   dropCaps: boolean;
+  dropCapStyle: ExportDropCapStyle;
   /**
    * Vrai : les lignes laissées vides entre les paragraphes sont retirées,
    * et les paragraphes reçoivent leur retrait de première ligne.

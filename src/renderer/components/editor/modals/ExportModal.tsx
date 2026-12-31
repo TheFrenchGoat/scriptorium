@@ -28,6 +28,7 @@ import {
 } from '../../../../shared/export-settings';
 import type {
   ExportContentSettings,
+  ExportDropCapStyle,
   ExportFormat,
   ExportLayoutSettings,
   ExportPageSize,
@@ -56,6 +57,17 @@ const TEMPLATE_CHOICES: Choice<ExportTemplateId>[] = [
   { value: 'novel', labelKey: 'exportTemplateNovel' },
   { value: 'pocket', labelKey: 'exportTemplatePocket' },
   { value: 'large', labelKey: 'exportTemplateLarge' }
+];
+
+const DROP_CAP_CHOICES: Choice<ExportDropCapStyle>[] = [
+  { value: 'classic', labelKey: 'dropCapClassic' },
+  { value: 'small', labelKey: 'dropCapSmall' },
+  { value: 'large', labelKey: 'dropCapLarge' },
+  { value: 'bold', labelKey: 'dropCapBold' },
+  { value: 'italic', labelKey: 'dropCapItalic' },
+  { value: 'color', labelKey: 'dropCapColor' },
+  { value: 'framed', labelKey: 'dropCapFramed' },
+  { value: 'filled', labelKey: 'dropCapFilled' }
 ];
 
 const PAGE_SIZE_CHOICES: Choice<ExportPageSize>[] = [
@@ -588,12 +600,21 @@ export function ExportModal({
      {t('exportFixTypography')}
    </CheckRow>
 
-          <CheckRow
-            checked={content.dropCaps}
-     onChange={(checked) => setContent({ dropCaps: checked })}
-   >
-     {t('dropCaps')}
-   </CheckRow>
+   <div className="export-inline">
+            <CheckRow
+       checked={content.dropCaps}
+       onChange={(checked) => setContent({ dropCaps: checked })}
+     >
+{t('dropCaps')}
+     </CheckRow>
+     <Select
+value={content.dropCapStyle}
+       options={DROP_CAP_CHOICES.map((choice) => ({ value: choice.value, label: t(choice.labelKey) }))}
+       ariaLabel={t('dropCapStyle')}
+       disabled={!content.dropCaps}
+onChange={(value) => setContent({ dropCapStyle: value as ExportDropCapStyle })}
+     />
+   </div>
 </section>
 
         <section className="export-section">

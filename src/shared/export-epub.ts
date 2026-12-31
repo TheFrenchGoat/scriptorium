@@ -363,8 +363,13 @@ export async function buildExportEpubBytes(
   ].join('\n');
 
   // 1.4 : interligne des paragraphes dans STYLE_CSS.
-  const usesDropCap = chapters.some((chapter) => chapter.xhtml.includes('<span class="dropcap">'));
-  const styleCss = usesDropCap ? `${STYLE_CSS}${dropCapCss(1.4)}\n` : STYLE_CSS;
+  const dropCap = doc.chapters
+    .map((chapter) => chapter.blocks[0])
+    .find((block) => block?.kind === 'paragraph' && block.dropCap);
+  const styleCss =
+    dropCap?.kind === 'paragraph' && dropCap.dropCap
+      ? `${STYLE_CSS}${dropCapCss(1.4, dropCap.dropCap)}\n`
+      : STYLE_CSS;
 
   const entries: ZipEntry[] = [
     { name: 'mimetype', data: EPUB_MIME_TYPE, store: true },

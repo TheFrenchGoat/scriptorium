@@ -7,6 +7,7 @@
 
 import {
   AlignmentType,
+  BorderStyle,
   Document,
   DropCapType,
   Footer,
@@ -19,12 +20,13 @@ import {
   Packer,
   PageNumber,
   Paragraph,
+  ShadingType,
   TextRun,
   type ISectionOptions
 } from 'docx';
 import { decodeImageDataUrlBytes as decodeImageDataUrl } from './image-data-url';
 import type { ExportBlock, ExportDocument, ExportRun } from './export-document';
-import { DROP_CAP_LINES, dropCapSize, splitDropCap } from './drop-cap';
+import { dropCapHeight, dropCapSize, splitDropCap, type DropCapLook } from './drop-cap';
 import {
   chapterStartsNewPage,
   getRunningHeaderText,
@@ -93,14 +95,19 @@ function centered(text: string, base: BaseStyle, options: CenteredOptions): Para
 /**
  * Lettrine de Word : un petit paragraphe encadre, place juste avant celui
  * du texte. L'interligne exact et l'abaissement posent la lettre sur la
- * troisieme ligne, comme le fait la commande « Lettrine » de Word.
+ * derniere ligne, comme le fait la commande « Lettrine » de Word.
  */
-function makeDropCap(cap: ExportRun, doc: ExportDocument, base: BaseStyle): Paragraph {
+function makeDropCap(cap: ExportRun, look: DropCapLook, doc: ExportDocument, base: BaseStyle): Paragraph {
   const points = base.size / 2;
   // Une ligne « simple » de Word mesure environ 1,15 fois la taille du texte.
   const pitch = doc.layout.lineHeight * 1.15;
   // En demi-points, seule unite comprise par toutes les versions de Word.
-  const lowering = Math.max(0, Math.round((0.6 * pitch - 0.22) * points * 2));
+  const lowering = Math.max(0, Math.round((0.2 * look.lines * pitch - 0.22) * points * 2));
+  const twips = (value: number): number => Math.round(value * points * 20);
+  // Avec un cadre, la lettre est deja centree par l'interligne exact.
+  const edge = { style: BorderStyle.SINGLE, size: 6, color: '000000' };
+  const side = { ...edge, space: 4 };
+  const flat = { ...edge, space: 0 };
 
   return new Paragraph({
     keepNext: true,
@@ -108,15 +115,18 @@ function makeDropCap(cap: ExportRun, doc: ExportDocument, base: BaseStyle): Para
       type: 'absolute',
       position: { x: 0, y: 0 },
       dropCap: DropCapType.DROP,
-      lines: DROP_CAP_LINES,
+      lines: look.lines,
       wrap: FrameWrap.AROUND,
       anchor: { horizontal: FrameAnchorType.TEXT, vertical: FrameAnchorType.TEXT },
-      space: { horizontal: 60, vertical: 0 }
+      space: { horizontal: look.box ? 160 : 80, vertical: 0 }
     },
+    indent: look.box ? { left: 90, right: 90 } : undefined,
+    border: look.box ? { top: flat, bottom: flat, left: side, right: side } : undefined,
+    shading: look.box === 'fill' ? { type: ShadingType.CLEAR, color: 'auto', fill: '000000' } : undefined,
     spacing: {
-      before: 0,
+      before: look.box ? Math.max(0, twips(pitch - 0.886)) : 0,
       after: 0,
-      line: Math.round(DROP_CAP_LINES * pitch * points * 20),
+      line: twips(look.box ? dropCapHeight(pitch, look.lines) : look.lines * pitch),
       lineRule: LineRuleType.EXACT
     },
     children: [
@@ -125,9 +135,9 @@ function makeDropCap(cap: ExportRun, doc: ExportDocument, base: BaseStyle): Para
  bold: cap.bold === true,
         italics: cap.italic === true,
         font: cap.font ?? base.font,
-        size: Math.round(base.size * dropCapSize(pitch)),
+        size: Math.round(base.size * dropCapSize(pitch, look)),
         color: cap.color ?? '000000',
-        position: `-${lowering}` as `-${number}pt`
+        position: look.box ? undefined : `-${lowering}` as `-${number}pt`
       })
     ]
   });
@@ -254,7 +264,7 @@ export async function buildExportDocxBytes(doc: ExportDocument): Promise<Uint8Ar
     for (const block of chapter.blocks) {
       const parts = block.kind === 'paragraph' && block.dropCap ? splitDropCap(block) : null;
       if (block.kind === 'paragraph' && parts !== null) {
-        children.push(makeDropCap(parts.cap, doc, base));
+        children.push(makeDropCap(parts.cap, parts.look, doc, base));
  children.push(makeBlock({ ...block, runs: parts.rest, noIndent: true }, doc, base));
       } else {
         children.push(makeBlock(block, doc, base));

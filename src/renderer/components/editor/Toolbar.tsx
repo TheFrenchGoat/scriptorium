@@ -1645,7 +1645,11 @@ export function Toolbar({
        </DropdownItem>
      ))}
           </div>
-   {!isScreenplayMode && <DropCapItem controller={controller} />}
+   {!isScreenplayMode && (
+     <div className="dropcap-toggle-row">
+       <DropCapItem controller={controller} />
+            </div>
+   )}
    </>
 )}
       </Dropdown>

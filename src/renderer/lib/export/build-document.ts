@@ -428,7 +428,7 @@ export function buildExportDocument(
   if (settings.content.dropCaps) {
     for (const chapter of chapters) {
       const first = chapter.blocks[0];
-      if (first?.kind === 'paragraph' && splitDropCap(first) !== null) first.dropCap = true;
+      if (first?.kind === 'paragraph' && splitDropCap(first) !== null) first.dropCap = settings.content.dropCapStyle;
     }
   }
 

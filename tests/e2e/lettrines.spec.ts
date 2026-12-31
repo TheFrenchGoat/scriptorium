@@ -6,17 +6,18 @@ import { test, expect, type Page } from '@playwright/test';
 import AdmZip from 'adm-zip';
 import { launchApp, readConfig } from './app';
 import { caretAtEnd, chapterHtml, novelConfigChapters, openProject, switchToChapter } from './projet';
-import { dropCapPrefix, splitDropCap } from '../../src/shared/drop-cap';
+import { DROP_CAP_LOOKS, DROP_CAP_STYLES, dropCapPrefix, splitDropCap } from '../../src/shared/drop-cap';
 import { buildExportDocxBytes } from '../../src/shared/export-docx';
 import { buildExportOdtBytes } from '../../src/shared/export-odt';
 import { buildExportEpubBytes, normalizeEpubExportOptions } from '../../src/shared/export-epub';
 import { normalizeExportSettings } from '../../src/shared/export-settings';
 import type { ExportDocument } from '../../src/shared/export-document';
+import type { ExportDropCapStyle } from '../../src/shared/types';
 
 const NBSP = String.fromCharCode(160);
 const LONG = 'il marchait depuis le matin sur la route blanche, sans croiser personne, et la mer brillait. '.repeat(8);
 
-function romanDoc(dropCap: boolean): ExportDocument {
+function romanDoc(dropCap: ExportDropCapStyle | null): ExportDocument {
   return {
     title: 'Essai', subtitle: '', author: '', language: 'fr',
     titlePage: false, tableOfContents: false, runningHeader: false, chapterOnNewPage: true,
@@ -25,7 +26,7 @@ function romanDoc(dropCap: boolean): ExportDocument {
     chapters: [{
       title: 'Un',
       blocks: [
- { kind: 'paragraph', runs: [{ text: 'Quand ' + LONG }], noIndent: true, ...(dropCap ? { dropCap: true } : {}) },
+ { kind: 'paragraph', runs: [{ text: 'Quand ' + LONG }], noIndent: true, ...(dropCap ? { dropCap } : {}) },
         { kind: 'paragraph', runs: [{ text: 'Suite.' }] }
       ]
     }]
@@ -48,11 +49,11 @@ test('Lettrine : quels debuts de chapitre conviennent', () => {
   expect(splitDropCap({ kind: 'paragraph', runs: [{ text: 'A' }] })).toBeNull();
   expect(splitDropCap({ kind: 'paragraph', align: 'center', runs: [{ text: 'Fin' }] })).toBeNull();
   expect(splitDropCap({ kind: 'paragraph', runs: [{ text: 'A', bold: true }, { text: ' lui' }] }))
-    .toEqual({ cap: { text: 'A', bold: true }, rest: [{ text: ' lui' }] });
+    .toEqual({ cap: { text: 'A', bold: true }, rest: [{ text: ' lui' }], look: { lines: 3 } });
 });
 
 test('Lettrine : Word, LibreOffice et ePub', async () => {
-  const word = entry(await buildExportDocxBytes(romanDoc(true)), 'word/document.xml');
+  const word = entry(await buildExportDocxBytes(romanDoc('classic')), 'word/document.xml');
   const frame = /<w:framePr[^>]*>/.exec(word)?.[0] ?? '';
   expect(frame).toContain('w:dropCap="drop"');
   expect(frame).toContain('w:lines="3"');
@@ -61,19 +62,43 @@ test('Lettrine : Word, LibreOffice et ePub', async () => {
   expect(word).toMatch(/<w:t[^>]*>Q<\/w:t>/);
   expect(word).toMatch(/<w:t[^>]*>uand il/);
 
-  const odt = entry(await buildExportOdtBytes(romanDoc(true)), 'content.xml');
+  const odt = entry(await buildExportOdtBytes(romanDoc('classic')), 'content.xml');
   expect(odt).toContain('<style:drop-cap style:lines="3" style:length="1" style:distance="0.1cm"/></style:paragraph-properties>');
   expect(odt).toContain('Quand il');
 
   const options = normalizeEpubExportOptions({});
-  const epub = await buildExportEpubBytes(romanDoc(true), options, null);
+  const epub = await buildExportEpubBytes(romanDoc('classic'), options, null);
   expect(entry(epub, 'OEBPS/chapter-001.xhtml')).toContain('<span class="dropcap">Q</span>uand il');
   expect(entry(epub, 'OEBPS/style.css')).toContain('.dropcap {');
 
   // Reglage eteint : aucune trace.
-  expect(entry(await buildExportDocxBytes(romanDoc(false)), 'word/document.xml')).not.toContain('framePr');
-  expect(entry(await buildExportOdtBytes(romanDoc(false)), 'content.xml')).not.toContain('drop-cap');
-  expect(entry(await buildExportEpubBytes(romanDoc(false), options, null), 'OEBPS/style.css')).not.toContain('dropcap');
+  expect(entry(await buildExportDocxBytes(romanDoc(null)), 'word/document.xml')).not.toContain('framePr');
+  expect(entry(await buildExportOdtBytes(romanDoc(null)), 'content.xml')).not.toContain('drop-cap');
+  expect(entry(await buildExportEpubBytes(romanDoc(null), options, null), 'OEBPS/style.css')).not.toContain('dropcap');
+});
+
+test('Lettrine : chaque style dans Word, LibreOffice et ePub', async () => {
+  for (const style of DROP_CAP_STYLES) {
+    const look = DROP_CAP_LOOKS[style];
+    const word = entry(await buildExportDocxBytes(romanDoc(style)), 'word/document.xml');
+    const cap = /<w:p>(?:(?!<\/w:p>).)*w:dropCap="drop".*?<\/w:p>/s.exec(word)?.[0] ?? '';
+    expect(cap, style).toContain('w:lines="' + look.lines + '"');
+    expect(cap.includes('<w:pBdr>'), style + ' cadre').toBe(look.box !== undefined);
+    expect(cap.includes('w:fill="000000"'), style + ' fond').toBe(look.box === 'fill');
+    if (look.color) expect(cap, style).toContain('w:color w:val="' + look.color + '"');
+
+    const odt = entry(await buildExportOdtBytes(romanDoc(style)), 'content.xml');
+    expect(odt, style).toContain('style:lines="' + look.lines + '"');
+    expect(odt.includes('fo:border='), style).toBe(look.box === 'frame');
+    expect(odt.includes('fo:background-color="#000000"'), style).toBe(look.box === 'fill');
+    if (look.color) expect(odt, style).toContain('fo:color="#' + look.color + '"');
+    expect(odt.replace(/<[^>]+>/g, ''), style).toContain('Quand il');
+
+    const css = entry(await buildExportEpubBytes(romanDoc(style), normalizeEpubExportOptions({}), null), 'OEBPS/style.css');
+    expect(css, style).toContain('.dropcap {');
+    expect(css.includes('solid currentColor'), style).toBe(look.box === 'frame');
+  }
+  expect(normalizeExportSettings({ content: { dropCapStyle: 'inconnu' } }).content.dropCapStyle).toBe('classic');
 });
 
 /**
@@ -160,7 +185,7 @@ test('Lettrine : editeur, frappe, texte enregistre et apercu', async () => {
     const cap = page.locator('.export-preview .dropcap');
     await expect(cap).toHaveCount(1);
     await expect(cap).toHaveText('Q');
-    const layout = await cap.evaluate((el) => {
+    const readLayout = () => cap.evaluate((el) => {
       const range = document.createRange();
       range.selectNodeContents(el.nextSibling!);
       const paragraph = el.parentElement!.getBoundingClientRect();
@@ -171,11 +196,27 @@ test('Lettrine : editeur, frappe, texte enregistre et apercu', async () => {
       }
       return { left: paragraph.left, lines, shift: el.getBoundingClientRect().width };
     });
-    expect(layout.lines.length).toBeGreaterThan(3);
-    for (let i = 0; i < 3; i++) {
-      expect(layout.lines[i].left - layout.left, 'ligne ' + (i + 1)).toBeGreaterThan(layout.shift * 0.9);
+    const LABELS: Record<ExportDropCapStyle, string> = {
+      classic: 'Classique (3 lignes)', small: 'Discrète (2 lignes)', large: 'Grande (4 lignes)', bold: 'Grasse',
+      italic: 'Italique', color: 'Bordeaux', framed: 'Encadrée', filled: 'Blanche sur fond noir'
+    };
+    const select = page.locator('.export-modal').getByLabel('Style de lettrine');
+    // Un defilement referme la liste : il doit etre fini avant le clic.
+    await select.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    for (const style of [...DROP_CAP_STYLES].reverse()) {
+      await select.click();
+      await page.getByRole('option', { name: LABELS[style], exact: true }).click();
+      await expect(select).toContainText(LABELS[style]);
+      await page.waitForTimeout(500);
+      const layout = await readLayout();
+      const count = DROP_CAP_LOOKS[style].lines;
+      expect(layout.lines.length, style).toBeGreaterThan(count);
+      for (let i = 0; i < count; i++) {
+        expect(layout.lines[i].left - layout.left, style + ' ligne ' + (i + 1)).toBeGreaterThan(layout.shift * 0.9);
+      }
+      expect(Math.abs(layout.lines[count].left - layout.left), style + ' ligne suivante').toBeLessThan(2);
     }
-    expect(Math.abs(layout.lines[3].left - layout.left), 'ligne 4').toBeLessThan(2);
     await box.uncheck();
     await expect(cap).toHaveCount(0);
     await page.keyboard.press('Escape');
@@ -184,5 +225,90 @@ test('Lettrine : editeur, frappe, texte enregistre et apercu', async () => {
     await expect.poll(() => firstLetterWidth(page)).toBeLessThan(20);
   } finally {
     await launched.close();
+  }
+});
+
+/** Limites, en pixels, de ce qui est dessine d'une couleur dans une zone de l'ecran. */
+async function inkBounds(page: Page, clip: { x: number; y: number; width: number; height: number }, blue: boolean) {
+  const shot = (await page.screenshot({ clip, scale: 'css' })).toString('base64');
+  return page.evaluate(async ({ shot, blue }) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + shot;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    let top = Infinity, bottom = -1;
+    for (let y = 0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width; x++) {
+        const i = (y * canvas.width + x) * 4;
+ const ink = blue ? data[i + 2] > 170 && data[i] < 90 : data[i] > 150 && data[i + 1] > 150;
+        if (ink) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+      }
+    }
+    return { top, bottom };
+  }, { shot, blue });
+}
+
+test('Lettrine : nom de fiche souligne, texte agrandi et menu stable', async () => {
+  test.setTimeout(120000);
+  const project = 'Essai lettrine fiche';
+  const config = novelConfigChapters(project, [['Un', ['x']]], { exportSettings: { content: { dropCaps: true } } });
+  const text = 'HHH '.repeat(200);
+  (config.projects as Record<string, { chapters: Record<string, string> }>)[project].chapters.Un =
+    '<p><span style="font-size: 19px"><span style="border-bottom: 2px solid #0040ff; color: #0040ff" id="nom">Hthos</span> ' + text + '</span></p>';
+  const { page, close } = await launchApp(config);
+  try {
+    await openProject(page, project);
+    await expect.poll(() => firstLetterWidth(page)).toBeGreaterThan(28);
+    await page.waitForTimeout(400);
+    const box = await page.evaluate(() => {
+      const paragraph = document.querySelector('#editor p')!;
+      const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+      const first = walker.nextNode() as Text;
+      const body = walker.nextNode() as Text;
+      const rect = (node: Text, from: number, to: number) => {
+        const range = document.createRange();
+        range.setStart(node, from);
+        range.setEnd(node, to);
+        return range;
+      };
+      const cap = rect(first, 0, 1).getBoundingClientRect();
+      const rest = rect(first, 1, 5).getBoundingClientRect();
+      const lines: { y: number; x: number; h: number }[] = [];
+      for (const r of Array.from(rect(body, 0, body.length).getClientRects())) {
+        if (r.width > 100 && !lines.some((line) => Math.abs(line.y - r.top) < 4)) lines.push({ y: r.top, x: r.left, h: r.height });
+      }
+      return { cap: { x: cap.left, y: cap.top, right: cap.right }, rest: { x: rest.left }, lines };
+    });
+    // Le texte est ecarte de la lettre.
+    expect(box.rest.x - box.cap.right).toBeGreaterThan(2);
+
+    const width = Math.floor(box.cap.right - box.cap.x);
+    const area = { x: box.cap.x, y: box.lines[0].y - 12, width, height: box.lines[2].y + box.lines[2].h - box.lines[0].y + 20 };
+    const cap = await inkBounds(page, area, true);
+    const strip = (line: number) => ({ x: box.lines[2].x + 60, y: area.y, width: 200, height: box.lines[line].y + box.lines[line].h - area.y });
+    const text3 = await inkBounds(page, strip(2), false);
+    // Haut et pied alignes sur le texte ; aucun trait sous la lettre.
+    expect(Math.abs(cap.top - text3.top), JSON.stringify({ cap, text3 })).toBeLessThanOrEqual(2);
+    expect(Math.abs(cap.bottom - text3.bottom), JSON.stringify({ cap, text3 })).toBeLessThanOrEqual(2);
+    // Le trait de la premiere ligne ne coupe pas le H entre ses deux jambes.
+    const gap = await inkBounds(page, { x: box.cap.x + width * 0.4, y: area.y, width: width * 0.2, height: area.height }, true);
+    expect(gap.bottom - gap.top, 'barre du H seulement').toBeLessThan(14);
+
+    // Survol de l'interrupteur : ni deplacement ni changement de taille.
+    await page.locator('.toolbar').getByText('Caractères ▾').click();
+    const toggle = page.locator('.dropcap-toggle');
+    const label = toggle.locator('.dropcap-toggle-box');
+    await page.waitForTimeout(600); // ouverture animee du menu
+    const before = [await toggle.boundingBox(), await label.boundingBox()];
+    await toggle.hover();
+    await page.waitForTimeout(300);
+    expect([await toggle.boundingBox(), await label.boundingBox()]).toEqual(before);
+  } finally {
+    await close();
   }
 });

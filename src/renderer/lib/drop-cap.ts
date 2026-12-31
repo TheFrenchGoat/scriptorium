@@ -14,9 +14,10 @@ const STYLE_ID = 'editor-dropcap-style';
 const BLOCKS = 'p, div, h1, h2, h3, h4, h5, h6, li, blockquote, pre';
 
 /** Paragraphe du premier texte non vide, si une lettrine lui convient. */
-function findTarget(editor: HTMLElement): HTMLElement | null {
+function findTarget(editor: HTMLElement): { block: HTMLElement; letter: Element } | null {
   const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
   let block: HTMLElement | null = null;
+  let letter: Element = editor;
   let start = '';
 
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -25,6 +26,7 @@ function findTarget(editor: HTMLElement): HTMLElement | null {
       if (text.trim() === '') continue;
       const closest = node.parentElement?.closest<HTMLElement>(BLOCKS) ?? editor;
       block = editor.contains(closest) ? closest : editor;
+      letter = node.parentElement ?? editor;
       start = text.replace(/^[ \r\n\t]+/, '');
     } else {
       if (!block.contains(node)) break;
@@ -38,22 +40,83 @@ function findTarget(editor: HTMLElement): HTMLElement | null {
   if (prefix === '' || start.slice(prefix.length).trim() === '') return null;
 
   const align = getComputedStyle(block).textAlign;
-  return align === 'center' || align === 'right' || align === 'end' ? null : block;
+  return align === 'center' || align === 'right' || align === 'end' ? null : { block, letter };
+}
+
+let measureContext: CanvasRenderingContext2D | null = null;
+
+/** Mesure en grand : les petites tailles sont arrondies au pixel. */
+const PROBE = 400;
+
+interface FontMetrics {
+  size: number;
+  ascent: number;
+  descent: number;
+  cap: number;
+  /** Place prise dans la ligne au-dessus et au-dessous du pied des lettres. */
+  above: number;
+  below: number;
+}
+
+function measureFont(el: Element): FontMetrics | null {
+  measureContext ??= document.createElement('canvas').getContext('2d');
+  if (!measureContext) return null;
+  const css = getComputedStyle(el);
+  const size = parseFloat(css.fontSize);
+  measureContext.font = `${css.fontStyle} ${css.fontWeight} ${PROBE}px ${css.fontFamily}`;
+  const box = measureContext.measureText('H');
+  const ratio = size / PROBE;
+  const ascent = box.fontBoundingBoxAscent * ratio;
+  const descent = box.fontBoundingBoxDescent * ratio;
+  const line = parseFloat(css.lineHeight) || ascent + descent;
+  const spare = (line - ascent - descent) / 2;
+  return { size, ascent, descent, cap: box.actualBoundingBoxAscent * ratio, above: ascent + spare, below: descent + spare };
+}
+
+/**
+ * Mesures de la lettrine, calculees sur la police et la taille reelles du
+ * texte : son pied est pose sur celui de la troisieme ligne.
+ */
+function capDeclarations(block: HTMLElement, letter: Element): string {
+  const text = measureFont(letter);
+  const strut = measureFont(block);
+  if (!text || !strut || !(text.cap > 0)) return '';
+
+  const above = Math.max(text.above, strut.above);
+  const pitch = above + Math.max(text.below, strut.below);
+  const drop = (DROP_CAP_LINES - 1) * pitch;
+  const scale = (drop + text.cap) / text.cap;
+  const line = DROP_CAP_LINES * pitch;
+  const baseline = (line + (text.ascent - text.descent) * scale) / 2;
+  const top = above + drop - baseline;
+  const size = text.size * scale;
+  const px = (value: number): string => `${value.toFixed(2)}px`;
+
+  // Une lettre flottante sort de la ligne : le trait place sous un nom de
+  // fiche commence alors apres elle, au lieu de la traverser.
+  return (
+    `float: left; font-size: ${px(size)}; line-height: ${px(line)}; ` +
+    `margin: ${px(top)} ${px(size * 0.08)} ${px(-top - 2)} 0;`
+  );
 }
 
 function buildRules(editor: HTMLElement): string {
   const target = findTarget(editor);
   if (target === null) return '';
+  const { block, letter } = target;
+
+  const declarations = capDeclarations(block, letter);
+  if (declarations === '') return '';
 
   let path = '';
-  for (let el: HTMLElement = target; el !== editor && el.parentElement; el = el.parentElement) {
+  for (let el: HTMLElement = block; el !== editor && el.parentElement; el = el.parentElement) {
     const position = Array.prototype.indexOf.call(el.parentElement.children, el) + 1;
     path = ` > :nth-child(${position})${path}`;
   }
 
   const selector = `#editor${path}`;
   const rules = [
-    `${selector}::first-letter { initial-letter: ${DROP_CAP_LINES}; margin-right: 0.08em; }`,
+    `${selector}::first-letter { ${declarations} }`,
     `${selector} { text-indent: 0; }`
   ];
   // Texte pose directement sur la page : les paragraphes suivants gardent
@@ -80,6 +143,8 @@ export function watchDropCap(editor: HTMLElement, isEnabled: () => boolean): () 
     if (frame === 0) frame = requestAnimationFrame(refresh);
   };
   const observer = new MutationObserver(schedule);
+  // Interligne, police ou marges changes par les reglages : la hauteur bouge.
+  const sizes = new ResizeObserver(schedule);
 
   const readSetting = (): void => {
     const next = isEnabled();
@@ -92,10 +157,12 @@ export function watchDropCap(editor: HTMLElement, isEnabled: () => boolean): () 
    characterData: true,
           subtree: true,
    attributes: true,
-   attributeFilter: ['style', 'align']
+   attributeFilter: ['style', 'align', 'size', 'face', 'class']
         });
+        sizes.observe(editor);
       } else {
  observer.disconnect();
+        sizes.disconnect();
       }
     }
     refresh();
@@ -103,10 +170,13 @@ export function watchDropCap(editor: HTMLElement, isEnabled: () => boolean): () 
 
   readSetting();
   window.addEventListener(EXPORT_SETTINGS_EVENT, readSetting);
+  document.fonts.addEventListener('loadingdone', schedule);
 
   return () => {
     window.removeEventListener(EXPORT_SETTINGS_EVENT, readSetting);
+    document.fonts.removeEventListener('loadingdone', schedule);
     observer.disconnect();
+    sizes.disconnect();
     if (frame !== 0) cancelAnimationFrame(frame);
     style.remove();
   };

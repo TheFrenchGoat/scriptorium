@@ -4,7 +4,7 @@
 // renderer à partir du HTML de l'éditeur, puis transformée en PDF, Word,
 // texte ou Markdown. Tous les formats partent ainsi du même contenu.
 
-import type { ExportLayoutSettings } from './types';
+import type { ExportDropCapStyle, ExportLayoutSettings } from './types';
 
 /**
  * Morceau de texte d'une même mise en forme.
@@ -35,7 +35,7 @@ export interface ExportParagraphBlock {
   /** Premier paragraphe d'une suite : pas de retrait de première ligne. */
   noIndent?: boolean;
   /** Premier paragraphe d'un chapitre a lettrine (voir drop-cap.ts). */
-  dropCap?: boolean;
+  dropCap?: ExportDropCapStyle;
 }
 
 export interface ExportEmptyBlock {
