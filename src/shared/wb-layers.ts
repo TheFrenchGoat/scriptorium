@@ -1,14 +1,14 @@
 // Calques des cartes : liste, ordre, contenu et rangement des elements.
 import { WB_BASE_LAYERS, type WbBaseLayer, type WbDrawing, type WbLayer } from "./wb-draw";
 
-export type WbKind = "strokes" | "stamps" | "walls" | "texts" | "floors" | "items" | "lands" | "zones";
+export type WbKind = "strokes" | "stamps" | "walls" | "texts" | "floors" | "items" | "lands" | "zones" | "paths";
 export interface WbSel { kind: WbKind; index: number }
 
 // Du plus haut au plus bas dans un meme calque.
-export const WB_KINDS: readonly WbKind[] = ["items", "texts", "stamps", "walls", "strokes", "zones", "floors", "lands"];
-export const WB_LIMITS: Record<WbKind, number> = { strokes: 2000, stamps: 3000, walls: 3000, texts: 1000, floors: 1000, items: 3000, lands: 200, zones: 200 };
+export const WB_KINDS: readonly WbKind[] = ["items", "texts", "stamps", "walls", "paths", "strokes", "zones", "floors", "lands"];
+export const WB_LIMITS: Record<WbKind, number> = { strokes: 2000, stamps: 3000, walls: 3000, texts: 1000, floors: 1000, items: 3000, lands: 200, zones: 200, paths: 1000 };
 export const WB_MAX_LAYERS = 30;
-const HOME: Record<WbKind, WbBaseLayer> = { strokes: "terrain", lands: "terrain", zones: "zones", stamps: "stamps", walls: "walls", floors: "floors", items: "items", texts: "texts" };
+const HOME: Record<WbKind, WbBaseLayer> = { strokes: "terrain", paths: "terrain", lands: "terrain", zones: "zones", stamps: "stamps", walls: "walls", floors: "floors", items: "items", texts: "texts" };
 
 type Entry = Record<string, unknown> & { l?: string };
 const listOf = (drawing: WbDrawing, kind: WbKind): Entry[] => (drawing[kind] ?? []) as unknown as Entry[];
@@ -51,7 +51,7 @@ export interface WbPart { drawing: WbDrawing; index: Record<WbKind, number[]>; c
 export function splitWb(drawing: WbDrawing): Record<string, WbPart> {
   const layers = wbLayers(drawing);
   const parts: Record<string, WbPart> = {};
-  for (const layer of layers) parts[layer.id] = { drawing: { strokes: [], stamps: [] }, index: { strokes: [], stamps: [], walls: [], texts: [], floors: [], items: [], lands: [], zones: [] }, count: 0 };
+  for (const layer of layers) parts[layer.id] = { drawing: { strokes: [], stamps: [] }, index: { strokes: [], stamps: [], walls: [], texts: [], floors: [], items: [], lands: [], zones: [], paths: [] }, count: 0 };
   for (const kind of WB_KINDS) {
     listOf(drawing, kind).forEach((entry, n) => {
       const part = parts[layerIn(layers, entry, kind)];

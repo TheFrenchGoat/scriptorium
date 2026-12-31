@@ -38,11 +38,11 @@ export function WbMapSection({ id, title, children }: { id: string; title: strin
   );
 }
 
-export function WbMapRange({ name, label, value, min, max, step, onChange }: { name: string; label: string; value: number; min: number; max: number; step: number; onChange: (value: number) => void }): React.ReactElement {
+export function WbMapRange({ name, label, value, min, max, step, onChange, onCommit }: { name: string; label: string; value: number; min: number; max: number; step: number; onChange: (value: number) => void; onCommit?: () => void }): React.ReactElement {
   return (
     <label className="wb-map-range">
       <span>{label}</span>
-      <input type="range" data-range={name} min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
+      <input type="range" data-range={name} min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} onPointerUp={onCommit} onKeyUp={onCommit} onBlur={onCommit} />
       <output>{String(value) + "%"}</output>
     </label>
   );
@@ -51,7 +51,8 @@ export function WbMapRange({ name, label, value, min, max, step, onChange }: { n
 interface TurnProps {
   // Null quand plusieurs elements sont choisis : seuls les boutons restent.
   angle: number | null;
-  mirror: boolean;
+  // Null : pas de miroir (un texte a l envers ne se lit plus).
+  mirror: boolean | null;
   say: Say;
   onPreview: (angle: number) => void;
   onCommit: () => void;
@@ -72,7 +73,7 @@ export function WbMapTurn({ angle, mirror, say, onPreview, onCommit, onStep, onM
       <div className="wb-map-row">
         <button type="button" data-turn-step="-15" className="wb-map-btn" title={say("Tourner de 15\u00b0 vers la gauche", "Rotate 15\u00b0 left")} onClick={() => onStep(-15)}>{"-15\u00b0"}</button>
  <button type="button" data-turn-step="15" className="wb-map-btn" title={say("Tourner de 15\u00b0 vers la droite", "Rotate 15\u00b0 right")} onClick={() => onStep(15)}>{"+15\u00b0"}</button>
-        <button type="button" data-mirror aria-pressed={mirror} className={"wb-map-btn" + (mirror ? " is-active" : "")} onClick={onMirror}>{say("Miroir", "Mirror")}</button>
+        {mirror !== null && <button type="button" data-mirror aria-pressed={mirror} className={"wb-map-btn" + (mirror ? " is-active" : "")} onClick={onMirror}>{say("Miroir", "Mirror")}</button>}
       </div>
     </div>
   );

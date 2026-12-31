@@ -15,7 +15,14 @@ export interface WbMaskStroke { w: number; p: number[]; f?: number; s?: true }
 // r : quarts de tour ; a : degres en plus (1 a 89) ; m : miroir.
 export interface WbStamp { k: WbStampKind; x: number; y: number; w: number; r?: number; a?: number; m?: true; v?: number; l?: string }
 export interface WbWall { x1: number; y1: number; x2: number; y2: number; w: number; l?: string }
-export interface WbText { x: number; y: number; w: number; s: string; l?: string }
+// Texte : r et a (rotation), c (couleur), f (police), b (courbure, -100 a 100), g (lettres espacees).
+export interface WbText { x: number; y: number; w: number; s: string; r?: number; a?: number; c?: number; f?: number; b?: number; g?: true; l?: string }
+// Frontiere ou route : k (trait), c (couleur), s (droite au lieu de courbe), n (nom ecrit le long).
+export const WB_LINES = ["line", "dash", "dots", "double", "border"] as const;
+export type WbLineKind = (typeof WB_LINES)[number];
+export interface WbPath { k: WbLineKind; c: number; w: number; p: number[]; s?: true; n?: string; l?: string }
+// Note secrete : titre, texte et fiche liee. Jamais exportee.
+export interface WbNote { id: string; x: number; y: number; t?: string; s?: string; i?: string }
 // e : cote naturelle (1) ou decoupee (2) ; sans lui, le trace reste lisse.
 export interface WbLand { p: number[]; e?: 1 | 2; l?: string }
 // Territoire : contour, numero de couleur et nom.
@@ -27,10 +34,16 @@ export const WB_BASE_LAYERS = ["pins", "items", "texts", "stamps", "walls", "zon
 export type WbBaseLayer = (typeof WB_BASE_LAYERS)[number];
 // n : nom donne ; h : masque ; k : verrouille ; o : opacite (100 par defaut) ; m : masque au pinceau ; x : ce masque est suspendu.
 export interface WbLayer { id: string; n?: string; h?: true; k?: true; o?: number; m?: WbMaskStroke[]; x?: true }
-export interface WbDrawing { layers?: WbLayer[]; zones?: WbZone[]; lands?: WbLand[]; noSea?: boolean; decor?: WbDecor; style?: "parchment" | "space"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
+export interface WbDrawing { paths?: WbPath[]; notes?: WbNote[]; layers?: WbLayer[]; zones?: WbZone[]; lands?: WbLand[]; noSea?: boolean; decor?: WbDecor; style?: "parchment" | "space"; strokes: WbStroke[]; stamps: WbStamp[]; walls?: WbWall[]; texts?: WbText[]; floors?: WbFloor[]; items?: WbPiece[] }
 
 export function wbDrawingSize(drawing: WbDrawing): number {
-  return (drawing.zones?.length ?? 0) + (drawing.lands?.length ?? 0) + (drawing.floors?.length ?? 0) + (drawing.items?.length ?? 0) + drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0);
+  return (drawing.zones?.length ?? 0) + (drawing.lands?.length ?? 0) + (drawing.floors?.length ?? 0) + (drawing.items?.length ?? 0) + drawing.strokes.length + drawing.stamps.length + (drawing.walls?.length ?? 0) + (drawing.texts?.length ?? 0) + (drawing.paths?.length ?? 0) + (drawing.notes?.length ?? 0);
+}
+
+// Place prise par un texte, en largeurs de carte et avant rotation.
+export function wbTextSize(text: WbText): { w: number; h: number } {
+  const w = text.s.length * text.w * 0.6 * (text.g ? 1.45 : 1);
+  return { w, h: text.w + (Math.abs(text.b ?? 0) / 100) * w * 0.35 };
 }
 
 function keepsWbDrawing(drawing: WbDrawing): boolean {
@@ -70,6 +83,40 @@ function cleanLayers(value: unknown): WbLayer[] | undefined {
   return rest.length > 0 ? [pins, ...rest] : undefined;
 }
 
+function cleanPaths(value: unknown, ids: ReadonlySet<string>): WbPath[] {
+  const paths: WbPath[] = [];
+  for (const entry of Array.isArray(value) ? value.slice(0, 1000) : []) {
+    const s = (entry ?? {}) as Partial<WbPath>;
+    if (!s.k || !WB_LINES.includes(s.k) || !isUnit(s.w) || !Array.isArray(s.p)) continue;
+    const p = s.p.slice(0, 4000);
+    if (p.length < 4 || p.length % 2 !== 0 || !p.every(isUnit)) continue;
+    const n = typeof s.n === "string" ? s.n.trim().slice(0, 80) : "";
+    paths.push({ k: s.k, c: percent(s.c, 0, 7) ?? 0, w: s.w, p, ...(s.s === true ? { s: true as const } : {}), ...(n ? { n } : {}), ...cleanWbOn(s, ids) });
+  }
+  return paths;
+}
+
+function cleanNotes(value: unknown): WbNote[] {
+  const notes: WbNote[] = [];
+  for (const entry of Array.isArray(value) ? value.slice(0, 300) : []) {
+    const s = (entry ?? {}) as Partial<WbNote>;
+    if (typeof s.id !== "string" || !s.id || s.id.length > 40 || notes.some((note) => note.id === s.id) || !isUnit(s.x) || !isUnit(s.y)) continue;
+    const t = typeof s.t === "string" ? s.t.slice(0, 80) : "";
+    const body = typeof s.s === "string" ? s.s.slice(0, 4000) : "";
+    const i = typeof s.i === "string" && s.i.length <= 64 ? s.i : "";
+    notes.push({ id: s.id, x: s.x, y: s.y, ...(t ? { t } : {}), ...(body ? { s: body } : {}), ...(i ? { i } : {}) });
+  }
+  return notes;
+}
+
+function cleanText(s: Partial<WbText>): Partial<WbText> {
+  const c = percent(s.c, 1, 7);
+  const f = percent(s.f, 1, 5);
+  const b = percent(s.b, -100, 100);
+  const { a } = cleanWbTilt({ a: s.a });
+  return { ...(s.r === 1 || s.r === 2 || s.r === 3 ? { r: s.r } : {}), ...(a ? { a } : {}), ...(c === null ? {} : { c }), ...(f === null ? {} : { f }), ...(b ? { b } : {}), ...(s.g === true ? { g: true as const } : {}) };
+}
+
 function cleanExtras(value: object, result: WbDrawing, ids: ReadonlySet<string>): void {
   const raw = value as { lands?: unknown; noSea?: unknown; decor?: unknown };
   const lands: WbLand[] = [];
@@ -82,6 +129,10 @@ function cleanExtras(value: object, result: WbDrawing, ids: ReadonlySet<string>)
     lands.push({ p: q, ...(e === 1 || e === 2 ? { e } : {}), ...cleanWbOn(entry, ids) });
   }
   if (lands.length > 0) result.lands = lands;
+  const paths = cleanPaths((value as { paths?: unknown }).paths, ids);
+  if (paths.length > 0) result.paths = paths;
+  const notes = cleanNotes((value as { notes?: unknown }).notes);
+  if (notes.length > 0) result.notes = notes;
   const list = (value as { zones?: unknown }).zones;
   const zones: WbZone[] = [];
   for (const entry of Array.isArray(list) ? list.slice(0, 200) : []) {
@@ -137,7 +188,7 @@ function cleanDrawing(value: unknown): WbDrawing | null {
     const s = (entry ?? {}) as Partial<WbText>;
     const label = typeof s.s === "string" ? s.s.trim().slice(0, 80) : "";
     if (!label || !isUnit(s.x) || !isUnit(s.y) || !isUnit(s.w)) continue;
-    texts.push({ x: s.x, y: s.y, w: s.w, s: label, ...cleanWbOn(s, ids) });
+    texts.push({ x: s.x, y: s.y, w: s.w, s: label, ...cleanText(s), ...cleanWbOn(s, ids) });
   }
   const strokes: WbStroke[] = [];
   const stamps: WbStamp[] = [];
@@ -224,7 +275,14 @@ function eraseWbBase(drawing: WbDrawing, x: number, y: number, ratio: number): W
   const texts = drawing.texts ?? [];
   for (let i = texts.length - 1; i >= 0; i -= 1) {
     const s = texts[i];
-    if (s && Math.abs(x - s.x) <= s.s.length * s.w * 0.3 && Math.abs(y - s.y) / ratio <= Math.max(s.w, 0.016) / 2) return { ...drawing, texts: texts.filter((_, n) => n !== i) };
+    if (!s) continue;
+    const box = wbTextSize(s);
+    const angle = (((s.r ?? 0) * 90 + (s.a ?? 0)) * Math.PI) / 180;
+    const dx = x - s.x;
+    const dy = (y - s.y) / ratio;
+    const along = Math.abs(dx * Math.cos(angle) + dy * Math.sin(angle));
+    const across = Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle));
+    if (along <= box.w / 2 && across <= Math.max(box.h, 0.016) / 2) return { ...drawing, texts: texts.filter((_, n) => n !== i) };
   }
   for (let i = drawing.stamps.length - 1; i >= 0; i -= 1) {
     const s = drawing.stamps[i];
@@ -234,6 +292,13 @@ function eraseWbBase(drawing: WbDrawing, x: number, y: number, ratio: number): W
   for (let i = walls.length - 1; i >= 0; i -= 1) {
     const s = walls[i];
     if (s && distance(s.x1, s.y1, s.x2, s.y2) <= Math.max(s.w / 2, 0.012)) return { ...drawing, walls: walls.filter((_, n) => n !== i) };
+  }
+  const paths = drawing.paths ?? [];
+  for (let i = paths.length - 1; i >= 0; i -= 1) {
+    const s = paths[i];
+    for (let n = 0; s && n + 3 < s.p.length; n += 2) {
+      if (distance(s.p[n] ?? 0, s.p[n + 1] ?? 0, s.p[n + 2] ?? 0, s.p[n + 3] ?? 0) <= Math.max(s.w / 2, 0.01)) return { ...drawing, paths: paths.filter((_, m) => m !== i) };
+    }
   }
   for (let i = drawing.strokes.length - 1; i >= 0; i -= 1) {
     const s = drawing.strokes[i];

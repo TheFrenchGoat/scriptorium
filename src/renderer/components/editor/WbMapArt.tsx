@@ -1,7 +1,8 @@
 // Rendu d une carte : fond, puis chaque calque du plus bas au plus haut.
-import React, { memo } from "react";
-import type { WbDrawing, WbStampKind, WbTerrain } from "../../../shared/wb-draw";
+import React, { memo, useId } from "react";
+import type { WbDrawing, WbPath, WbStampKind, WbTerrain, WbText } from "../../../shared/wb-draw";
 import { wbAngle, type WbSpin } from "../../../shared/wb-draw-edit";
+import { wbLinePath } from "../../../shared/wb-path";
 import { wbCoast, wbRings } from "../../../shared/wb-map-look";
 import { extraStamp, variantStamp } from "./WbMapStamps";
 import { splitWb, wbLayers } from "../../../shared/wb-layers";
@@ -12,6 +13,17 @@ import { TerrainPatterns, shadow } from "./WbMapTextures";
 
 export const WB_COLORS: Record<WbTerrain, string> = { sea: "#5b8fc9", grass: "#8fbf5f", forest: "#3f7d3a", sand: "#e3cc8a", snow: "#f4f6f8", road: "#a8835c", river: "#4f9bd9", rail: "#4a4a52" };
 export const WB_ZONE_COLORS = ["#c0392b", "#2e6fbd", "#3b8c4a", "#d08a1e", "#7a4fa8", "#2b2b33"];
+// Encres des textes et des lignes ; la premiere est celle du style.
+export const WB_INKS = ["#2b2118", "#a8321f", "#2e6fbd", "#2f7d45", "#c98314", "#7a4fa8", "#6b3f1c", "#ffffff"];
+// Polices presentes dans Windows : l image exportee ne peut pas en utiliser d autres.
+export const WB_FONTS: readonly { fr: string; en: string; family: string | undefined }[] = [
+  { fr: "Du style", en: "Default", family: undefined },
+  { fr: "Livre", en: "Book", family: "Georgia, serif" },
+  { fr: "Ancienne", en: "Old", family: OLD_FONT },
+  { fr: "Plume", en: "Script", family: "Segoe Script, Brush Script MT, cursive" },
+  { fr: "Gabriola", en: "Gabriola", family: "Gabriola, Monotype Corsiva, cursive" },
+  { fr: "Affiche", en: "Poster", family: "Impact, Arial Narrow, sans-serif" }
+];
 const MODERN: readonly WbStampKind[] = ["building", "school", "hospital", "station", "factory", "airport"];
 
 // Trace arrondi passant entre les points (routes et rivieres).
@@ -73,6 +85,66 @@ function Brushed({ points, width, soft, stroke, className }: { points: string; w
   );
 }
 
+function useDomId(): string {
+  return "wbt" + useId().replace(/[^a-zA-Z0-9]/g, "");
+}
+
+export function WbMapText({ text, height, old, className }: { text: WbText; height: number; old: boolean; className: string }): React.ReactElement {
+  const id = useDomId();
+  const x = text.x * 1000;
+  const y = text.y * height;
+  const size = text.w * 1000;
+  const angle = wbAngle(text);
+  const look = {
+    className, fontSize: size, fontWeight: 700, textAnchor: "middle" as const, paintOrder: "stroke",
+    fontStyle: old && !text.f ? "italic" : undefined,
+    fontFamily: WB_FONTS[text.f ?? 0]?.family ?? (old ? OLD_FONT : undefined),
+    letterSpacing: text.g ? size * 0.3 : undefined,
+    fill: text.c ? WB_INKS[text.c] : old ? "#5a1f12" : "#2b2118",
+    stroke: text.c === 7 ? "#2b2118" : old ? "#ecdcb0" : "#ffffff",
+    strokeWidth: text.w * 180
+  };
+  if (!text.b) return <text {...look} x={x} y={y} dominantBaseline="middle" transform={angle ? "rotate(" + String(angle) + " " + String(x) + " " + String(y) + ")" : undefined}>{text.s}</text>;
+  const half = text.s.length * size * 0.42 * (text.g ? 1.45 : 1) + size;
+  const rise = (text.b / 100) * half * 0.8;
+  return (
+    <g transform={"translate(" + String(x) + " " + String(y) + ") rotate(" + String(angle) + ")"}>
+      <path id={id} d={"M" + String(-half) + " " + String(rise / 2 + size * 0.35) + " Q0 " + String(-rise * 1.5 + size * 0.35) + " " + String(half) + " " + String(rise / 2 + size * 0.35)} fill="none" />
+      <text {...look}><textPath href={"#" + id} startOffset="50%">{text.s}</textPath></text>
+    </g>
+  );
+}
+
+// Traits, dans l unite de l epaisseur.
+export function wbDashes(kind: WbPath["k"], width: number): string | undefined {
+  const parts = kind === "dash" ? [2.6, 2.6] : kind === "dots" ? [0, 2.2] : kind === "border" ? [4, 2.4, 0, 2.4] : null;
+  return parts?.map((part) => String(part * width)).join(" ");
+}
+
+export function WbMapLine({ path, height, old }: { path: WbPath; height: number; old: boolean }): React.ReactElement {
+  const id = useDomId();
+  const width = path.w * 1000;
+  const color = WB_INKS[path.c] ?? "#2b2118";
+  const d = wbLinePath(path.p, height, path.s === true);
+  const round = { fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  const last = path.p.length - 2;
+  // Le nom se lit toujours de gauche a droite.
+  const flipped = (path.p[0] ?? 0) > (path.p[last] ?? 0);
+  const back = path.p.flatMap((_, n) => (n % 2 === 0 ? [path.p[last - n] ?? 0, path.p[last - n + 1] ?? 0] : []));
+  return (
+    <g>
+      <path className="wb-draw-path" d={d} {...round} stroke={color} strokeWidth={width} strokeDasharray={wbDashes(path.k, width)} />
+      {path.k === "double" && <path d={d} {...round} stroke={path.c === 7 ? "#2b2118" : old ? "#ecdcb0" : "#ffffff"} strokeWidth={width * 0.45} />}
+      {path.n && (
+        <>
+   <path id={id} d={flipped ? wbLinePath(back, height, path.s === true) : d} fill="none" />
+   <text className="wb-draw-path-name" dy={-width / 2 - 5} fontSize="17" fontWeight="700" fontStyle={old ? "italic" : undefined} fontFamily={old ? OLD_FONT : undefined} textAnchor="middle" fill={color} stroke={path.c === 7 ? "#2b2118" : old ? "#ecdcb0" : "#ffffff"} strokeWidth="3.5" paintOrder="stroke"><textPath href={"#" + id} startOffset="50%">{path.n}</textPath></text>
+        </>
+      )}
+    </g>
+  );
+}
+
 // Hauts-fonds et rivage autour des cotes naturelles : couleur, largeur, opacite.
 const SHORE: readonly [string, number, number][] = [["#86b6e2", 62, 0.35], ["#a4cbec", 40, 0.5], ["#cbe4f4", 22, 0.75]];
 const OLD_SHORE: readonly [string, number, number][] = [["#8a6a3a", 56, 0.45], ["#c9ac72", 53, 1], ["#7d5c30", 37, 0.65], ["#cdb179", 34, 1], ["#6b4a22", 20, 0.9], ["#d4b87e", 16.5, 1]];
@@ -129,6 +201,7 @@ function LayerContent({ part, height, old, sea, water }: { part: WbDrawing; heig
           );
         })}
       </g>}
+      {(part.paths ?? []).map((path, index) => (<WbMapLine key={"path" + String(index)} path={path} height={height} old={old} />))}
       {(part.zones ?? []).map((zone, index) => {
  const xs = zone.p.filter((_, n) => n % 2 === 0);
         const ys = zone.p.filter((_, n) => n % 2 === 1);
@@ -145,7 +218,7 @@ function LayerContent({ part, height, old, sea, water }: { part: WbDrawing; heig
       ))}
       {part.stamps.length > 0 && <g filter={old ? undefined : "url(#wb-shadow-stamps)"}>{part.stamps.map((stamp, index) => (<g key={index} className="wb-draw-stamp" transform={place(stamp.x, stamp.y, stamp.w, stamp)}>{wbStampShape(stamp.k, old, stamp.v)}</g>))}</g>}
       {(part.texts ?? []).map((text, index) => (
-        <text key={"text" + String(index)} className="wb-draw-text" x={text.x * 1000} y={text.y * height} textAnchor="middle" dominantBaseline="middle" fontSize={text.w * 1000} fontWeight="700" fontStyle={old ? "italic" : undefined} fontFamily={old ? OLD_FONT : undefined} fill={old ? "#5a1f12" : "#2b2118"} stroke={old ? "#ecdcb0" : "#ffffff"} strokeWidth={text.w * 180} paintOrder="stroke">{text.s}</text>
+        <WbMapText key={"text" + String(index)} className="wb-draw-text" text={text} height={height} old={old} />
       ))}
       {items.length > 0 && <g filter={old ? "url(#wb-sepia-items)" : "url(#wb-shadow-items)"}>{items.map((item, index) => (<g key={index} className="wb-draw-piece" transform={place(item.x, item.y, item.w, item)}>{pieceShape(item.k)}</g>))}</g>}
     </>

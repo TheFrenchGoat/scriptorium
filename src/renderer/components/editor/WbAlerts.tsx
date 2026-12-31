@@ -4,7 +4,7 @@
 import React from "react";
 import { useI18n } from "../../i18n";
 import { wbAlerts, wbAlertKey, type WbAlert } from "../../../shared/wb-alerts";
-import { WB_TRANSPORTS, wbPlacesDistance, wbFormatKm, wbFormatTime } from "../../../shared/wb-travel";
+import { wbTransportsOf, wbPlacesDistance, wbFormatKm, wbFormatTime } from "../../../shared/wb-travel";
 import { goToMention } from "../../lib/go-to-mention";
 import { getSceneDisplayTitle } from "../../lib/screenplay";
 import { openWbPanel } from "../../lib/wb-panel";
@@ -74,9 +74,10 @@ export function WbAlerts({ controller }: { controller: EditorController }): Reac
       { pins: data.wbMapPins, scale: data.wbMapDrawings?.["main"]?.style === "space" ? undefined : data.wbMapScales?.["main"] },
       ...(data.wbMaps ?? []).map((map) => ({ pins: map.pins, scale: data.wbMapDrawings?.[map.id]?.style === "space" ? undefined : data.wbMapScales?.[map.id] }))
     ];
-    const km = wbPlacesDistance(places, maps);
+    const used = maps.find((map) => wbPlacesDistance(places, [map]) !== null);
+    const km = used ? wbPlacesDistance(places, [used]) : null;
     if (km === null) return "";
-    const times = WB_TRANSPORTS.slice(0, 3).map((transport) => say(transport.fr, transport.en).toLowerCase() + " " + wbFormatTime(km, transport, lang));
+    const times = wbTransportsOf(used?.scale).slice(0, 3).map((transport) => say(transport.fr, transport.en).toLowerCase() + " " + wbFormatTime(km, transport, lang));
     return " Distance : " + wbFormatKm(km, lang) + " (" + times.join(", ") + ").";
   };
 

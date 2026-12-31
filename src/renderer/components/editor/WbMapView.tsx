@@ -10,6 +10,7 @@ import "./wb-map.css";
 import { useDialogs } from "../common/Dialogs";
 import { Icon } from "../common/Icon";
 import { SearchSelect } from "../common/SearchSelect";
+import { WbMapNotes } from "./WbMapNotes";
 import { WbMapPlacing } from "./WbMapPlacing";
 import { WbMapScalePanel } from "./WbMapScale";
 import { useWbDrawing } from "./WbMapDrawing";
@@ -260,7 +261,7 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
    <aside className="wb-map-side">
             <div className="wb-map-side-scroll">
      {draw.tools}
-            <WbMapScalePanel controller={controller} mapId={mapId} ratio={ratio} pins={pins} stops={route.map((step) => pins[step.place])} />
+            <WbMapScalePanel controller={controller} mapId={mapId} ratio={ratio} pins={pins} stops={route.map((step) => pins[step.place])} line={draw.line} />
      <WbMapPlacing controller={controller} pins={pins} placing={placing} onPlace={setPlacing} />
             {travelers.length > 0 && (
               <div className="wb-map-section">
@@ -317,6 +318,8 @@ export function WbMapView({ controller }: { controller: EditorController }): Rea
                 <img key={mapId} src={image} alt="" draggable={false} onLoad={(event) => { const img = event.currentTarget; if (img.naturalHeight > 0) setRatio(img.naturalWidth / img.naturalHeight); }} />
                 {draw.art}
                                      {draw.overlay}
+         <WbMapNotes notes={draw.notes} open={draw.noteOpen} setOpen={draw.setNoteOpen} locate={locate} onChange={draw.saveNotes} onOpenItem={openWbPanel} say={say}
+    options={Object.entries(world).map(([id, item]) => ({ value: id, label: item.name, icon: controller.registry.iconFor(item), image: item.iconImage }))} />
                 {points.length > 1 && !draw.pinsHidden && (
                   <svg className="wb-map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                     <polyline points={points.map((point) => String(point.x * 100) + "," + String(point.y * 100)).join(" ")} />

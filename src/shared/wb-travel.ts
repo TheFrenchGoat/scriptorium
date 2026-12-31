@@ -5,6 +5,8 @@ export interface WbMapScale {
   km: number;
   // Largeur divisee par hauteur de l image.
   ratio: number;
+  // Vitesses choisies par l auteur, en km/h.
+  speeds?: Record<string, number>;
 }
 
 export interface WbTransport {
@@ -19,11 +21,27 @@ export const WB_TRANSPORTS: readonly WbTransport[] = [
   { id: "foot", fr: "\u00c0 pied", en: "On foot", speed: 5, hoursPerDay: 6 },
   { id: "horse", fr: "\u00c0 cheval", en: "On horseback", speed: 8, hoursPerDay: 7 },
   { id: "car", fr: "En voiture", en: "By car", speed: 80, hoursPerDay: 8 },
+  { id: "cart", fr: "En charrette", en: "By cart", speed: 4, hoursPerDay: 7 },
   { id: "train", fr: "En train", en: "By train", speed: 120, hoursPerDay: 12 },
   { id: "boat", fr: "En bateau", en: "By boat", speed: 8, hoursPerDay: 24 },
   { id: "plane", fr: "En avion", en: "By plane", speed: 800, hoursPerDay: 24 },
   { id: "ship", fr: "En vaisseau spatial", en: "By spaceship", speed: 100000, hoursPerDay: 24 }
 ];
+
+export function wbTransportsOf(scale: WbMapScale | undefined): readonly WbTransport[] {
+  const speeds = scale?.speeds;
+  return speeds ? WB_TRANSPORTS.map((transport) => ({ ...transport, speed: speeds[transport.id] ?? transport.speed })) : WB_TRANSPORTS;
+}
+
+function cleanSpeeds(value: unknown): Record<string, number> | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const result: Record<string, number> = {};
+  for (const { id } of WB_TRANSPORTS) {
+    const speed = (value as Record<string, unknown>)[id];
+    if (typeof speed === "number" && Number.isFinite(speed) && speed > 0 && speed <= 1e9) result[id] = speed;
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
+}
 
 export function cleanWbMapScales(value: unknown): Record<string, WbMapScale> | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
@@ -33,7 +51,8 @@ export function cleanWbMapScales(value: unknown): Record<string, WbMapScale> | u
     const { km, ratio } = raw as { km?: unknown; ratio?: unknown };
     if (typeof km !== "number" || !Number.isFinite(km) || km <= 0 || km > 1e9) continue;
     const safe = typeof ratio === "number" && Number.isFinite(ratio) && ratio > 0 ? ratio : 1.5;
-    result[id] = { km, ratio: safe };
+    const speeds = cleanSpeeds((raw as { speeds?: unknown }).speeds);
+    result[id] = { km, ratio: safe, ...(speeds ? { speeds } : {}) };
   }
   return Object.keys(result).length > 0 ? result : undefined;
 }

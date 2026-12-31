@@ -1,5 +1,5 @@
 // Modification des elements d une carte : choix, calques, deplacement, taille, rotation et miroir.
-import { eraseWbAt, type WbDrawing } from "./wb-draw";
+import { eraseWbAt, wbTextSize, type WbDrawing } from "./wb-draw";
 import { WB_KINDS, WB_LIMITS, isWbLayerOpen, splitWb, wbLayerOfSel, wbLayers, type WbKind, type WbSel } from "./wb-layers";
 import { findWbFloor, findWbPiece } from "./wb-interior";
 
@@ -26,10 +26,16 @@ export function wbBoxOf(drawing: WbDrawing, sel: WbSel, ratio: number): WbBox | 
     const s = drawing[sel.kind]?.[sel.index];
     return s ? around(s.x, s.y, s.w, s.w * ratio) : null;
   }
-  if (sel.kind === "texts") { const s = drawing.texts?.[sel.index]; return s ? around(s.x, s.y, s.s.length * s.w * 0.6, s.w * ratio) : null; }
+  if (sel.kind === "texts") { const s = drawing.texts?.[sel.index]; if (!s) return null;
+    const { w, h } = wbTextSize(s);
+    const angle = (wbAngle(s) * Math.PI) / 180;
+    const cos = Math.abs(Math.cos(angle));
+    const sin = Math.abs(Math.sin(angle));
+    return around(s.x, s.y, w * cos + h * sin, (w * sin + h * cos) * ratio);
+  }
   if (sel.kind === "walls") { const s = drawing.walls?.[sel.index]; return s ? span([s.x1, s.x2], [s.y1, s.y2], s.w) : null; }
   if (sel.kind === "floors") { const s = drawing.floors?.[sel.index]; return s ? { x: s.x, y: s.y, w: s.w, h: s.h } : null; }
-  if (sel.kind === "strokes") { const s = drawing.strokes[sel.index]; return s ? span(evens(s.p), odds(s.p), s.w / 2) : null; }
+  if (sel.kind === "strokes" || sel.kind === "paths") { const s = drawing[sel.kind]?.[sel.index]; return s ? span(evens(s.p), odds(s.p), s.w / 2) : null; }
   const s = drawing[sel.kind]?.[sel.index];
   return s ? span(evens(s.p), odds(s.p), 0) : null;
 }
@@ -118,7 +124,7 @@ function place(entry: Entry, kind: WbKind, at: Mover, size: (w: number) => numbe
   const p = entry.p as number[];
   const moved: number[] = [];
   for (let i = 0; i + 1 < p.length; i += 2) moved.push(...at(p[i] ?? 0, p[i + 1] ?? 0));
-  return kind === "strokes" ? { ...entry, p: moved, w: size(n("w")) } : { ...entry, p: moved };
+  return kind === "strokes" || kind === "paths" ? { ...entry, p: moved, w: size(n("w")) } : { ...entry, p: moved };
 }
 
 // Etendue des points d ancrage : sert a garder la forme du groupe au bord de la carte.
@@ -145,7 +151,7 @@ export function moveWb(drawing: WbDrawing, sels: readonly WbSel[], dx: number, d
 export function scaleWb(drawing: WbDrawing, sels: readonly WbSel[], k: number): WbDrawing {
   const size = (w: number): number => round(Math.min(0.4, Math.max(0.006, w * k)));
   // Un seul trace : seule son epaisseur change.
-  if (sels.length === 1 && sels[0]?.kind === "strokes") return changeEach(drawing, sels, (entry) => ({ ...entry, w: size(entry.w as number) }));
+  if (sels.length === 1 && (sels[0]?.kind === "strokes" || sels[0]?.kind === "paths")) return changeEach(drawing, sels, (entry, kind) => ({ ...entry, w: kind === "paths" ? round(Math.min(0.04, Math.max(0.0015, (entry.w as number) * k))) : size(entry.w as number) }));
   const range = extent(drawing, sels);
   const cx = (range.left + range.right) / 2;
   const cy = (range.top + range.bottom) / 2;
@@ -182,7 +188,7 @@ export function duplicateWb(drawing: WbDrawing, sels: readonly WbSel[], ratio: n
 
 // Orientation : quarts de tour (r), degres en plus (a) et miroir (m).
 export interface WbSpin { r?: number; a?: number; m?: true }
-export const canSpinWb = (sel: WbSel): boolean => sel.kind === "stamps" || sel.kind === "items";
+export const canSpinWb = (sel: WbSel): boolean => sel.kind === "stamps" || sel.kind === "items" || sel.kind === "texts";
 export const wbAngle = (spin: WbSpin): number => (spin.r ?? 0) * 90 + (spin.a ?? 0);
 
 export function makeWbSpin(angle: number, mirror: boolean): { r: number; a?: number; m?: true } {
@@ -193,11 +199,11 @@ export function makeWbSpin(angle: number, mirror: boolean): { r: number; a?: num
 
 // Change l orientation des tampons et des meubles choisis.
 export function spinWb(drawing: WbDrawing, sels: readonly WbSel[], change: (angle: number, mirror: boolean) => { angle: number; mirror: boolean }): WbDrawing {
-  return changeEach(drawing, sels.filter(canSpinWb), (entry) => {
+  return changeEach(drawing, sels.filter(canSpinWb), (entry, kind) => {
     const next = change(wbAngle(entry as WbSpin), entry.m === true);
     const rest = { ...entry };
     delete rest.a;
     delete rest.m;
-    return { ...rest, ...makeWbSpin(next.angle, next.mirror) };
+    return { ...rest, ...makeWbSpin(next.angle, next.mirror && kind !== "texts") };
   });
 }
