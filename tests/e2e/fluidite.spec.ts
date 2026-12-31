@@ -55,6 +55,12 @@ test("fluidite d un tres long chapitre", async () => {
     console.log("ouverture : " + (Date.now() - opened) + " ms");
     await page.waitForTimeout(5000);
 
+    if (process.env.REPETITIONS) {
+      const asked = Date.now();
+      await page.locator("#btnRepetitions").click();
+      await expect(page.locator(".repetitions-word").first()).toBeVisible();
+      console.log("repetitions : " + (Date.now() - asked) + " ms");
+    }
     await measureTyping(page, page.locator("#editor p").nth(5));
 
     const switched = Date.now();

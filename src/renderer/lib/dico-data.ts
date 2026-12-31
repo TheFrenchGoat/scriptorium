@@ -56,6 +56,12 @@ async function sounds(): Promise<Sounds> {
   return soundIndex;
 }
 
+/** Forme de base d'un mot (regardait -> regarder), ou une chaine vide. */
+export async function baseForms(): Promise<(word: string) => string> {
+  const { words } = await sounds();
+  return (word) => pretty(words.get(fold(norm(word)))?.[2] ?? "");
+}
+
 // Le mot tel quel, puis sa forme de base (vagues -> vague).
 async function lookup<T>(table: Record<string, T>, word: string): Promise<{ head: string; value: T } | null> {
   const w = norm(word);

@@ -78,6 +78,7 @@ import { ProjectHistoryToast } from './ProjectHistoryToast';
 import { GrammarPopup } from './GrammarPopup';
 import { DicoPanel } from './DicoPanel';
 import { DraftsPanel } from './DraftsPanel';
+import { RepetitionsPanel } from './RepetitionsPanel';
 import { GuidedTour } from '../common/GuidedTour';
 import { closeDico, useDico } from '../../lib/dico-store';
 
@@ -734,6 +735,12 @@ export function EditorPage({
   useLayoutEffect(() => {
     if (dico.open || notesOpen) setDraftsOpen(false);
   }, [dico.open, dico.n, notesOpen]);
+
+  // Volet Repetitions : meme regle, un seul panneau a droite.
+  const [repetitionsOpen, setRepetitionsOpen] = useState(false);
+  useLayoutEffect(() => {
+    if (dico.open || notesOpen || draftsOpen) setRepetitionsOpen(false);
+  }, [dico.open, dico.n, notesOpen, draftsOpen]);
 
   // Commentaires : Ctrl+Alt+M commente la selection du chapitre (le panneau s'ouvre).
   const [commentRequest, setCommentRequest] = useState<CommentCapture | null>(null);
@@ -1547,8 +1554,17 @@ type="button"
      setNotesOpen(false);
      closeDico();
    }
-   setDraftsOpen(!draftsOpen);
+    setDraftsOpen(!draftsOpen);
         }}
+ repetitionsOpen={repetitionsOpen}
+        onToggleRepetitions={() => {
+   if (!repetitionsOpen) {
+     setNotesOpen(false);
+     setDraftsOpen(false);
+     closeDico();
+          }
+   setRepetitionsOpen(!repetitionsOpen);
+ }}
         onOpenGlobalSearch={() => {
           setOpenModal(
             'globalSearch'
@@ -1787,6 +1803,15 @@ type="button"
         />
  <GuidedTour />
         <DicoPanel />
+        {repetitionsOpen && (
+   <RepetitionsPanel
+            controller={controller}
+     docKey={activeTab && (activeType === 'chapter' || activeType === 'scene') ? activeTab : null}
+     scene={activeType === 'scene'}
+     label={sceneLabel(controller.data(), activeTab)}
+     onClose={() => { setRepetitionsOpen(false); }}
+          />
+        )}
         {draftsOpen && (
           <DraftsPanel
      controller={controller}

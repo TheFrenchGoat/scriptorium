@@ -74,6 +74,8 @@ export interface ToolbarProps {
   onToggleNotes?: () => void;
   draftsOpen?: boolean;
   onToggleDrafts?: () => void;
+  repetitionsOpen?: boolean;
+  onToggleRepetitions?: () => void;
 }
 
 interface FontChoice {
@@ -695,6 +697,8 @@ export function Toolbar({
   onToggleNotes,
   draftsOpen,
   onToggleDrafts,
+  repetitionsOpen = false,
+  onToggleRepetitions,
   onToggleFocusMode
 }: ToolbarProps): React.ReactElement {
   const { t, lang } = useI18n();
@@ -1724,6 +1728,19 @@ export function Toolbar({
 
       {/* Les outils d'aide sont colles au bord droit (voir .toolbar-dico-btn). */}
       <DicoButton />
+      {onToggleRepetitions && (
+        <button
+          type="button"
+   id="btnRepetitions"
+   className={repetitionsOpen ? 'active' : ''}
+   aria-pressed={repetitionsOpen}
+   title={lang === 'en' ? 'Words repeated close together' : 'Mots répétés trop près les uns des autres'}
+   onMouseDown={(event) => { event.preventDefault(); }}
+   onClick={onToggleRepetitions}
+        >
+          {lang === 'en' ? 'Repetitions' : 'Répétitions'}
+        </button>
+      )}
         {onToggleDrafts && (
           <button
             type="button"
