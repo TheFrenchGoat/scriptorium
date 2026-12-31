@@ -49,7 +49,7 @@ function runToHtml(run: ExportRun): string {
   return html;
 }
 
-function blockToHtml(block: ExportBlock): string {
+export function blockToHtml(block: ExportBlock): string {
   if (block.kind === 'image') {
     const box = `max-width:${block.widthCm}cm;max-height:${block.heightCm}cm`;
     return `<p class="bible-image"><img src="${escapeHtml(block.dataUrl)}" alt="" style="${box}"></p>`;

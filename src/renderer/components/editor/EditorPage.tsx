@@ -62,6 +62,7 @@ import { CommentBubble } from './CommentBubble';
 import { CommentHighlights, NotesPanel, readNotesPanelOpen, saveNotesPanelOpen } from './NotesPanel';
 import { captureCommentSelection, isCommentId, type CommentCapture } from '../../lib/comments';
 import { ChapterEditor } from './ChapterEditor';
+import { ReadingMode } from './ReadingMode';
 import { ScreenplayEditor } from './ScreenplayEditor';
 import { WbSheet } from './WbSheet';
 import { WbCardsView } from './WbCardsView';
@@ -300,6 +301,7 @@ export function EditorPage({
   ] = useState<ModalKey>(null);
 
   const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [reading, setReading] = useState(false);
 
   const [
     editingTypeSlug,
@@ -1436,7 +1438,20 @@ export function EditorPage({
    >
      <Icon name="stats" size={15} />{' '}
      {t('statsHeaderBtn')}
-          </button>
+   </button>
+
+   {!controller.isScreenplayProject() && (
+     <button
+       id="btnReading"
+type="button"
+       title={t('readingBtnHint')}
+       disabled={controller.exportChapterNames().length === 0}
+       onClick={() => { setReading(true); }}
+     >
+       <Icon name="glasses" size={16} />{' '}
+       {t('readingBtn')}
+            </button>
+          )}
 
    <Dropdown
             label={
@@ -1863,6 +1878,10 @@ export function EditorPage({
           );
         }}
       />
+
+      {reading && !controller.isScreenplayProject() && (
+ <ReadingMode controller={controller} onClose={() => { setReading(false); }} />
+      )}
 
       {exportModalOpen && controller.isScreenplayProject() && (
         <ScreenplayExportModal

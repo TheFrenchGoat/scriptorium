@@ -240,6 +240,13 @@ input[type="text"]:focus { border-color: var(--accent); }
 .editor-page { flex-direction: column; }
 .editor-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: var(--bg-panel); border-bottom: 1px solid var(--border); }
 .header-actions { display: flex; gap: 10px; }
+/* Fenetre etroite : le titre raccourcit, les boutons restent sur une ligne. */
+.editor-header { gap: 16px; }
+.editor-header > div:first-child { min-width: 0; }
+.editor-header .header-actions { flex-shrink: 0; }
+.editor-header .header-actions button { white-space: nowrap; }
+#btnBack { flex-shrink: 0; }
+#projectTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* TOOLBAR */
 .toolbar { display: flex; padding: 10px 20px; background: var(--bg-panel); border-bottom: 1px solid var(--border); gap: 10px; align-items: center; }

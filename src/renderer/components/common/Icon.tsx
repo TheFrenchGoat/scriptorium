@@ -58,10 +58,12 @@ export type IconName =
   | "filter"
   | "home"
   | 'stopwatch'
-  | 'dictionary';
+  | 'dictionary'
+  | 'glasses';
 
 // Traces sur une grille de 24 x 24.
 const ICON_PATHS: Record<IconName, string> = {
+  glasses: 'M3 15A4 4 0 1 0 11 15A4 4 0 1 0 3 15ZM13 15A4 4 0 1 0 21 15A4 4 0 1 0 13 15ZM11 14.2C11.6 13.6 12.4 13.6 13 14.2M3.2 14L5.5 6H7.5M20.8 14L18.5 6H16.5',
   stopwatch: 'M12 6A8 8 0 1 0 12 22A8 8 0 1 0 12 6ZM12 14V10M9.5 2H14.5M12 2V6M18.5 7.5L20 6',
   dictionary: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19V21H6.5A1.5 1.5 0 0 1 5 19.5ZM5 19.5A1.5 1.5 0 0 1 6.5 18H19M9 14L12 7L15 14M10.1 11.5H13.9',
   home: "M4 11L12 4L20 11M6 9.5V20H18V9.5M10 20V14H14V20",
