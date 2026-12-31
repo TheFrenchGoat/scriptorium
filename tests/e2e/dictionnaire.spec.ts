@@ -33,7 +33,6 @@ test("Dictionnaire hors ligne: synonymes, rimes, definitions et clic droit", asy
       titre: group.querySelector("h5")?.textContent ?? "",
       mots: Array.from(group.querySelectorAll(".dico-words button")).map((button) => button.textContent ?? "")
     })));
-    console.log(JSON.stringify(groupes));
     expect(groupes.map((groupe) => groupe.titre)).toEqual(["Synonymes de peur", "Antonymes de peur", "Plus \u00e9loign\u00e9s, rares ou familiers"]);
     for (const mot of ["effroi", "frayeur", "terreur", "angoisse", "crainte"]) expect(groupes[0].mots).toContain(mot);
     for (const mot of ["haine", "chantage", "menace", "jetons", "chienne", "foies"]) expect(groupes[2].mots).toContain(mot);

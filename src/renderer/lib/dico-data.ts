@@ -135,6 +135,100 @@ export async function synonyms(word: string): Promise<DicoGroup[]> {
   return groups;
 }
 
+// ---------------------------------------------------------------------------
+// Orthographe : accents oublies et petites fautes
+// ---------------------------------------------------------------------------
+
+const plain = (w: string): string => fold(norm(w)).normalize("NFD").replace(/\p{M}/gu, "");
+
+interface Spelling { known: Set<string>; byPlain: Map<string, string[]>; }
+let spellingIndex: Spelling | null = null;
+
+async function spelling(): Promise<Spelling> {
+  if (spellingIndex) return spellingIndex;
+  const { list } = await sounds();
+  const { syn } = await load<{ syn: Lists }>("synonymes");
+  const known = new Set<string>();
+  const byPlain = new Map<string, string[]>();
+  // Les mots courants d'abord : la liste est deja rangee par frequence.
+  for (const raw of [...list.map((son) => son[0]), ...Object.keys(syn)]) {
+    const word = fold(raw);
+    if (known.has(word) || word.includes(" ")) continue;
+    known.add(word);
+    const key = plain(word);
+    const same = byPlain.get(key);
+    if (same) same.push(word);
+    else byPlain.set(key, [word]);
+  }
+  spellingIndex = { known, byPlain };
+  return spellingIndex;
+}
+
+/** Nombre de fautes entre deux mots (lettre en trop, oubliee, changee ou inversee), arrete a max + 1. */
+export function typos(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let before: number[] = [];
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const row = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const same = a[i - 1] === b[j - 1];
+      let cost = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (same ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cost = Math.min(cost, before[j - 2] + 1);
+      row.push(cost);
+      best = Math.min(best, cost);
+    }
+    if (best > max) return max + 1;
+    before = previous;
+    previous = row;
+  }
+  return Math.min(previous[b.length], max + 1);
+}
+
+export interface SpellingHelp {
+  /** Meme mot avec ses accents, si la saisie n'existe pas. */
+  fixed: string | null;
+  /** Autres mots proposes. */
+  others: string[];
+}
+
+export async function spellingHelp(input: string): Promise<SpellingHelp> {
+  const word = fold(norm(input));
+  if (!word || word.includes(" ")) return { fixed: null, others: [] };
+  const { words, lemmas } = await sounds();
+  const { known, byPlain } = await spelling();
+  const base = (w: string): string => words.get(w)?.[2] ?? w;
+  const key = plain(word);
+  const same = (byPlain.get(key) ?? []).filter((w) => w !== word);
+  if (known.has(word)) {
+    // Mot existant : seulement ses voisins par l'accent (cote : cote, cote).
+    return { fixed: null, others: same.filter((w) => base(w) === w && base(word) !== w).slice(0, 5).map(pretty) };
+  }
+  if (same.length > 0) return { fixed: pretty(same[0]), others: same.slice(1, 5).map(pretty) };
+  if (key.length < 3) return { fixed: null, others: [] };
+  const max = key.length < 5 ? 1 : 2;
+  const found = new Map<string, { gap: number; frequency: number }>();
+  for (const [other, forms] of byPlain) {
+    const gap = typos(key, other, max);
+    if (gap > max) continue;
+    for (const form of forms) {
+      const lemma = base(form);
+      const old = found.get(lemma);
+      if (!old || gap < old.gap) found.set(lemma, { gap, frequency: lemmas.get(lemma) ?? 0 });
+    }
+  }
+  // Une faute de moins compte plus que la frequence.
+  const others = [...found].sort((a, b) => a[1].gap - b[1].gap || b[1].frequency - a[1].frequency).slice(0, 6);
+  return { fixed: null, others: others.map(([w]) => pretty(w)) };
+}
+
+/** Remet les accents oublies dans une recherche de plusieurs mots. */
+export async function restoreAccents(text: string): Promise<string> {
+  const parts = await Promise.all(text.split(/\s+/).map(async (part) => (await spellingHelp(part)).fixed ?? part));
+  return parts.join(" ");
+}
+
 // Mots parasites des champs lexicaux.
 const NOISE = new Set("non pas nom fran\u00e7ais son ses leur avant voir entrer produire partir terme mot forme sorte mani\u00e8re fa\u00e7on usage utiliser chose certain deux quatorze z\u00e9ro g\u00e9n\u00e9ralement particulier ancien commun nombreux d\u00e9signer putain merde con d\u00e9couvrir sortir revenir venir".split(" "));
 

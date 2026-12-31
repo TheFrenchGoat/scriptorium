@@ -150,6 +150,19 @@ test('Scenario : scene ouverte, sans les noms de personnages', async () => {
     await page.locator('#btnRepetitions').click();
     await expect(page.locator('.repetitions-word')).toHaveText(['coffre2']);
     await expect.poll(() => painted(page, ALL)).toEqual(['coffre', 'coffre']);
+
+    // Du mot repete au synonyme, puis au remplacement, dans la scene.
+    await page.locator('.repetitions-word').click();
+    await page.locator('.repetitions-synonyms').click();
+    const swap = page.locator('.dico-replace').first();
+    await expect(swap).toBeVisible({ timeout: 60000 });
+    const word = ((await swap.getAttribute('aria-label')) ?? '').replace('Remplacer par : ', '');
+    await swap.click();
+    const action = page.locator('[data-screenplay-element-id="a"]');
+    await expect(action).toHaveText('Marie ouvre le ' + word + '. Marie recule.');
+    await expect.poll(() => JSON.stringify(readConfig(launched.dataDir)), { timeout: 20000 }).toContain('Marie ouvre le ' + word);
+    await page.keyboard.press('Control+z');
+    await expect(action).toHaveText('Marie ouvre le coffre. Marie recule.');
   } finally {
     await launched.close();
   }

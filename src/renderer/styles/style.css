@@ -2299,6 +2299,12 @@ button.typo-restore-btn:disabled,
 .dico-results h5 { margin: 12px 0 6px; font-size: 12px; color: var(--text-muted); }
 .dico-results ol { margin: 0; padding-left: 18px; }
 .dico-results p { margin: 0 0 4px; }
+.dico-head strong { flex: 1; min-width: 0; }
+.dico-back { display: inline-flex; align-items: center; gap: 4px; width: auto; margin: 0 8px 0 0; padding: 3px 8px; font-size: 12px; }
+.dico-target { margin: 0; padding: 6px 12px; font-size: 12px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.dico-chip { display: inline-flex; align-items: stretch; }
+.dico-chip > .dico-replace { display: inline-flex; align-items: center; padding: 3px 6px; border-top-left-radius: 0; border-bottom-left-radius: 0; color: var(--accent); }
+.dico-chip > button:first-child:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .dico-example { font-style: italic; color: var(--text-muted); }
 .dico-note { margin-top: 10px; color: var(--text-muted); }
 .dico-source { margin: 0; padding: 6px 12px; font-size: 10px; color: var(--text-muted); border-top: 1px solid var(--border); }

@@ -1,5 +1,6 @@
 // Etat du panneau Dictionnaire : ouvert ou non, et mot demande.
 import { useSyncExternalStore } from "react";
+import { cleanWord } from "./dico-replace";
 import { shortcutAction } from "./shortcuts";
 
 export interface DicoState { open: boolean; word: string; n: number; }
@@ -10,15 +11,6 @@ const listeners = new Set<() => void>();
 function update(next: DicoState): void {
   state = next;
   listeners.forEach((listener) => listener());
-}
-
-export function cleanWord(text: string): string {
-  return text
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "")
-    .replace(/^(l|d|j|n|s|t|m|c|qu|jusqu|lorsqu|puisqu)[\u0027\u2019]/i, "")
-    .slice(0, 60);
 }
 
 export function openDico(word: string): void {
@@ -49,6 +41,7 @@ document.addEventListener("contextmenu", (event) => {
   point = { x: event.clientX, y: event.clientY };
 }, true);
 
+// Le mot trouve est aussi selectionne : le panneau peut alors le remplacer.
 function wordAtPoint(): string {
   const range = document.caretRangeFromPoint(point.x, point.y);
   const node = range?.startContainer;
@@ -59,6 +52,7 @@ function wordAtPoint(): string {
   let end = range.startOffset;
   while (start > 0 && letter.test(text.charAt(start - 1))) start -= 1;
   while (end < text.length && letter.test(text.charAt(end))) end += 1;
+  if (end > start) window.getSelection()?.setBaseAndExtent(node, start, node, end);
   return text.slice(start, end);
 }
 

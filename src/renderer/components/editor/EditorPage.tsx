@@ -1802,7 +1802,7 @@ type="button"
           list={controller.isScreenplayProject() ? (controller.data().screenplay?.scenes ?? []).flatMap((scene) => controller.getChapterComments(scene.id).filter((comment) => !comment.resolved).map((comment) => ({ scene: scene.id, excerpt: comment.excerpt }))) : []}
         />
  <GuidedTour />
-        <DicoPanel />
+        <DicoPanel controller={controller} docKey={activeTab} />
         {repetitionsOpen && (
    <RepetitionsPanel
             controller={controller}
