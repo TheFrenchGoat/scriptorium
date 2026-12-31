@@ -26,6 +26,19 @@ test("Dictionnaire hors ligne: synonymes, rimes, definitions et clic droit", asy
     await search("maison");
     await expect(results).toContainText("Synonymes de maison", { timeout: 60000 });
 
+    // Les vrais synonymes d abord, les mots eloignes a part, aucun mot perdu.
+    await search("peur");
+    await expect(results).toContainText("Synonymes de peur");
+    const groupes = await results.locator(":scope > div").evaluateAll((list) => list.map((group) => ({
+      titre: group.querySelector("h5")?.textContent ?? "",
+      mots: Array.from(group.querySelectorAll(".dico-words button")).map((button) => button.textContent ?? "")
+    })));
+    console.log(JSON.stringify(groupes));
+    expect(groupes.map((groupe) => groupe.titre)).toEqual(["Synonymes de peur", "Antonymes de peur", "Plus \u00e9loign\u00e9s, rares ou familiers"]);
+    for (const mot of ["effroi", "frayeur", "terreur", "angoisse", "crainte"]) expect(groupes[0].mots).toContain(mot);
+    for (const mot of ["haine", "chantage", "menace", "jetons", "chienne", "foies"]) expect(groupes[2].mots).toContain(mot);
+    expect(groupes[0].mots.length + groupes[2].mots.length).toBe(57);
+
     await tab("Rimes").click();
     await search("nuit");
     await expect(results.getByRole("button", { name: "minuit", exact: true })).toBeVisible({ timeout: 60000 });

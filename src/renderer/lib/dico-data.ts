@@ -83,13 +83,55 @@ export async function definitions(word: string): Promise<DicoGroup[]> {
   return found.value.map(([pos, glosses]) => ({ title: found.head + " \u00b7 " + (POS[pos] ?? pos), lines: glosses }));
 }
 
+export interface SynonymTools {
+  /** Synonymes connus d'un mot. */
+  of: (word: string) => readonly string[];
+  /** Frequence du mot dans les livres. */
+  frequency: (word: string) => number;
+  /** Vrai pour une forme derivee (foies, crayeuse), faux pour un mot de base. */
+  derived: (word: string) => boolean;
+}
+
+/**
+ * Separe les synonymes proches des mots plus eloignes. Un vrai synonyme partage
+ * une grande part de ses propres synonymes avec le mot cherche. Aucun mot n'est perdu.
+ */
+export function rankSynonyms(word: string, list: readonly string[], tools: SynonymTools): { near: string[]; far: string[] } {
+  const mine = new Set([word, ...list]);
+  const scored = [...new Set(list)].map((item) => {
+    const others = new Set([item, ...tools.of(item)]);
+    let shared = 0;
+    others.forEach((other) => { if (mine.has(other)) shared += 1; });
+    const usual = Math.min(1, Math.log10(1 + tools.frequency(item)) / 1.3);
+    return { item, score: (shared / Math.sqrt(others.size * mine.size)) * (tools.derived(item) ? 0.6 : 1) * (0.6 + 0.4 * usual) };
+  }).sort((a, b) => b.score - a.score);
+  // Liste courte : rien a separer. Sinon, au moins huit mots proches.
+  const limit = (scored[0]?.score ?? 0) * 0.4;
+  let count = scored.length;
+  if (count > 12) {
+    count = 8;
+    while (count < scored.length && scored[count].score >= limit) count += 1;
+  }
+  return { near: scored.slice(0, count).map((entry) => entry.item), far: scored.slice(count).map((entry) => entry.item) };
+}
+
 export async function synonyms(word: string): Promise<DicoGroup[]> {
   const data = await load<{ syn: Lists; ant: Lists }>("synonymes");
   const groups: DicoGroup[] = [];
   const syn = await lookup(data.syn, word);
   const ant = await lookup(data.ant, word);
-  if (syn) groups.push({ title: "Synonymes de " + syn.head, words: syn.value });
+  const index = await sounds();
+  const { near, far } = rankSynonyms(syn?.head ?? "", syn?.value ?? [], {
+    of: (item) => own(data.syn, item) ?? [],
+    frequency: (item) => index.lemmas.get(fold(item)) ?? 0,
+    derived: (item) => {
+      const son = index.words.get(fold(item));
+      return son !== undefined && son[2] !== son[0];
+    }
+  });
+  if (syn) groups.push({ title: "Synonymes de " + syn.head, words: near });
   if (ant) groups.push({ title: "Antonymes de " + ant.head, words: ant.value });
+  if (far.length > 0) groups.push({ title: "Plus \u00e9loign\u00e9s, rares ou familiers", words: far });
   return groups;
 }
 
