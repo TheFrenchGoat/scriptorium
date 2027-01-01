@@ -10,6 +10,8 @@ Un logiciel d'écriture libre et gratuit pour Windows, pensé pour les **romans*
 - Romans découpés en chapitres, scénarios avec une mise en forme adaptée
 - Commentaires, objectifs de temps d'écriture, thèmes et polices au choix
 - Brouillons : versions d'un chapitre à comparer et restaurer, passages mis en réserve
+- Mode lecture pour relire un roman ou un scénario comme un livre
+- Statistiques et objectifs, par projet ou pour tous vos projets
 
 **Préparer son histoire (l'Atelier)**
 - Fiches de personnages, de lieux, de créatures ou de plantes, aux rubriques modifiables, y compris des fiches qui évoluent au fil du livre
@@ -19,11 +21,12 @@ Un logiciel d'écriture libre et gratuit pour Windows, pensé pour les **romans*
 
 **Corriger**
 - Dictionnaire français hors ligne : définitions, synonymes, rimes et plus
+- Détecteur de répétitions
 - Correction grammaticale avec [LanguageTool](https://languagetool.org), en option, exécuté sur votre ordinateur (nécessite Java)
 
 **Importer et exporter**
 - Import : DOCX, ODT, TXT, Markdown, Fountain
-- Export des romans : PDF, DOCX, ODT, EPUB, TXT, Markdown
+- Export des romans : PDF, DOCX, ODT, EPUB, TXT, Markdown, avec lettrines au choix
 - Export des scénarios : PDF, DOCX, ODT, TXT, Markdown, Fountain
 
 ## Installer

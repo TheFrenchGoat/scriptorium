@@ -9,6 +9,39 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    version: "1.12.0",
+    fr: [
+      "Carte : de vrais calques, avec un panneau à droite pour les afficher, les verrouiller et les ranger.",
+      "Carte : tournez, retournez et sélectionnez plusieurs éléments à la fois, et choisissez la couleur de chaque territoire.",
+      "Carte : côtes, pinceau doux, masques, semis d’éléments et nouveaux tampons.",
+      "Carte : racontez votre histoire avec des textes, des lignes, des notes et des voyages ; créez des villes et posez vos propres images.",
+      "Carte : export en image amélioré, et grandes cartes plus fluides.",
+      "Mode lecture pour les romans et les scénarios, avec le bouton « Lecture ». Un scénario s’affiche avec les mêmes pages que le PDF, et un rôle peut être surligné.",
+      "Lettrines à l’export des romans, avec 8 styles au choix.",
+      "Répétitions : un bouton repère les mots répétés trop près les uns des autres et vous y emmène.",
+      "Dictionnaire : synonymes triés du plus proche au plus éloigné, remplacement du mot en un clic, accents et petites fautes pardonnés, bouton « Retour ».",
+      "Statistiques et objectifs : suivez un seul projet ou tous vos projets ensemble, aussi depuis l’accueil.",
+      "Compteur d’utilisation anonyme, seulement si vous l’acceptez. Le choix se change dans Paramètres, onglet Crédits.",
+      "Corrections : la barre d’outils tient mieux sur les petits écrans, et la règle ne passe plus sous son bouton.",
+      "À savoir : un projet modifié avec cette version, puis rouvert et enregistré avec la 1.11, perd les nouveautés de la carte."
+    ],
+    en: [
+      "Map: true layers, with a panel on the right to show, lock and arrange them.",
+      "Map: rotate, flip and select several items at once, and choose the color of each territory.",
+      "Map: coastlines, soft brush, masks, scattered items and new stamps.",
+      "Map: tell your story with text, lines, notes and journeys; create towns and place your own images.",
+      "Map: improved image export, and smoother large maps.",
+      "Reading mode for novels and screenplays, with the “Read” button. A screenplay shows the same pages as the PDF, and one role can be highlighted.",
+      "Drop caps when exporting novels, with 8 styles to choose from.",
+      "Repetitions: a button finds words repeated close together and takes you to them.",
+      "French dictionary: synonyms sorted from closest to most distant, one-click word replacement, accents and small typos forgiven, and a Back button.",
+      "Statistics and goals: follow one project or all your projects together, also from the home screen.",
+      "Anonymous usage counter, only if you accept it. You can change your choice in Settings, Credits tab.",
+      "Fixes: the toolbar fits small screens better, and the ruler no longer runs under its button.",
+      "Good to know: a project edited with this version, then reopened and saved with 1.11, loses the new map features."
+    ]
+  },
+  {
     version: "1.11.0",
     fr: [
       "Fiches rang\u00e9es en parties, fiche Personnage plus riche et fiche d\u00e9taill\u00e9e au choix, fiches de base modifiables, mod\u00e8les (cr\u00e9ature, plante, faction, magie\u2026) et rubriques vides masqu\u00e9es en mode lecture. Une fiche peut aussi \u00eatre cr\u00e9\u00e9e depuis l\u2019Atelier.",

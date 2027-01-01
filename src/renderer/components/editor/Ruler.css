@@ -24,7 +24,8 @@
 
 .editor-ruler-viewport {
   position: relative;
-  width: 100%;
+  /* La place du bouton de réinitialisation reste libre à droite. */
+  width: calc(100% - 40px);
   height: 30px;
   min-width: 0;
   overflow: hidden;
@@ -264,8 +265,8 @@ button.ruler-marker:focus-visible {
 /*
  * Bouton de réinitialisation de la règle.
  *
- * Placé à droite de la barre de règle, au-dessus de celle-ci si la page est
- * très large. Les règles globales des boutons sont neutralisées.
+ * Placé à droite de la barre de règle, qui s’arrête toujours avant lui.
+ * Les règles globales des boutons sont neutralisées.
  */
 button.ruler-reset-button {
   position: absolute;

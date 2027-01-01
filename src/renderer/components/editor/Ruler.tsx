@@ -708,7 +708,9 @@ export function Ruler({ controller }: RulerProps): React.ReactElement | null {
   );
 
   const ticks = useMemo(() => {
-    const count = Math.ceil(metrics.baseWidth / PX_PER_MM);
+    // Arrondi vers le bas : aucune graduation après le bord de la page.
+    const count = Math.floor(metrics.baseWidth / PX_PER_MM);
+    const pageEnd = metrics.baseWidth * metrics.zoom;
 
     // Fortement dézoomé : un numéro tous les deux centimètres.
     const numberedCentimeterStep = metrics.zoom < 0.7 ? 2 : 1;
@@ -718,7 +720,10 @@ export function Ruler({ controller }: RulerProps): React.ReactElement | null {
       const isHalfCentimeter = index % 5 === 0;
       const centimeter = index / 10;
       const showNumber =
-        isCentimeter && centimeter % numberedCentimeterStep === 0;
+        isCentimeter &&
+        centimeter % numberedCentimeterStep === 0 &&
+        // Le numéro, centré sur sa graduation, doit tenir dans la page.
+        index * PX_PER_MM * metrics.zoom + 8 <= pageEnd;
 
       return {
         index,

@@ -60,6 +60,10 @@ test('Derniers symboles en icones et ordre de la barre d outils', async () => {
           noms.push('session');
         } else if (c.contains('toolbar-focus-btn')) {
           noms.push('focus');
+        } else if (el.id === 'btnRepetitions') {
+   noms.push('repetitions');
+ } else if (el.id === 'btnDrafts') {
+          noms.push('brouillons');
         } else {
           noms.push('autre');
         }
@@ -67,7 +71,7 @@ test('Derniers symboles en icones et ordre de la barre d outils', async () => {
       const debut = noms.indexOf('replace');
       return debut < 0 ? '' : noms.slice(debut).join(',');
     });
-    expect(ordre).toBe('replace,autre,autre,notes,session,focus');
+    expect(ordre).toBe('replace,autre,repetitions,brouillons,notes,session,focus');
 
     // Session et Concentration restent colles a Notes (plus de marge automatique).
     const mesures = await page.evaluate(() => {
