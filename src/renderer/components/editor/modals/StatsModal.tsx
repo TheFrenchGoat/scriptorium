@@ -36,6 +36,7 @@ import {
   groupSessionsByDay,
   groupSessionsByHour,
   groupSessionsByMood,
+  groupSessionsByProject,
   groupSessionsByWeekday,
   parseDateKey,
   summarizeSessions,
@@ -52,12 +53,28 @@ import type {
 } from '../../../../shared/types';
 import type { EditorController } from '../useEditorController';
 import { sceneWords } from '../../../lib/scene-comments';
+import { loadAllProjects, type AllProjectsSource, type StatsSource } from '../../../lib/all-projects-stats';
 import './stats.css';
 
 export interface StatsModalProps {
   open: boolean;
-  controller: EditorController;
+  /** Projet ouvert. Absent sur l'accueil : tous les projets seulement. */
+  controller?: EditorController;
   onClose: () => void;
+}
+
+interface StatsViewProps {
+  open: boolean;
+  controller: StatsSource;
+  onClose: () => void;
+  /** Vue de tous les projets. */
+  everything: boolean;
+  /** Total des mots de tous les projets (vue commune). */
+  words?: number;
+  /** Choix de la vue, affiché en haut. */
+  head?: React.ReactNode;
+  /** Message affiché à la place du contenu (lecture en cours, échec). */
+  waiting?: string;
 }
 
 type StatsTab =
@@ -736,11 +753,66 @@ function CalendarCell({
   );
 }
 
-export function StatsModal({
+/** Statistiques du projet ouvert, ou de tous les projets. */
+export function StatsModal({ open, controller, onClose }: StatsModalProps): React.ReactElement {
+  const { lang } = useI18n();
+  const en = lang === 'en';
+  const [chosen, setChosen] = useState(false);
+  const [all, setAll] = useState<AllProjectsSource | null>(null);
+  const [failed, setFailed] = useState(false);
+  const everything = chosen || !controller;
+
+  useEffect(() => {
+    setAll(null);
+    setFailed(false);
+    if (!open || !everything) return undefined;
+    let live = true;
+    loadAllProjects(controller)
+      .then((source) => { if (live) setAll(source); })
+      .catch((error: unknown) => {
+        console.error('Statistiques communes :', error);
+ if (live) setFailed(true);
+      });
+    return () => { live = false; };
+    // Relu à chaque ouverture ou changement de vue.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, everything]);
+
+  const head = controller && (
+    <div className="stats-row-8 stats-scope" role="group" aria-label={en ? 'Projects shown' : 'Projets affichés'}>
+      {[false, true].map((value) => (
+        <button key={String(value)} type="button" aria-pressed={chosen === value}
+   className={chosen === value ? 'settings-choice-btn active' : 'settings-choice-btn'}
+   onClick={() => { setChosen(value); }}>
+   {value ? (en ? 'All projects' : 'Tous les projets') : (en ? 'This project' : 'Ce projet')}
+        </button>
+      ))}
+    </div>
+  );
+  const waiting = !everything || all
+    ? undefined
+    : failed
+      ? (en ? 'The projects could not be read.' : 'Lecture des projets impossible.')
+      : (en ? 'Reading the projects…' : 'Lecture des projets…');
+
+  return (
+    <StatsView open={open} onClose={onClose} everything={everything} head={head} waiting={waiting}
+      controller={everything ? all ?? NOTHING : controller} words={everything ? all?.words ?? 0 : undefined} />
+  );
+}
+
+const NO_DATA = { projectType: 'novel', chapters: {}, world: {}, writingSessions: [], goals: [] } as unknown as ReturnType<StatsSource['data']>;
+const NOTHING: StatsSource = { data: () => NO_DATA, save: () => Promise.resolve(), saveWholeProject: () => Promise.resolve() };
+
+function StatsView({
   open,
   controller,
-  onClose
-}: StatsModalProps): React.ReactElement {
+  onClose,
+  everything,
+  words,
+  head,
+  waiting
+}: StatsViewProps): React.ReactElement {
   const { t, lang } = useI18n();
 
   const [tab, setTab] =
@@ -920,10 +992,12 @@ export function StatsModal({
   const goalProgress = useMemo(
     () =>
       getAllProjectGoalProgress(
-        projectData
+        projectData,
+ new Date(),
+ words
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [projectData, revision, open]
+    [projectData, revision, open, words]
   );
 
   const calendarDays = useMemo(
@@ -966,6 +1040,13 @@ export function StatsModal({
     filteredSessions,
     dateRange
   ]);
+
+  const projectRows = useMemo(
+    () => everything
+      ? groupSessionsByProject(filteredSessions).map((bucket) => ({ key: bucket.key, label: bucket.key, bucket }))
+      : [],
+    [everything, filteredSessions]
+  );
 
   const hourBuckets = useMemo(
     () =>
@@ -1572,13 +1653,26 @@ manualProgress:
         />
       </div>
 
+      {everything && (
+        <>
+          <section className="stats-block-lg">
+     <h4 className="stats-subtitle">{lang === 'en' ? 'Writing time per project' : 'Temps d’écriture par projet'}</h4>
+     <ActivityChart rows={projectRows} value={(bucket) => bucket.durationSeconds} formatValue={(value) => formatDuration(value)} emptyText={t('statsNoData')} />
+   </section>
+          <section className="stats-block-lg">
+     <h4 className="stats-subtitle">{lang === 'en' ? 'Words written per project' : 'Mots écrits par projet'}</h4>
+     <ActivityChart rows={projectRows} value={(bucket) => Math.max(0, bucket.wordsWritten)} formatValue={(value) => Math.round(value) + ' ' + t('statsWordsUnit')} emptyText={t('statsNoData')} />
+   </section>
+        </>
+      )}
+
       <section
-        className="stats-block-lg"
+ className="stats-block-lg"
       >
         <h4
-          className="stats-subtitle"
+   className="stats-subtitle"
         >
-          {t('statsActivityByDay')}
+   {t('statsActivityByDay')}
         </h4>
 
         <ActivityChart
@@ -1973,10 +2067,11 @@ manualProgress:
               const documentNames =
                 getSessionDocumentNames(session);
 
-              const documentsSummary =
-                documentNames.length > 0
-                  ? documentNames.join(', ')
-                  : sceneWords(t('sessionNoDocument'));
+                     const documentsSummary =
+         (everything ? session.projectName + ' · ' : '') +
+  (documentNames.length > 0
+           ? documentNames.join(', ')
+    : sceneWords(t('sessionNoDocument')));
 
               const wordsClass =
                 session.wordsWritten > 0
@@ -2141,17 +2236,18 @@ manualProgress:
                         </div>
                       )}
 
-                      <div className="stats-session-actions">
-                        <button
-                          type="button"
-                          className="stats-danger-btn"
-                          onClick={() =>
-                            setSessionToDelete(session)
-                          }
-                        >
-                          {t('statsDeleteSession')}
-                        </button>
-                      </div>
+        {/* Une session se supprime depuis son projet. */}
+ {!everything && <div className="stats-session-actions">
+   <button
+     type="button"
+     className="stats-danger-btn"
+     onClick={() =>
+       setSessionToDelete(session)
+     }
+   >
+     {t('statsDeleteSession')}
+          </button>
+        </div>}
                     </div>
                   )}
                 </div>
@@ -2167,7 +2263,7 @@ manualProgress:
     <section>
       <div className="stats-section-head">
         <h4 className="stats-section-title">
-          {t('goalsTitle')}
+                 {everything ? (lang === 'en' ? 'Goals shared by all projects' : 'Objectifs communs à tous les projets') : t('goalsTitle')}
         </h4>
 
         <button
@@ -2181,7 +2277,9 @@ manualProgress:
 
       {goalProgress.length === 0 ? (
         <EmptyPanel>
-          {t('goalsNone')}
+   {everything
+     ? (lang === 'en' ? 'No shared goal. Words and writing time of all your projects count towards it.' : 'Aucun objectif commun. Les mots et le temps d’écriture de tous vos projets y comptent.')
+            : t('goalsNone')}
         </EmptyPanel>
       ) : (
         <div className="stats-goals">
@@ -2330,6 +2428,8 @@ manualProgress:
           </button>
         }
       >
+        {head}
+
         <div
           className="stats-tabs"
           role="tablist"
@@ -2352,8 +2452,10 @@ manualProgress:
           ))}
         </div>
 
-        {(tab === 'overview' ||
-          tab === 'sessions') && (
+        {waiting && <EmptyPanel>{waiting}</EmptyPanel>}
+
+        {!waiting && (tab === 'overview' ||
+   tab === 'sessions') && (
           <div className="stats-period">
             <label
               className="wb-label stats-label-loose"
@@ -2463,17 +2565,17 @@ manualProgress:
           </div>
         )}
 
-        {tab === 'overview' &&
-          overview}
+        {!waiting && tab === 'overview' &&
+   overview}
 
-        {tab === 'calendar' &&
+ {!waiting && tab === 'calendar' &&
           calendarPanel}
 
-        {tab === 'sessions' &&
-          sessionsHistory}
+        {!waiting && tab === 'sessions' &&
+   sessionsHistory}
 
-        {tab === 'goals' &&
-          goalsPanel}
+        {!waiting && tab === 'goals' &&
+   goalsPanel}
       </Modal>
 
       <Modal

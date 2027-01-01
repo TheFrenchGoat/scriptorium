@@ -11,7 +11,7 @@ import { createExportApi } from "./tauri-exports";
 import { createImportApi } from "./tauri-imports";
 import { createGrammarApi } from "./tauri-grammar";
 import { createUpdateApi } from "./tauri-updates";
-import type { ProjectData } from "../shared/types";
+import type { ProjectData, ProjectGoal } from "../shared/types";
 import type { EditorPrefs, GrammarPrefs, LanguageCode, LegacyData, ProjectsMap, ScriptoriumApi, ThemeName, UiState, WritingStats } from "../shared/types";
 
 type Invoke = (command: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -123,6 +123,12 @@ export function installTauriApi(): void {
     saveEditorPrefs: (value: EditorPrefs) => write("editorPrefs", value),
     getWritingStats: () => read<WritingStats>("writingStats"),
     saveWritingStats: (value: WritingStats) => write("writingStats", value),
+    getGlobalGoals: async () => {
+      const list = await read<unknown>("globalGoals");
+      if (!Array.isArray(list)) return [];
+      return (list as ProjectGoal[]).filter((goal) => goal && typeof goal.id === "string" && typeof goal.title === "string");
+    },
+    saveGlobalGoals: (goals: ProjectGoal[]) => write("globalGoals", goals),
     getNativeSpellcheck: async () => applySpell(await read<boolean>("nativeSpellcheckEnabled")),
     setNativeSpellcheck: async (enabled: boolean) => {
       await write("nativeSpellcheckEnabled", enabled);

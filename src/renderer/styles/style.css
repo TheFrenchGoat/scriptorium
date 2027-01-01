@@ -2318,5 +2318,7 @@ html.focus-mode .dico-panel { display: none !important; }
 .toolbar > .toolbar-notes-btn, .toolbar > .toolbar-dico-btn, .toolbar > .toolbar-focus-btn, .toolbar > .toolbar-session-slot { margin-left: 0; }
 /* 1.11 : les outils d'aide sont colles au bord droit. */
 .toolbar > .toolbar-dico-btn { margin-left: auto; }
+/* 1.12 : fenetre etroite, le dictionnaire garde seulement son icone. */
+@media (max-width: 1530px) { .toolbar > .toolbar-dico-btn { gap: 0; font-size: 0; } }
 .toolbar .toolbar-font-size-control::after, .toolbar .toolbar-color-control::after { right: -3px; }
 .toolbar .toolbar-font-size-control::before { left: -3px; }

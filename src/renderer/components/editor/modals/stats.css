@@ -41,6 +41,8 @@
   outline-offset: -2px;
 }
 
+.stats-scope { margin-bottom: 10px; }
+
 .stats-period {
   margin-bottom: 20px;
   padding: 14px;

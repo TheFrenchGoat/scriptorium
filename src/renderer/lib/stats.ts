@@ -782,6 +782,20 @@ function createActivityBucket(
   };
 }
 
+/** Regroupe les sessions par projet, du plus travaillé au moins travaillé. */
+export function groupSessionsByProject(
+  sessions: WritingSession[]
+): SessionActivityBucket[] {
+  const grouped = new Map<string, WritingSession[]>();
+  sessions.forEach((session) => {
+    const list = grouped.get(session.projectName) ?? [];
+    list.push(session);
+    grouped.set(session.projectName, list);
+  });
+  return Array.from(grouped, ([name, list]) => createActivityBucket(name, list))
+    .sort((left, right) => right.durationSeconds - left.durationSeconds);
+}
+
 /**
  * Regroupe les sessions par date locale.
  */
@@ -1632,7 +1646,8 @@ export function getDaysUntilDeadline(
 export function getProjectGoalProgress(
   goal: ProjectGoal,
   projectData: ProjectData,
-  referenceDate = new Date()
+  referenceDate = new Date(),
+  words?: number
 ): ProjectGoalProgress {
   let currentValue = 0;
   let targetValue = 100;
@@ -1644,7 +1659,7 @@ export function getProjectGoalProgress(
     goal.progressMode ===
     'words'
   ) {
-    currentValue = goalWords(projectData);
+    currentValue = words ?? goalWords(projectData);
 
     targetValue = Math.max(
       1,
@@ -1716,7 +1731,7 @@ export function getProjectGoalProgress(
  * Calcule la progression de tous les objectifs d’un projet.
  */
 // Mots comptes pour un objectif : comme les autres compteurs, sans les en-tetes de scene.
-function goalWords(projectData: ProjectData): number {
+export function goalWords(projectData: ProjectData): number {
   if (projectData.projectType !== 'screenplay') return getTotalStats(projectData).words;
   let total = 0;
   for (const scene of projectData.screenplay?.scenes ?? []) {
@@ -1727,7 +1742,8 @@ function goalWords(projectData: ProjectData): number {
 
 export function getAllProjectGoalProgress(
   projectData: ProjectData,
-  referenceDate = new Date()
+  referenceDate = new Date(),
+  words?: number
 ): ProjectGoalProgress[] {
   return (
     projectData.goals || []
@@ -1735,7 +1751,8 @@ export function getAllProjectGoalProgress(
     getProjectGoalProgress(
       goal,
       projectData,
-      referenceDate
+      referenceDate,
+      words
     )
   );
 }

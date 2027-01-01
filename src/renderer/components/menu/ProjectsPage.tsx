@@ -42,6 +42,7 @@ import { countScreenplayProjectWords } from '../../lib/screenplay';
 import { Icon } from '../common/Icon';
 import { Select } from '../common/Select';
 import { HomeSettingsModal } from './HomeSettingsModal';
+import { StatsModal } from '../editor/modals/StatsModal';
 import { ImportPreviewModal } from './ImportPreviewModal';
 import { ScreenplayImportPreviewModal } from './ScreenplayImportPreviewModal';
 import { describeError } from '../../lib/errors';
@@ -380,6 +381,8 @@ export function ProjectsPage({
     projects,
     setProjects
   ] = useState<ProjectsMap>({});
+
+  const [statsOpen, setStatsOpen] = useState(false);
 
   const [
     settingsOpen,
@@ -1202,8 +1205,18 @@ export function ProjectsPage({
                 }}
               />
             )}
-            <button
-              id="btnHomeSettings"
+     {projectNames.length > 0 && (
+<button
+         id="btnHomeStats"
+  type="button"
+         title={lang === 'fr' ? 'Statistiques et objectifs de tous les projets' : 'Statistics and goals of all projects'}
+  onClick={() => { setStatsOpen(true); }}
+>
+         <Icon name="stats" size={15} /> {lang === 'fr' ? 'Statistiques' : 'Statistics'}
+       </button>
+            )}
+     <button
+       id="btnHomeSettings"
               type="button"
               title={
                 lang === 'fr'
@@ -1310,6 +1323,8 @@ export function ProjectsPage({
           )}
         </div>
       </div>
+
+      <StatsModal open={statsOpen} onClose={() => { setStatsOpen(false); }} />
 
       <HomeSettingsModal
         open={settingsOpen}

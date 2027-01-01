@@ -2,6 +2,9 @@
 // Objectifs, sessions et mots par jour : chaque projet garde les siens, et tous
 // fonctionnent (deux romans et un scenario), meme apres un redemarrage.
 import { expect, test, type Page } from '@playwright/test';
+import { mergeSessions } from '../../src/renderer/lib/all-projects-stats';
+import { getProjectGoalProgress } from '../../src/renderer/lib/stats';
+import type { ProjectData, ProjectGoal } from '../../src/shared/types';
 import { createDataDir, launchApp, readConfig, removeDataDir } from './app';
 
 const A = 'Roman alpha';
@@ -63,6 +66,19 @@ async function goals(page: Page): Promise<void> {
   await page.locator('.stats-tabs button').filter({ hasText: 'Objectifs' }).click();
 }
 
+test('Sessions reunies : copie de projet comptee une fois, temps additionne', () => {
+  const session = (id: string) => ({ id, projectName: 'ancien nom', startedAt: new Date().toISOString(), durationSeconds: 900, wordsWritten: 10 });
+  const merged = mergeSessions({
+    A: { writingSessions: [session('1')] },
+    'A (copie)': { writingSessions: [session('1')] },
+    B: { writingSessions: [session('2')] },
+    C: {}
+  } as unknown as Record<string, ProjectData>);
+  expect(merged.map((item) => item.projectName + item.id)).toEqual(['A1', 'B2']);
+  const goal = { id: 'g', title: 'x', deadline: null, progressMode: 'time', timePeriod: 'day', targetMinutes: 60, createdAt: '', updatedAt: '' } as ProjectGoal;
+  expect(getProjectGoalProgress(goal, { chapters: {}, world: {}, writingSessions: merged } as unknown as ProjectData).percent).toBe(50);
+});
+
 interface Stored {
   goals?: { title: string }[];
   writingSessions?: { projectName?: string; wordsWritten: number }[];
@@ -119,6 +135,25 @@ test('Objectifs et statistiques : chaque projet a les siens', async () => {
     const second = await launchApp(undefined, { dataDir });
     try {
       const page = second.page;
+      // Accueil : tous les projets ensemble, et un objectif commun.
+      await page.locator('#btnHomeStats').click();
+      await expect(page.locator('.stats-scope')).toHaveCount(0);
+      for (const name of [A, B, C]) await expect(page.locator('.stats-bar-label', { hasText: name })).toHaveCount(2);
+      await page.locator('.stats-tabs button').filter({ hasText: 'Historique' }).click();
+      await expect(page.locator('.stats-session-row')).toHaveCount(3);
+      await expect(page.locator('.stats-session-docs').first()).toContainText(C);
+      await page.locator('.stats-session-row').first().click();
+      await expect(page.locator('.stats-danger-btn')).toHaveCount(0);
+      await page.locator('.stats-tabs button').filter({ hasText: 'Objectifs' }).click();
+      await expect(page.locator('.stats-goal')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Nouvel objectif' }).click();
+      await page.getByPlaceholder('ex : Premier jet').fill('But commun');
+      await page.getByPlaceholder('ex : 80000').fill('760');
+      await page.getByRole('button', { name: 'Enregistrer l’objectif' }).click();
+      await expect(page.locator('.stats-goal-percent')).toHaveText('10%');
+      await expect(page.locator('.stats-goal-foot')).toContainText('76');
+      await page.keyboard.press('Escape');
+
       for (const name of [C, A, B]) {
  await open(page, name);
         await goals(page);
@@ -126,12 +161,22 @@ test('Objectifs et statistiques : chaque projet a les siens', async () => {
  await expect(page.locator('.stats-goal-foot')).toContainText(String(START[name] + ADDED[name]));
         await page.locator('.stats-tabs button').filter({ hasText: 'Historique' }).click();
         await expect(page.locator('.stats-session-row')).toHaveCount(1);
+ // Meme fenetre, tous les projets : l'objectif commun, pas ceux des projets.
+        await page.getByRole('button', { name: 'Tous les projets', exact: true }).click();
+        await expect(page.locator('.stats-session-row')).toHaveCount(3);
+ await page.locator('.stats-tabs button').filter({ hasText: 'Objectifs' }).click();
+        await expect(page.locator('.stats-goal-title')).toHaveText(['But commun']);
+        await page.getByRole('button', { name: 'Ce projet', exact: true }).click();
+        await expect(page.locator('.stats-goal-title')).toHaveText(['But ' + name]);
  await page.keyboard.press('Escape');
         await back(page);
       }
     } finally {
       await second.close();
     }
+    const last = readConfig(dataDir) as { globalGoals: { title: string }[]; projects: Record<string, Stored> };
+    expect(last.globalGoals.map((goal) => goal.title)).toEqual(['But commun']);
+    for (const name of [A, B, C]) expect(last.projects[name].goals?.map((goal) => goal.title)).toEqual(['But ' + name]);
   } finally {
     removeDataDir(dataDir);
   }

@@ -1569,6 +1569,11 @@ export interface ScriptoriumApi {
 
   getAppVersion(): Promise<string>;
 
+  /** Objectifs communs a tous les projets. */
+  getGlobalGoals(): Promise<ProjectGoal[]>;
+
+  saveGlobalGoals(goals: ProjectGoal[]): Promise<boolean>;
+
   /** Compteur anonyme : vrai si un identifiant est fourni avec le logiciel. */
   usageActive(): Promise<boolean>;
 
