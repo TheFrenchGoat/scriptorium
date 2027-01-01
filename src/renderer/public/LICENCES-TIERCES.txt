@@ -49,7 +49,7 @@ digest 0.11.3 (Rust) : MIT OR Apache-2.0
 dirs 7.0.0 (Rust) : MIT OR Apache-2.0
 dirs-sys 0.5.0 (Rust) : MIT OR Apache-2.0
 displaydoc 0.2.7 (Rust) : MIT OR Apache-2.0
-docx 9.16.2 : MIT
+docx 9.21.0 : MIT
 dom-serializer 3.2.0 : MIT
 dom_query 0.30.1 (Rust) : MIT
 domelementtype 3.0.0 : BSD-2-Clause
@@ -116,7 +116,7 @@ itoa 1.0.19 (Rust) : MIT OR Apache-2.0
 json-patch 5.0.0 (Rust) : MIT/Apache-2.0
 jsonptr 0.8.2 (Rust) : MIT OR Apache-2.0
 keyboard-types 0.8.3 (Rust) : MIT OR Apache-2.0
-launder 1.7.2 : MIT
+launder 1.7.3 : MIT
 libc 0.2.192 (Rust) : MIT OR Apache-2.0
 litemap 0.8.3 (Rust) : Unicode-3.0
 lock_api 0.4.14 (Rust) : MIT OR Apache-2.0
@@ -137,7 +137,6 @@ once_cell 1.21.4 (Rust) : MIT OR Apache-2.0
 option-ext 0.2.0 (Rust) : MPL-2.0
 parking_lot 0.12.5 (Rust) : MIT OR Apache-2.0
 parking_lot_core 0.9.12 (Rust) : MIT OR Apache-2.0
-parse-srcset 1.0.2 : MIT
 percent-encoding 2.3.2 (Rust) : MIT OR Apache-2.0
 phf 0.14.0 (Rust) : MIT
 phf_generator 0.14.0 (Rust) : MIT
@@ -147,7 +146,7 @@ picocolors 1.1.1 : ISC
 pin-project-lite 0.2.19 (Rust) : Apache-2.0 OR MIT
 plist 1.11.0 (Rust) : MIT
 png 0.18.1 (Rust) : MIT OR Apache-2.0
-postcss 8.5.34 : MIT
+postcss 8.5.35 : MIT
 potential_utf 0.1.6 (Rust) : Unicode-3.0
 powerfmt 0.2.1 (Rust) : MIT OR Apache-2.0
 precomputed-hash 0.1.1 (Rust) : MIT
@@ -169,7 +168,7 @@ rustls-pki-types 1.16.0 (Rust) : MIT OR Apache-2.0
 rustls-platform-verifier 0.7.1 (Rust) : MIT OR Apache-2.0
 rustls-webpki 0.103.17 (Rust) : ISC
 same-file 1.0.6 (Rust) : Unlicense/MIT
-sanitize-html 2.18.2 : MIT
+sanitize-html 2.19.0 : MIT
 scheduler 0.28.0 : MIT
 schemars 0.8.22 (Rust) : MIT
 schemars_derive 0.8.22 (Rust) : MIT
@@ -195,7 +194,7 @@ siphasher 1.0.5 (Rust) : MIT OR Apache-2.0
 slab 0.4.12 (Rust) : MIT
 smallvec 1.16.7 (Rust) : MIT OR Apache-2.0
 socket2 0.6.7 (Rust) : MIT OR Apache-2.0
-source-map-js 1.2.4 : BSD-3-Clause
+source-map-js 1.3.0 : BSD-3-Clause
 stable_deref_trait 1.2.1 (Rust) : MIT OR Apache-2.0
 string_cache 0.11.0 (Rust) : MIT OR Apache-2.0
 strsim 0.11.1 (Rust) : MIT
@@ -4478,7 +4477,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ======================================================================
-docx 9.16.2
+docx 9.21.0
 ======================================================================
 
 The MIT License (MIT)
@@ -7204,7 +7203,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ======================================================================
-launder 1.7.2
+launder 1.7.3
 ======================================================================
 
 Copyright (c) 2021 Apostrophe Technologies, Inc.
@@ -8002,32 +8001,6 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 ======================================================================
-parse-srcset 1.0.2
-======================================================================
-
-The MIT License (MIT)
-
-Copyright (c) 2014 Alex Bell
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-======================================================================
 phf 0.14.0 (Rust), phf_generator 0.14.0 (Rust), phf_macros 0.14.0 (Rust), phf_shared 0.14.0 (Rust)
 ======================================================================
 
@@ -8127,7 +8100,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ======================================================================
-postcss 8.5.34
+postcss 8.5.35
 ======================================================================
 
 The MIT License (MIT)
@@ -9586,7 +9559,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ======================================================================
-sanitize-html 2.18.2
+sanitize-html 2.19.0
 ======================================================================
 
 Copyright (c) 2013, 2014, 2015 P'unk Avenue LLC
@@ -10471,7 +10444,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ======================================================================
-source-map-js 1.2.4
+source-map-js 1.3.0
 ======================================================================
 
 Copyright (c) 2009-2011, Mozilla Foundation and contributors

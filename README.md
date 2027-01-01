@@ -8,7 +8,7 @@ Un logiciel d'écriture libre et gratuit pour Windows, pensé pour les **romans*
 
 **Écrire**
 - Romans découpés en chapitres, scénarios avec une mise en forme adaptée
-- Commentaires, objectifs de temps d'écriture, thèmes et polices au choix
+- Commentaires, objectifs de temps d'écriture, thèmes, polices et barre d'outils au choix
 - Brouillons : versions d'un chapitre à comparer et restaurer, passages mis en réserve
 - Mode lecture pour relire un roman ou un scénario comme un livre
 - Statistiques et objectifs, par projet ou pour tous vos projets
