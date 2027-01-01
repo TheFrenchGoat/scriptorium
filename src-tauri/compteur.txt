@@ -3,3 +3,4 @@
 # Tant qu il est absent, le compteur est inactif : rien n est demande ni envoye.
 # Il n est pas secret : il est visible dans tout logiciel qui s en sert.
 # Si vous modifiez Scriptorium pour le redistribuer, remplacez-le ou effacez-le.
+A-EU-4694608395 
