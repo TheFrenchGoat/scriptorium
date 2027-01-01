@@ -22,7 +22,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       "Dictionnaire : synonymes triés du plus proche au plus éloigné, remplacement du mot en un clic, accents et petites fautes pardonnés, bouton « Retour ».",
       "Barre d’outils à votre goût : masquez et déplacez les boutons, ou choisissez la barre simple. Clic droit sur la barre, ou Paramètres, onglet Barre d’outils.",
       "Statistiques et objectifs : suivez un seul projet ou tous vos projets ensemble, aussi depuis l’accueil.",
-      "Statistiques : les mots écrits sans lancer de session comptent aussi, avec un nouveau graphique des mots écrits par jour.",
+      "Statistiques : les mots écrits sans lancer de session comptent aussi, avec un nouveau graphique des mots écrits par jour. Elles peuvent être remises à zéro dans Paramètres, onglet Sessions et minuteur.",
       "Compteur d’utilisation anonyme, seulement si vous l’acceptez. Le choix se change dans Paramètres, onglet Crédits.",
       "Corrections : la barre d’outils tient mieux sur les petits écrans, et la règle ne passe plus sous son bouton.",
       "À savoir : un projet modifié avec cette version, puis rouvert et enregistré avec la 1.11, perd les nouveautés de la carte."
@@ -39,7 +39,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       "French dictionary: synonyms sorted from closest to most distant, one-click word replacement, accents and small typos forgiven, and a Back button.",
       "A toolbar to your taste: hide and move buttons, or pick the simple bar. Right-click the toolbar, or go to Settings, Toolbar tab.",
       "Statistics and goals: follow one project or all your projects together, also from the home screen.",
-      "Statistics: words written without starting a session count too, with a new chart of words written per day.",
+      "Statistics: words written without starting a session count too, with a new chart of words written per day. They can be reset in Settings, in the sessions and timer tab.",
       "Anonymous usage counter, only if you accept it. You can change your choice in Settings, Credits tab.",
       "Fixes: the toolbar fits small screens better, and the ruler no longer runs under its button.",
       "Good to know: a project edited with this version, then reopened and saved with 1.11, loses the new map features."

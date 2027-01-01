@@ -320,6 +320,8 @@ export interface EditorController {
   /** Ajoute la copie d'un chapitre récupéré dans une sauvegarde ; renvoie son nom, ou null. */
   recoverChapterCopy(sourceName: string, html: string, suffix: string): string | null;
   recordWritingStats(): Promise<void>;
+  /** Efface sessions et mots de chaque jour : ce projet, ou tous. Textes et objectifs gardés. */
+  resetWritingStats(everything: boolean): Promise<void>;
   renameProject(newName: string): Promise<boolean>;
 }
 

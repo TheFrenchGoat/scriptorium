@@ -603,6 +603,44 @@ export function useEditorController({
 
   saveAllRef.current = saveAll;
 
+  /** Remise à zéro des statistiques. Une erreur remonte à l'appelant. */
+  const resetWritingStats = useCallback(async (everything: boolean): Promise<void> => {
+    if (renamedRef.current) {
+      throw new Error('projet en cours de renommage');
+    }
+
+    await saveAllRef.current();
+
+    await enqueuePersistence(async () => {
+      const names = everything ? Object.keys(s.projects) : [projectName];
+      const before = names.map((name) => s.projects[name].writingSessions);
+      names.forEach((name) => { s.projects[name].writingSessions = []; });
+
+      try {
+        await window.api.saveProjects(s.projects);
+      } catch (error) {
+        names.forEach((name, index) => { s.projects[name].writingSessions = before[index]; });
+ throw error;
+      }
+
+      // Le total actuel devient la référence : seuls les prochains mots comptent.
+      const stats = (await window.api.getWritingStats()) || {};
+      const todayKey = getDateKey(new Date());
+      if (everything && stats.projects) {
+ for (const name of Object.keys(stats.projects)) {
+          if (!names.includes(name)) delete stats.projects[name];
+ }
+      }
+      for (const name of names) {
+ const bucket = getStatsBucket(stats, name);
+        bucket.baselineDate = todayKey;
+        bucket.baselineWords = getProjectWordTotal(s.projects[name]);
+        bucket.history = { [todayKey]: 0 };
+      }
+      await window.api.saveWritingStats(stats);
+    });
+  }, [enqueuePersistence, projectName, s]);
+
   const scheduleScreenplaySave = useCallback((): void => {
     cancelPendingScreenplaySave();
 
@@ -1676,6 +1714,7 @@ export function useEditorController({
       setSaveStatus,
       updateStats,
       recordWritingStats,
+      resetWritingStats,
 
       format(command, value) {
         if (s.activeType === 'world') {

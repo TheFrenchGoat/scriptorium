@@ -36,6 +36,7 @@ import {
   type SettingsTabDef
 } from '../../settings/SettingsTabs';
 import { CreditsSection } from '../../settings/CreditsSection';
+import { StatsResetSection } from '../../settings/StatsResetSection';
 import { ToolbarSection } from '../../settings/ToolbarSection';
 
 export type EditorSettingsTab =
@@ -447,7 +448,11 @@ export function SettingsModal({
           </div>
         )}
 
-        {tab === 'backups' && (
+ {tab === 'sessions' && (
+   <StatsResetSection projectName={controller.projectName} onReset={(everything) => controller.resetWritingStats(everything)} />
+        )}
+
+ {tab === 'backups' && (
           <BackupsSection
             open={open}
             projectName={controller.projectName}
