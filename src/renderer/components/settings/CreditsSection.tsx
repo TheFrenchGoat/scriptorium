@@ -80,7 +80,7 @@ const WITH_COUNTER = {
 function CounterSwitch({ en }: { en: boolean }): ReactElement {
   const [on, setOn] = useState(() => usageChoice() === "yes");
   return (
-    <label className="settings-snow-toggle">
+    <label className="settings-checkbox-row">
       <input
  type="checkbox"
         id="usageToggle"
@@ -90,7 +90,7 @@ function CounterSwitch({ en }: { en: boolean }): ReactElement {
           setUsageChoice(event.target.checked ? "yes" : "no");
  }}
       />
-      {en ? "Take part in the anonymous counter" : "Participer au compteur anonyme"}
+      <span>{en ? "Take part in the anonymous counter" : "Participer au compteur anonyme"}</span>
     </label>
   );
 }

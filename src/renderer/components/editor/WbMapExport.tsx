@@ -26,7 +26,13 @@ export function WbMapExport({ ratio, run, say }: Props): React.ReactElement {
   const start = (): void => {
     setBusy(true);
     // Laisse le bouton changer d aspect avant le calcul.
-    window.setTimeout(() => void run(side, format).then((done) => { setBusy(false); if (done) setOpen(false); }), 30);
+    window.setTimeout(() => {
+      // En cas d erreur aussi, le bouton redevient utilisable.
+      run(side, format)
+        .then((done) => { if (done) setOpen(false); })
+        .catch((error: unknown) => { console.error("[export carte]", error); })
+        .finally(() => { setBusy(false); });
+    }, 30);
   };
   return (
     <div className="wb-map-export-box" ref={box}>

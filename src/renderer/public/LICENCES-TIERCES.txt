@@ -272,6 +272,7 @@ windows-result 0.4.1 (Rust) : MIT OR Apache-2.0
 windows-strings 0.101.0 (Rust) : MIT OR Apache-2.0
 windows-strings 0.5.1 (Rust) : MIT OR Apache-2.0
 windows-sys 0.101.0 (Rust) : MIT OR Apache-2.0
+windows-sys 0.52.0 (Rust) : MIT OR Apache-2.0
 windows-sys 0.59.0 (Rust) : MIT OR Apache-2.0
 windows-sys 0.61.2 (Rust) : MIT OR Apache-2.0
 windows-targets 0.52.6 (Rust) : MIT OR Apache-2.0
@@ -784,7 +785,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ======================================================================
-@types/node 26.6.11, windows 0.62.2 (Rust), windows-collections 0.3.2 (Rust), windows-core 0.62.2 (Rust), windows-future 0.3.2 (Rust), windows-implement 0.60.2 (Rust), windows-interface 0.59.3 (Rust), windows-link 0.101.0 (Rust), windows-link 0.2.1 (Rust), windows-numerics 0.3.1 (Rust), windows-registry 0.101.0 (Rust), windows-result 0.101.0 (Rust), windows-result 0.4.1 (Rust), windows-strings 0.101.0 (Rust), windows-strings 0.5.1 (Rust), windows-sys 0.101.0 (Rust), windows-sys 0.59.0 (Rust), windows-sys 0.61.2 (Rust), windows-targets 0.52.6 (Rust), windows-threading 0.2.1 (Rust), windows-version 0.1.7 (Rust), windows_x86_64_msvc 0.52.6 (Rust)
+@types/node 26.6.11, windows 0.62.2 (Rust), windows-collections 0.3.2 (Rust), windows-core 0.62.2 (Rust), windows-future 0.3.2 (Rust), windows-implement 0.60.2 (Rust), windows-interface 0.59.3 (Rust), windows-link 0.101.0 (Rust), windows-link 0.2.1 (Rust), windows-numerics 0.3.1 (Rust), windows-registry 0.101.0 (Rust), windows-result 0.101.0 (Rust), windows-result 0.4.1 (Rust), windows-strings 0.101.0 (Rust), windows-strings 0.5.1 (Rust), windows-sys 0.101.0 (Rust), windows-sys 0.52.0 (Rust), windows-sys 0.59.0 (Rust), windows-sys 0.61.2 (Rust), windows-targets 0.52.6 (Rust), windows-threading 0.2.1 (Rust), windows-version 0.1.7 (Rust), windows_x86_64_msvc 0.52.6 (Rust)
 ======================================================================
 
 MIT License
@@ -12024,7 +12025,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/window-vibrancy.git
 Creator: Person: Daniel Thompson-Yvetot
 
 ======================================================================
-windows 0.62.2 (Rust), windows-collections 0.3.2 (Rust), windows-core 0.62.2 (Rust), windows-future 0.3.2 (Rust), windows-implement 0.60.2 (Rust), windows-interface 0.59.3 (Rust), windows-link 0.101.0 (Rust), windows-link 0.2.1 (Rust), windows-numerics 0.3.1 (Rust), windows-registry 0.101.0 (Rust), windows-result 0.101.0 (Rust), windows-result 0.4.1 (Rust), windows-strings 0.101.0 (Rust), windows-strings 0.5.1 (Rust), windows-sys 0.101.0 (Rust), windows-sys 0.59.0 (Rust), windows-sys 0.61.2 (Rust), windows-targets 0.52.6 (Rust), windows-threading 0.2.1 (Rust), windows-version 0.1.7 (Rust), windows_x86_64_msvc 0.52.6 (Rust)
+windows 0.62.2 (Rust), windows-collections 0.3.2 (Rust), windows-core 0.62.2 (Rust), windows-future 0.3.2 (Rust), windows-implement 0.60.2 (Rust), windows-interface 0.59.3 (Rust), windows-link 0.101.0 (Rust), windows-link 0.2.1 (Rust), windows-numerics 0.3.1 (Rust), windows-registry 0.101.0 (Rust), windows-result 0.101.0 (Rust), windows-result 0.4.1 (Rust), windows-strings 0.101.0 (Rust), windows-strings 0.5.1 (Rust), windows-sys 0.101.0 (Rust), windows-sys 0.52.0 (Rust), windows-sys 0.59.0 (Rust), windows-sys 0.61.2 (Rust), windows-targets 0.52.6 (Rust), windows-threading 0.2.1 (Rust), windows-version 0.1.7 (Rust), windows_x86_64_msvc 0.52.6 (Rust)
 ======================================================================
 
 Apache License

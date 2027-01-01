@@ -80,7 +80,7 @@ export function createUpdateApi(invoke: Invoke, save: () => Promise<void>): Part
         if (!pending || pending.state !== "downloading" || percent === pending.percent) return;
         pending = { version, state: "downloading", percent };
         resend();
-      });
+      }).catch((error: unknown) => { console.warn("[mise a jour] progression", error); });
     }, 300);
     try {
       await invoke("update_download");
