@@ -91,7 +91,7 @@ import {
 import { ReplaceModal } from './modals/ReplaceModal';
 import { GlobalSearchModal } from './modals/GlobalSearchModal';
 import { MemoTimer } from './Timer';
-import { SettingsModal } from './modals/SettingsModal';
+import { SettingsModal, type EditorSettingsTab } from './modals/SettingsModal';
 import { GrammarSetupModal } from './modals/GrammarSetupModal';
 import { CustomWbTypeModal } from './modals/CustomWbTypeModal';
 
@@ -349,6 +349,7 @@ export function EditorPage({
     }, []);
 
   // Emplacement du bouton Session dans la barre d'outils (rempli par Toolbar).
+  const [settingsStart, setSettingsStart] = useState<EditorSettingsTab | undefined>(undefined);
   const [sessionSlot, setSessionSlot] =
     useState<HTMLElement | null>(null);
 
@@ -1526,10 +1527,11 @@ type="button"
           />
 
           <button
-            id="btnSettingsToggle"
-            type="button"
-            onClick={() => {
-              setOpenModal(
+     id="btnSettingsToggle"
+     type="button"
+     onClick={() => {
+setSettingsStart(undefined);
+setOpenModal(
                 'settings'
               );
             }}
@@ -1543,6 +1545,10 @@ type="button"
       <Toolbar
         controller={controller}
         sessionSlotRef={setSessionSlot}
+ onCustomize={() => {
+          setSettingsStart('toolbar');
+          setOpenModal('settings');
+        }}
         focusMode={focusMode}
         onToggleFocusMode={() => { setFocusMode((value) => !value); }}
         notesOpen={notesOpen}
@@ -1852,6 +1858,7 @@ type="button"
       />
 
       <SettingsModal
+        startTab={settingsStart}
         open={
           openModal === 'settings'
         }

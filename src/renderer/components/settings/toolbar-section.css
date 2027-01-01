@@ -1,0 +1,33 @@
+/* Parametres, onglet « Barre d'outils ». */
+.toolbar-choice-hint { margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.toolbar-choice-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.toolbar-choice-presets .settings-choice-btn { width: auto; }
+.toolbar-choice-presets .settings-choice-btn:disabled { opacity: 0.45; cursor: default; }
+.toolbar-choice-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; align-items: start; }
+.toolbar-choice-zone h5 { margin: 0 0 6px; font-size: 12px; color: var(--text-muted); }
+.toolbar-choice-zone ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+.toolbar-choice-zone li { display: flex; align-items: center; gap: 4px; padding: 3px 6px; background: var(--bg-input); }
+.toolbar-choice-zone li + li { border-top: 1px solid var(--border); }
+.toolbar-choice-zone li.is-dragging { opacity: 0.5; }
+.toolbar-choice-zone li.is-above { box-shadow: inset 0 2px 0 var(--accent); }
+.toolbar-choice-zone li.is-below { box-shadow: inset 0 -2px 0 var(--accent); }
+.toolbar-choice-grip { display: flex; flex: 0 0 auto; color: var(--text-muted); cursor: grab; touch-action: none; }
+.toolbar-choice-zone label { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 4px 2px; font-size: 13px; cursor: pointer; }
+.toolbar-choice-zone label input { flex: 0 0 auto; width: auto; margin: 0; }
+.toolbar-choice-zone small { margin-left: 6px; color: var(--text-muted); }
+.toolbar-choice-zone li > button { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 24px; height: 24px; margin: 0; padding: 0; border: 1px solid transparent; background: transparent; box-shadow: none; color: var(--text-muted); }
+.toolbar-choice-zone li > button:hover:enabled { border-color: var(--border); background: var(--bg-hover); color: var(--text-main); }
+.toolbar-choice-zone li > button:disabled { opacity: 0.25; cursor: default; }
+
+/* La barre elle-meme. L'espace pousse les outils contre le bord droit. */
+.toolbar > .toolbar-spacer { flex: 0 0 0; width: 0; margin-left: auto; margin-right: -5px; }
+.toolbar > i[hidden] { display: none; }
+/* Bouton Session masque : il revient tant qu'une session est en cours. */
+.toolbar > .toolbar-session-slot.is-hidden:not(:has([data-running])) { display: none; }
+/* Pas de double trait quand la taille est au bord de son groupe. */
+.toolbar > .toolbar-separator + i + .toolbar-font-size-control::before,
+.toolbar > i:first-child + .toolbar-font-size-control::before,
+.toolbar > .toolbar-font-size-control:has(+ .toolbar-separator)::after,
+.toolbar > .toolbar-font-size-control:has(+ .toolbar-spacer)::after { display: none; }
+
+.toolbar-menu-screen { position: fixed; inset: 0; z-index: 1999; }

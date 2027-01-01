@@ -20,41 +20,26 @@ import React, {
 import { useI18n } from '../../../i18n';
 import { Modal } from '../../common/Modal';
 import { Icon } from '../../common/Icon';
-import {
-  calculateWritingStreak,
-  filterSessionsByRange,
-  formatDuration,
-  formatSessionDateTime,
-  formatSessionTime,
-  getAllProjectGoalProgress,
-  getDateKey,
-  getMoodEmoji,
-  getProjectSessions,
-  getSessionDateRange,
-  getWritingCalendarDays,
-  getWritingCalendarMonthSummary,
-  groupSessionsByDay,
-  groupSessionsByHour,
-  groupSessionsByMood,
-  groupSessionsByProject,
-  groupSessionsByWeekday,
-  parseDateKey,
-  summarizeSessions,
-  type SessionActivityBucket,
-  type SessionStatsPeriod,
-  type WritingCalendarDay,
-  type WritingCalendarMetric
-} from '../../../lib/stats';
-import type {
-  ProjectGoal,
-  ProjectGoalProgressMode,
-  WritingSession,
-  WritingSessionMood
-} from '../../../../shared/types';
+import { calculateWritingStreak, filterSessionsByRange, formatDuration, formatSessionDateTime, formatSessionTime, getAllProjectGoalProgress, getDateKey, getMoodEmoji, getProjectSessions, getSessionDateRange, getWritingCalendarDays, getWritingCalendarMonthSummary, groupSessionsByDay, groupSessionsByHour, groupSessionsByMood, groupSessionsByProject, groupSessionsByWeekday, parseDateKey, summarizeSessions, type SessionStatsPeriod, type WritingCalendarMetric } from '../../../lib/stats';
+import type { ProjectGoal, ProjectGoalProgressMode, WritingSession } from '../../../../shared/types';
 import type { EditorController } from '../useEditorController';
 import { sceneWords } from '../../../lib/scene-comments';
 import { loadAllProjects, type AllProjectsSource, type StatsSource } from '../../../lib/all-projects-stats';
+import { dailyWords, wordsOutsideSessions, type DailyWords } from '../../../lib/outside-words';
 import './stats.css';
+import {
+  clamp,
+  inputDateValue,
+  createGoalId,
+  getSessionDocumentNames,
+  moodTranslationKey,
+  MetricCard,
+  EmptyPanel,
+  ActivityChart,
+  DocumentsList,
+  DocumentStatsList,
+  CalendarCell
+} from './StatsParts';
 
 export interface StatsModalProps {
   open: boolean;
@@ -71,6 +56,10 @@ interface StatsViewProps {
   everything: boolean;
   /** Total des mots de tous les projets (vue commune). */
   words?: number;
+  /** Mots de chaque jour, par projet, sessions comprises. */
+  daily: DailyWords;
+  /** Projet affiché (vue d'un seul projet). */
+  projectName?: string;
   /** Choix de la vue, affiché en haut. */
   head?: React.ReactNode;
   /** Message affiché à la place du contenu (lecture en cours, échec). */
@@ -93,13 +82,6 @@ interface GoalDraft {
   timePeriod: string;
   targetMinutes: string;
   manualProgress: string;
-}
-
-interface SessionDocumentStat {
-  documentName: string;
-  wordsBefore: number;
-  wordsAfter: number;
-  wordsWritten: number;
 }
 
 const EMPTY_GOAL_DRAFT: GoalDraft = {
@@ -159,600 +141,6 @@ const STATS_TABS: {
   { value: 'goals', labelKey: 'statsTabGoals' }
 ];
 
-function clamp(
-  value: number,
-  min: number,
-  max: number
-): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-function inputDateValue(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(
-    date.getMonth() + 1
-  ).padStart(2, '0');
-
-  const day = String(
-    date.getDate()
-  ).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
-}
-
-function createGoalId(): string {
-  if (
-    globalThis.crypto &&
-    typeof globalThis.crypto.randomUUID ===
-      'function'
-  ) {
-    return globalThis.crypto.randomUUID();
-  }
-
-  return `goal_${Date.now()}_${Math.random()
-    .toString(36)
-    .slice(2, 10)}`;
-}
-
-function getSessionDocumentNames(
-  session: WritingSession
-): string[] {
-  const names: string[] = [];
-
-  const extendedSession =
-    session as WritingSession & {
-      documentNames?: string[];
-    };
-
-  if (
-    Array.isArray(
-      extendedSession.documentNames
-    )
-  ) {
-    names.push(
-      ...extendedSession.documentNames
-    );
-  }
-
-  if (session.documentName) {
-    names.push(session.documentName);
-  }
-
-  return Array.from(
-    new Set(
-      names
-        .filter(
-          (name): name is string =>
-            typeof name === 'string'
-        )
-        .map((name) => name.trim())
-        .filter(
-          (name) => name.length > 0
-        )
-    )
-  );
-}
-
-/**
- * Accepte plusieurs anciens formats possibles pour les statistiques par
- * chapitre afin de ne pas rendre les projets existants incompatibles.
- */
-function getSessionDocumentStats(
-  session: WritingSession
-): SessionDocumentStat[] {
-  const extendedSession =
-    session as WritingSession & {
-      documentStats?: unknown;
-      chapterStats?: unknown;
-      documentWordCounts?: unknown;
-    };
-
-  const source =
-    extendedSession.documentStats ??
-    extendedSession.chapterStats ??
-    extendedSession.documentWordCounts;
-
-  if (Array.isArray(source)) {
-    return source
-      .map((entry): SessionDocumentStat | null => {
-        if (
-          !entry ||
-          typeof entry !== 'object'
-        ) {
-          return null;
-        }
-
-        const value = entry as Record<
-          string,
-          unknown
-        >;
-
-        const documentName =
-          typeof value.documentName ===
-          'string'
-            ? value.documentName
-            : typeof value.chapterName ===
-                'string'
-              ? value.chapterName
-              : typeof value.name === 'string'
-                ? value.name
-                : '';
-
-        if (!documentName.trim()) {
-          return null;
-        }
-
-        const wordsBefore = Number(
-          value.wordsBefore ?? 0
-        );
-
-        const wordsAfter = Number(
-          value.wordsAfter ?? 0
-        );
-
-        const explicitWordsWritten =
-          Number(value.wordsWritten);
-
-        const wordsWritten =
-          Number.isFinite(
-            explicitWordsWritten
-          )
-            ? explicitWordsWritten
-            : wordsAfter - wordsBefore;
-
-        return {
-          documentName:
-            documentName.trim(),
-          wordsBefore:
-            Number.isFinite(wordsBefore)
-              ? wordsBefore
-              : 0,
-          wordsAfter:
-            Number.isFinite(wordsAfter)
-              ? wordsAfter
-              : 0,
-          wordsWritten:
-            Number.isFinite(wordsWritten)
-              ? wordsWritten
-              : 0
-        };
-      })
-      .filter(
-        (
-          entry
-        ): entry is SessionDocumentStat =>
-          entry !== null
-      );
-  }
-
-  if (
-    source &&
-    typeof source === 'object'
-  ) {
-    return Object.entries(
-      source as Record<string, unknown>
-    )
-      .map(
-        ([
-          documentName,
-          rawValue
-        ]): SessionDocumentStat | null => {
-          if (
-            typeof rawValue === 'number'
-          ) {
-            return {
-              documentName,
-              wordsBefore: 0,
-              wordsAfter: rawValue,
-              wordsWritten: rawValue
-            };
-          }
-
-          if (
-            !rawValue ||
-            typeof rawValue !== 'object'
-          ) {
-            return null;
-          }
-
-          const value =
-            rawValue as Record<
-              string,
-              unknown
-            >;
-
-          const wordsBefore = Number(
-            value.wordsBefore ?? 0
-          );
-
-          const wordsAfter = Number(
-            value.wordsAfter ?? 0
-          );
-
-          const explicitWordsWritten =
-            Number(value.wordsWritten);
-
-          const wordsWritten =
-            Number.isFinite(
-              explicitWordsWritten
-            )
-              ? explicitWordsWritten
-              : wordsAfter - wordsBefore;
-
-          return {
-            documentName,
-            wordsBefore:
-              Number.isFinite(
-                wordsBefore
-              )
-                ? wordsBefore
-                : 0,
-            wordsAfter:
-              Number.isFinite(wordsAfter)
-                ? wordsAfter
-                : 0,
-            wordsWritten:
-              Number.isFinite(
-                wordsWritten
-              )
-                ? wordsWritten
-                : 0
-          };
-        }
-      )
-      .filter(
-        (
-          entry
-        ): entry is SessionDocumentStat =>
-          entry !== null
-      );
-  }
-
-  return [];
-}
-
-function moodTranslationKey(
-  mood: WritingSessionMood
-):
-  | 'sessionMoodVeryGood'
-  | 'sessionMoodGood'
-  | 'sessionMoodNeutral'
-  | 'sessionMoodDifficult'
-  | 'sessionMoodVeryDifficult' {
-  switch (mood) {
-    case 'very-good':
-      return 'sessionMoodVeryGood';
-
-    case 'good':
-      return 'sessionMoodGood';
-
-    case 'difficult':
-      return 'sessionMoodDifficult';
-
-    case 'very-difficult':
-      return 'sessionMoodVeryDifficult';
-
-    case 'neutral':
-    default:
-      return 'sessionMoodNeutral';
-  }
-}
-
-function MetricCard({
-  label,
-  value,
-  accent
-}: {
-  label: React.ReactNode;
-  value: React.ReactNode;
-  accent?: string;
-}): React.ReactElement {
-  return (
-    <div className="stats-box">
-      <div
-        className="stats-metric-label"
-      >
-        {label}
-      </div>
-
-      <div
-        className="stats-metric-value"
-        style={{ color: accent ?? 'var(--text-main)' }}
-      >
-        {value}
-      </div>
-    </div>
-  );
-}
-
-function EmptyPanel({
-  children
-}: {
-  children: React.ReactNode;
-}): React.ReactElement {
-  return (
-    <div
-      className="stats-empty"
-    >
-      {children}
-    </div>
-  );
-}
-
-function ActivityChart({
-  rows,
-  value,
-  formatValue,
-  emptyText
-}: {
-  rows: {
-    key: string;
-    label: string;
-    bucket: SessionActivityBucket;
-  }[];
-  value: (
-    bucket: SessionActivityBucket
-  ) => number;
-  formatValue: (
-    value: number,
-    bucket: SessionActivityBucket
-  ) => string;
-  emptyText: string;
-}): React.ReactElement {
-  const maxValue = Math.max(
-    0,
-    ...rows.map((row) =>
-      value(row.bucket)
-    )
-  );
-
-  if (
-    rows.length === 0 ||
-    maxValue <= 0
-  ) {
-    return (
-      <EmptyPanel>{emptyText}</EmptyPanel>
-    );
-  }
-
-  return (
-    <div
-      className="stats-bars"
-    >
-      {rows.map((row) => {
-        const currentValue = value(
-          row.bucket
-        );
-
-        const width =
-          currentValue > 0 &&
-          maxValue > 0
-            ? Math.max(
-                2,
-                Math.round(
-                  (currentValue /
-                    maxValue) *
-                    100
-                )
-              )
-            : 0;
-
-        return (
-          <div
-            key={row.key}
-            className="stats-bar-row"
-          >
-            <span
-              title={row.label}
-              className="stats-bar-label"
-            >
-              {row.label}
-            </span>
-
-            <div
-              className="stats-bar-track"
-            >
-              <div
-                className="stats-bar-fill"
-                style={{ width: `${width}%` }}
-              />
-            </div>
-
-            <span
-              className="stats-bar-value"
-            >
-              {formatValue(
-                currentValue,
-                row.bucket
-              )}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function DocumentsList({
-  session,
-  fallback
-}: {
-  session: WritingSession;
-  fallback: string;
-}): React.ReactElement {
-  const documents =
-    getSessionDocumentNames(session);
-
-  if (documents.length === 0) {
-    return <>{fallback}</>;
-  }
-
-  return (
-    <div
-      className="stats-doc-chips"
-    >
-      {documents.map(
-        (documentName) => (
-          <span
-            key={documentName}
-            title={documentName}
-            className="stats-doc-chip"
-          >
-            {documentName}
-          </span>
-        )
-      )}
-    </div>
-  );
-}
-
-function DocumentStatsList({
-  session,
-  wordsLabel
-}: {
-  session: WritingSession;
-  wordsLabel: string;
-}): React.ReactElement | null {
-  const stats =
-    getSessionDocumentStats(session);
-
-  if (stats.length === 0) {
-    return null;
-  }
-
-  return (
-    <div
-      className="stats-doc-list"
-    >
-      {stats.map((entry) => (
-        <div
-          key={entry.documentName}
-          className="stats-doc-item"
-        >
-          <span
-            title={entry.documentName}
-            className="stats-doc-name"
-          >
-            {entry.documentName}
-          </span>
-
-          <strong
-            className={'stats-doc-delta ' + (entry.wordsWritten > 0 ? 'stats-positive' : entry.wordsWritten < 0 ? 'stats-negative' : 'stats-muted')}
-          >
-            {entry.wordsWritten > 0
-              ? '+'
-              : ''}
-            {entry.wordsWritten}{' '}
-            {wordsLabel}
-          </strong>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function CalendarCell({
-  day,
-  todayKey,
-  metric,
-  locale
-}: {
-  day: WritingCalendarDay;
-  todayKey: string;
-  metric: WritingCalendarMetric;
-  locale: string;
-}): React.ReactElement {
-  const isToday =
-    day.key === todayKey;
-
-  const formattedDate =
-    day.date.toLocaleDateString(
-      locale,
-      {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      }
-    );
-
-  const activityText =
-    metric === 'words'
-      ? `${day.wordsWritten} mots`
-      : formatDuration(
-          day.durationSeconds
-        );
-
-  const intensityOpacity = [
-    0,
-    0.18,
-    0.35,
-    0.58,
-    0.85
-  ][day.intensity];
-
-  return (
-    <div
-      title={`${formattedDate} — ${activityText}`}
-      style={{
-        position: 'relative',
-        minHeight: 78,
-        padding: 8,
-        border: isToday
-          ? '2px solid var(--accent)'
-          : '1px solid var(--border)',
-        borderRadius: 7,
-        background:
-          day.intensity > 0
-            ? `color-mix(in srgb, var(--accent) ${
-                Math.round(
-                  intensityOpacity * 100
-                )
-              }%, var(--bg-input))`
-            : 'var(--bg-input)',
-        opacity:
-          day.inDisplayedMonth
-            ? 1
-            : 0.42
-      }}
-    >
-      <div
-        className="stats-day-head"
-      >
-        <span
-          style={{
-            fontSize: 12,
-            fontWeight:
-              isToday ? 800 : 600
-          }}
-        >
-          {day.date.getDate()}
-        </span>
-
-        {day.sessionCount > 0 && (
-          <span
-            className="stats-day-small"
-          >
-            {day.sessionCount}×
-          </span>
-        )}
-      </div>
-
-      {day.sessionCount > 0 && (
-        <div
-          className="stats-day-words"
-        >
-          {metric === 'words'
-            ? `${day.wordsWritten > 0 ? '+' : ''}${day.wordsWritten}`
-            : formatDuration(
-                day.durationSeconds
-              )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** Statistiques du projet ouvert, ou de tous les projets. */
 export function StatsModal({ open, controller, onClose }: StatsModalProps): React.ReactElement {
   const { lang } = useI18n();
@@ -760,7 +148,25 @@ export function StatsModal({ open, controller, onClose }: StatsModalProps): Reac
   const [chosen, setChosen] = useState(false);
   const [all, setAll] = useState<AllProjectsSource | null>(null);
   const [failed, setFailed] = useState(false);
+  const [daily, setDaily] = useState<DailyWords>({});
   const everything = chosen || !controller;
+
+  // Mots de chaque jour : le texte en cours est d'abord enregistre.
+  useEffect(() => {
+    if (!open) return undefined;
+    let live = true;
+    const read = async (): Promise<void> => {
+      if (controller) {
+ await controller.save();
+ await controller.recordWritingStats();
+      }
+      const stats = await window.api.getWritingStats();
+      if (live) setDaily(dailyWords(stats));
+    };
+    read().catch((error: unknown) => { console.error('Mots de chaque jour :', error); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     setAll(null);
@@ -797,6 +203,7 @@ export function StatsModal({ open, controller, onClose }: StatsModalProps): Reac
 
   return (
     <StatsView open={open} onClose={onClose} everything={everything} head={head} waiting={waiting}
+      daily={daily} projectName={controller?.projectName}
       controller={everything ? all ?? NOTHING : controller} words={everything ? all?.words ?? 0 : undefined} />
   );
 }
@@ -810,6 +217,8 @@ function StatsView({
   onClose,
   everything,
   words,
+  daily,
+  projectName,
   head,
   waiting
 }: StatsViewProps): React.ReactElement {
@@ -928,6 +337,17 @@ function StatsView({
     [projectData, revision, open]
   );
 
+  /** Mots écrits hors session, jour par jour. */
+  const outside = useMemo(
+    () => everything
+      ? Object.entries(daily).flatMap(([name, history]) =>
+   wordsOutsideSessions(name, history, allSessions.filter((session) => session.projectName === name)))
+      : projectName
+        ? wordsOutsideSessions(projectName, daily[projectName], allSessions)
+        : [],
+    [everything, daily, allSessions, projectName]
+  );
+
   const dateRange = useMemo(() => {
     const start =
       period === 'custom' &&
@@ -962,6 +382,19 @@ function StatsView({
     [allSessions, dateRange]
   );
 
+  const filteredOutside = useMemo(
+    () => filterSessionsByRange(outside, dateRange),
+    [outside, dateRange]
+  );
+
+  /** Sessions et mots hors session : pour tout ce qui compte des mots. */
+  const filteredWriting = useMemo(
+    () => [...filteredSessions, ...filteredOutside],
+    [filteredSessions, filteredOutside]
+  );
+
+  const outsideWords = filteredOutside.reduce((total, entry) => total + entry.wordsWritten, 0);
+
   const sortedSessions = useMemo(
     () =>
       [...filteredSessions].sort(
@@ -985,8 +418,8 @@ function StatsView({
   );
 
   const streakStats = useMemo(
-    () => calculateWritingStreak(allSessions),
-    [allSessions]
+    () => calculateWritingStreak([...allSessions, ...outside]),
+    [allSessions, outside]
   );
 
   const goalProgress = useMemo(
@@ -1005,10 +438,12 @@ function StatsView({
       getWritingCalendarDays(
         allSessions,
         calendarMonth,
-        calendarMetric
+        calendarMetric,
+ outside
       ),
     [
       allSessions,
+      outside,
       calendarMonth,
       calendarMetric
     ]
@@ -1031,21 +466,21 @@ function StatsView({
       );
 
     return groupSessionsByDay(
-      filteredSessions,
+      filteredWriting,
       rangeDurationDays <= 40
         ? dateRange
         : undefined
     );
   }, [
-    filteredSessions,
+    filteredWriting,
     dateRange
   ]);
 
   const projectRows = useMemo(
     () => everything
-      ? groupSessionsByProject(filteredSessions).map((bucket) => ({ key: bucket.key, label: bucket.key, bucket }))
+      ? groupSessionsByProject(filteredWriting).map((bucket) => ({ key: bucket.key, label: bucket.key, bucket }))
       : [],
-    [everything, filteredSessions]
+    [everything, filteredWriting]
   );
 
   const hourBuckets = useMemo(
@@ -1059,9 +494,9 @@ function StatsView({
   const weekdayBuckets = useMemo(
     () =>
       groupSessionsByWeekday(
-        filteredSessions
+        filteredWriting
       ),
-    [filteredSessions]
+    [filteredWriting]
   );
 
   const moodBuckets = useMemo(
@@ -1518,6 +953,8 @@ manualProgress:
       );
     };
 
+  const writtenWords = summary.wordsWritten + outsideWords;
+
   const overview = (
     <>
       <section
@@ -1600,20 +1037,14 @@ manualProgress:
           label={t(
             'statsWrittenWords'
           )}
-          value={
-            summary.wordsWritten > 0
-              ? `+${summary.wordsWritten}`
-              : summary.wordsWritten
-          }
-          accent={
-            summary.wordsWritten > 0
-              ? '#10b981'
-              : summary.wordsWritten <
-                  0
-                ? '#ef4444'
-                : undefined
-          }
+   value={writtenWords > 0 ? `+${writtenWords}` : writtenWords}
+          accent={writtenWords > 0 ? '#10b981' : writtenWords < 0 ? '#ef4444' : undefined}
         />
+
+        <MetricCard
+   label={lang === 'en' ? 'Of which outside sessions' : 'Dont hors session'}
+          value={outsideWords}
+ />
 
         <MetricCard
           label={t(
@@ -1657,7 +1088,7 @@ manualProgress:
         <>
           <section className="stats-block-lg">
      <h4 className="stats-subtitle">{lang === 'en' ? 'Writing time per project' : 'Temps d’écriture par projet'}</h4>
-     <ActivityChart rows={projectRows} value={(bucket) => bucket.durationSeconds} formatValue={(value) => formatDuration(value)} emptyText={t('statsNoData')} />
+     <ActivityChart rows={projectRows.filter((row) => row.bucket.durationSeconds > 0)} value={(bucket) => bucket.durationSeconds} formatValue={(value) => formatDuration(value)} emptyText={t('statsNoData')} />
    </section>
           <section className="stats-block-lg">
      <h4 className="stats-subtitle">{lang === 'en' ? 'Words written per project' : 'Mots écrits par projet'}</h4>
@@ -1689,13 +1120,18 @@ manualProgress:
         />
       </section>
 
+      <section className="stats-block-lg stats-words-by-day">
+        <h4 className="stats-subtitle">{lang === 'en' ? 'Words written per day' : 'Mots écrits par jour'}</h4>
+        <ActivityChart rows={dayRows} value={(bucket) => Math.max(0, bucket.wordsWritten)} formatValue={(value) => Math.round(value) + ' ' + t('statsWordsUnit')} emptyText={t('statsNoData')} />
+      </section>
+
       <section
         className="stats-block-lg"
       >
         <h4
-          className="stats-subtitle"
+   className="stats-subtitle"
         >
-          {t(
+   {t(
             'statsActivityByHour'
           )}
         </h4>

@@ -1775,7 +1775,8 @@ export function Timer({
       ref={anchorRef}
     >
       <button
-        id="btnSession"
+               id="btnSession"
+ data-running={currentSession ? '' : undefined}
         type="button"
         className={buttonClassName || undefined}
         title={t('sessionBtnTitle')}

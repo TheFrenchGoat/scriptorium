@@ -36,10 +36,12 @@ import {
   type SettingsTabDef
 } from '../../settings/SettingsTabs';
 import { CreditsSection } from '../../settings/CreditsSection';
+import { ToolbarSection } from '../../settings/ToolbarSection';
 
-type EditorSettingsTab =
+export type EditorSettingsTab =
   | 'appearance'
   | 'writing'
+  | 'toolbar'
   | 'correction'
   | 'sessions'
   | 'backups'
@@ -51,6 +53,7 @@ type EditorSettingsTab =
 const EDITOR_TABS: SettingsTabDef<EditorSettingsTab>[] = [
   { id: 'appearance', labelKey: 'settingsSectionAppearance' },
   { id: 'writing', labelKey: 'settingsSectionWriting' },
+  { id: 'toolbar', labelKey: 'settingsSectionToolbar' },
   { id: 'correction', labelKey: 'settingsSectionCorrection' },
   { id: 'sessions', labelKey: 'settingsSectionSessionsTimer' },
   { id: 'backups', labelKey: 'settingsSectionBackups' },
@@ -62,6 +65,8 @@ const EDITOR_TABS: SettingsTabDef<EditorSettingsTab>[] = [
 export interface SettingsModalProps {
   open: boolean;
   controller: EditorController;
+  /** Onglet à montrer à l'ouverture (sinon le dernier consulté). */
+  startTab?: EditorSettingsTab;
   theme: ThemeName;
   onChangeTheme: (theme: ThemeName) => void;
   onOpenGrammarSetup: () => void;
@@ -71,6 +76,7 @@ export interface SettingsModalProps {
 export function SettingsModal({
   open,
   controller,
+  startTab,
   theme,
   onChangeTheme,
   onOpenGrammarSetup,
@@ -79,6 +85,11 @@ export function SettingsModal({
   const { t } = useI18n();
   const [tab, setTab] = useSettingsTab('scriptorium.settingsTab.editor', EDITOR_TABS);
   const prefs = controller.prefs();
+
+  useEffect(() => {
+    if (open && startTab) setTab(startTab);
+  }, [open, startTab, setTab]);
+
   const grammarPrefs = controller.grammarPrefs();
 
   // Correction exigeante (level=picky de LanguageTool) : activée par défaut.
@@ -242,6 +253,8 @@ export function SettingsModal({
             />
           </div>
         )}
+
+               {tab === 'toolbar' && <ToolbarSection prefs={prefs} onChange={patchPrefs} />}
 
         {tab === 'correction' && (
           <CorrectionSection

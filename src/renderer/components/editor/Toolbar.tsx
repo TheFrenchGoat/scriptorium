@@ -25,22 +25,17 @@ import { sceneWords } from '../../lib/scene-comments';
 // Chaque couleur appliquée est marquée data-user-color : le nettoyage des
 // couleurs parasites de Chromium ne la retire donc jamais.
 
-import { getFontAlias } from './fontAliases';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import {
   getAvailableScreenplayElementTypes,
   getScreenplayElementLabel
 } from '../../lib/screenplay';
-import {
-  USER_COLOR_ATTRIBUTE,
-  getSelectedTextParts,
-  isInsideWorldBuildingMention,
-  removeTextColorFromSelection,
-  stripAutomaticTextColors
-} from '../../lib/text-color';
+import { USER_COLOR_ATTRIBUTE, isInsideWorldBuildingMention, removeTextColorFromSelection, stripAutomaticTextColors } from '../../lib/text-color';
 import { Dropdown, DropdownItem } from '../common/Dropdown';
 import { Icon } from '../common/Icon';
+import { toolbarLayout, type ToolbarItem, type ToolbarItemId } from '../../lib/toolbar-layout';
+import { ToolbarMenu, type ToolbarMenuPlace } from './ToolbarMenu';
 import { TextColorControl } from './TextColorControl';
 import { SCREENPLAY_HISTORY_EVENT } from './ScreenplayEditor';
 import {
@@ -59,6 +54,22 @@ import type {
   ScreenplayElementType,
   ScreenplayParagraphType
 } from '../../../shared/types';
+import { type SelectionFormatting } from './toolbar-selection';
+import {
+  DEFAULT_FONT,
+  DEFAULT_FONT_SIZE,
+  getNovelEditor,
+  getWritingRootForRange,
+  getCurrentWritingRoot,
+  rangeBelongsToRoot,
+  getActiveScreenplayElement,
+  isSceneHeadingFocused,
+  clampFontSize,
+  applyInlineStyleToSelection,
+  getSelectionFormatting,
+  FONTS,
+  type FontChoice
+} from './toolbar-selection';
 
 export interface ToolbarProps {
   controller: EditorController;
@@ -76,551 +87,27 @@ export interface ToolbarProps {
   onToggleDrafts?: () => void;
   repetitionsOpen?: boolean;
   onToggleRepetitions?: () => void;
+  /** Ouvre les parametres, onglet Barre d'outils. */
+  onCustomize?: () => void;
 }
 
-interface FontChoice {
-  label: string;
-  css: string;
+/** Bloc auquel appartient un element de la barre (voir data-item dans les reperes). */
+function itemAt(bar: HTMLElement, host: HTMLElement): ToolbarItemId | null {
+  let current: ToolbarItemId | null = null;
+  for (const child of Array.from(bar.children)) {
+    const mark = (child as HTMLElement).dataset.item;
+    if (mark) current = mark as ToolbarItemId;
+    else if (child.matches('.toolbar-separator, .toolbar-spacer')) current = null;
+    if (child === host) return mark ? null : current;
+  }
+  return null;
 }
-
-interface SelectionFormatting {
-  fontFamily: string;
-  fontSize: number | null;
-  fontMixed: boolean;
-  sizeMixed: boolean;
-  bold: boolean;
-  italic: boolean;
-  underline: boolean;
-  superscript: boolean;
-  align: TextAlignment;
-}
-
-interface ActiveScreenplayElement {
-  id: string;
-  type: ScreenplayElementType;
-  editable: HTMLElement | null;
-}
-
-interface InlineStyleOptions {
-  skipWorldBuilding?: boolean;
-  attributes?: Record<string, string>;
-}
-
-const FONTS: FontChoice[] = [
-  { label: 'Roboto', css: "'Roboto', sans-serif" },
-  { label: 'Arial', css: 'Arial, sans-serif' },
-  { label: 'Georgia', css: 'Georgia, serif' },
-  { label: 'Times New Roman', css: "'Times New Roman', serif" },
-  { label: 'Courier New', css: "'Courier New', monospace" },
-  { label: 'Verdana', css: 'Verdana, sans-serif' },
-  { label: 'Trebuchet MS', css: "'Trebuchet MS', sans-serif" },
-  { label: 'Merriweather', css: "'Merriweather', serif" }
-];
 
 const SPECIAL_CHARACTERS = [
   'À', 'Â', 'Ä', 'Ç', 'É', 'È', 'Ê', 'Ë', 'Î', 'Ï', 'Ô', 'Ö', 'Ù', 'Û', 'Ü',
   'Ÿ', 'Æ', 'Œ', 'à', 'â', 'ä', 'ç', 'é', 'è', 'ê', 'ë', 'î', 'ï', 'ô', 'ö',
   'ù', 'û', 'ü', 'ÿ', 'æ', 'œ', '«', '»', '—', '…', '’', '“', '”'
 ];
-
-const SCREENPLAY_ELEMENT_TYPES: readonly ScreenplayElementType[] = [
-  'action',
-  'character',
-  'parenthetical',
-  'dialogue',
-  'transition',
-  'shot'
-];
-
-const SCREENPLAY_ROOT_SELECTOR =
-  '.screenplay-element-content, .screenplay-scene-heading';
-
-type TextAlignment = 'left' | 'center' | 'right' | 'justify';
-
-/**
- * Les marques du correcteur (vague bleue) sont dessinées avec un soulignement
- * CSS. Chromium les prend pour un vrai soulignement : la commande « underline »
- * croit alors devoir l'enlever et ne fait rien. Pendant la commande, la classe
- * exec-format-busy masque ces vagues (voir style.css), puis elle est retirée.
- * Couvre le bouton U et le raccourci Ctrl+U.
- */
-const DECORATION_COMMANDS = new Set(['underline', 'strikethrough']);
-
-function installFormatCommandGuard(): void {
-  const html = document.documentElement;
-
-  if (html.dataset.formatGuard === '1') {
-    return;
-  }
-
-  html.dataset.formatGuard = '1';
-
-  const original = document.execCommand.bind(document);
-
-  document.execCommand = (
-    commandId: string,
-    showUI?: boolean,
-    value?: string
-  ): boolean => {
-    if (!DECORATION_COMMANDS.has(String(commandId).toLowerCase())) {
-      return original(commandId, showUI, value);
-    }
-
-    html.classList.add('exec-format-busy');
-
-    try {
-      return original(commandId, showUI, value);
-    } finally {
-      html.classList.remove('exec-format-busy');
-    }
-  };
-}
-
-installFormatCommandGuard();
-const DEFAULT_FONT = 'Roboto';
-const DEFAULT_FONT_SIZE = 16;
-const MIN_FONT_SIZE = 8;
-const MAX_FONT_SIZE = 96;
-
-// ---------------------------------------------------------------------------
-// RECHERCHE DES ÉLÉMENTS D’ÉDITION
-// ---------------------------------------------------------------------------
-
-function getNovelEditor(): HTMLElement | null {
-  const editor = document.getElementById('editor');
-  return editor instanceof HTMLElement ? editor : null;
-}
-
-function getElementFromNode(node: Node | null): HTMLElement | null {
-  if (!node) {
-    return null;
-  }
-
-  if (node instanceof HTMLElement) {
-    return node;
-  }
-
-  return node.parentElement;
-}
-
-function isScreenplayElementType(
-  value: string | undefined
-): value is ScreenplayElementType {
-  return SCREENPLAY_ELEMENT_TYPES.includes(value as ScreenplayElementType);
-}
-
-/** Retourne le contentEditable auquel appartient une sélection. */
-function getWritingRootForRange(range: Range): HTMLElement | null {
-  const novelEditor = getNovelEditor();
-
-  if (
-    novelEditor &&
-    novelEditor.contains(range.startContainer) &&
-    novelEditor.contains(range.endContainer)
-  ) {
-    return novelEditor;
-  }
-
-  const startElement = getElementFromNode(range.startContainer);
-  const endElement = getElementFromNode(range.endContainer);
-
-  if (!startElement || !endElement) {
-    return null;
-  }
-
-  const screenplayRoot =
-    startElement.closest<HTMLElement>(SCREENPLAY_ROOT_SELECTOR);
-
-  if (!screenplayRoot) {
-    return null;
-  }
-
-  const endBelongsToRoot =
-    endElement === screenplayRoot || screenplayRoot.contains(endElement);
-
-  return endBelongsToRoot ? screenplayRoot : null;
-}
-
-function getCurrentWritingRoot(): HTMLElement | null {
-  const selection = window.getSelection();
-
-  if (selection && selection.rangeCount > 0) {
-    const root = getWritingRootForRange(selection.getRangeAt(0));
-
-    if (root) {
-      return root;
-    }
-  }
-
-  const activeElement = document.activeElement;
-
-  if (activeElement instanceof HTMLElement) {
-    if (activeElement.id === 'editor') {
-      return activeElement;
-    }
-
-    const screenplayEditable =
-      activeElement.closest<HTMLElement>(SCREENPLAY_ROOT_SELECTOR);
-
-    if (screenplayEditable) {
-      return screenplayEditable;
-    }
-  }
-
-  return null;
-}
-
-function rangeBelongsToRoot(range: Range, root: HTMLElement): boolean {
-  return root.contains(range.startContainer) && root.contains(range.endContainer);
-}
-
-/** Recherche l’élément de scénario associé à la sélection ou au focus. */
-function getActiveScreenplayElement(): ActiveScreenplayElement | null {
-  const selection = window.getSelection();
-  let sourceElement: HTMLElement | null = null;
-
-  if (selection && selection.rangeCount > 0) {
-    sourceElement = getElementFromNode(selection.anchorNode);
-  }
-
-  if (!sourceElement && document.activeElement instanceof HTMLElement) {
-    sourceElement = document.activeElement;
-  }
-
-  const wrapper = sourceElement?.closest<HTMLElement>(
-    '[data-screenplay-element-id]'
-  );
-
-  if (!wrapper) {
-    return null;
-  }
-
-  const id = wrapper.dataset.screenplayElementId;
-
-  if (!id) {
-    return null;
-  }
-
-  let type = wrapper.dataset.screenplayElementType;
-
-  // Certains composants posent le type sur le contentEditable plutôt que
-  // sur son conteneur. On vérifie donc également l’enfant éditable.
-  const editable = wrapper.matches('.screenplay-element-content')
-    ? wrapper
-    : wrapper.querySelector<HTMLElement>('.screenplay-element-content');
-
-  if (!isScreenplayElementType(type)) {
-    type = editable?.dataset.screenplayElementType;
-  }
-
-  if (!isScreenplayElementType(type)) {
-    return null;
-  }
-
-  return { id, type, editable };
-}
-
-function isSceneHeadingFocused(): boolean {
-  const selection = window.getSelection();
-
-  const sourceElement = selection?.anchorNode
-    ? getElementFromNode(selection.anchorNode)
-    : document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
-
-  return Boolean(sourceElement?.closest('.screenplay-scene-heading'));
-}
-
-// ---------------------------------------------------------------------------
-// MESURE ET APPLICATION DE LA MISE EN FORME
-// ---------------------------------------------------------------------------
-
-function normalizeFontFamily(value: string): string {
-  return value.replace(/["']/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
-}
-
-function getReadableFontName(fontFamily: string): string {
-  const normalized = normalizeFontFamily(fontFamily);
-
-  const exactChoice = FONTS.find(
-    (font) => normalizeFontFamily(font.css) === normalized
-  );
-
-  if (exactChoice) {
-    return exactChoice.label;
-  }
-
-  const firstFont = fontFamily.split(',')[0]?.replace(/["']/g, '').trim();
-
-  if (!firstFont) {
-    return DEFAULT_FONT;
-  }
-
-  // Polices LibreOffice (Liberation Sans, Serif, Mono) : équivalent Windows.
-  const alias = getFontAlias(firstFont);
-
-  if (alias) {
-    return alias;
-  }
-
-  const listed = FONTS.find(
-    (font) => font.label.toLowerCase() === firstFont.toLowerCase()
-  );
-
-  return listed ? listed.label : firstFont;
-}
-
-function parseFontSize(value: string): number | null {
-  const parsed = Number.parseFloat(value);
-  return Number.isFinite(parsed) ? Math.round(parsed) : null;
-}
-
-function clampFontSize(value: number): number {
-  return Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, value));
-}
-
-/** Applique un style CSS directement aux portions de texte sélectionnées. */
-function applyInlineStyleToSelection(
-  root: HTMLElement,
-  styles: Partial<CSSStyleDeclaration>,
-  options?: InlineStyleOptions
-): boolean {
-  const selection = window.getSelection();
-
-  if (!selection || selection.rangeCount === 0) {
-    return false;
-  }
-
-  const sourceRange = selection.getRangeAt(0);
-
-  if (sourceRange.collapsed || !rangeBelongsToRoot(sourceRange, root)) {
-    return false;
-  }
-
-  let parts = getSelectedTextParts(sourceRange, root);
-
-  if (options?.skipWorldBuilding) {
-    parts = parts.filter((part) => !isInsideWorldBuildingMention(part.textNode));
-  }
-
-  if (parts.length === 0) {
-    return false;
-  }
-
-  const insertedSpans: HTMLSpanElement[] = [];
-
-  for (let index = parts.length - 1; index >= 0; index -= 1) {
-    const part = parts[index];
-
-    if (!part.textNode.isConnected) {
-      continue;
-    }
-
-    const partRange = document.createRange();
-
-    try {
-      partRange.setStart(part.textNode, part.startOffset);
-      partRange.setEnd(part.textNode, part.endOffset);
-    } catch {
-      continue;
-    }
-
-    const selectedContent = partRange.extractContents();
-    const span = document.createElement('span');
-
-    Object.assign(span.style, styles);
-
-    if (options?.attributes) {
-      Object.entries(options.attributes).forEach(([name, value]) => {
-        span.setAttribute(name, value);
-      });
-    }
-
-    span.appendChild(selectedContent);
-    partRange.insertNode(span);
-    insertedSpans.unshift(span);
-  }
-
-  if (insertedSpans.length === 0) {
-    return false;
-  }
-
-  const restoredRange = document.createRange();
-  restoredRange.setStartBefore(insertedSpans[0]);
-  restoredRange.setEndAfter(insertedSpans[insertedSpans.length - 1]);
-
-  selection.removeAllRanges();
-  selection.addRange(restoredRange);
-
-  return true;
-}
-
-/**
- * Vrai soulignement : balise <u> ou style écrit sur l'élément. Le soulignement
- * venant d'une classe CSS (vague du correcteur) n'est pas compté.
- */
-function hasExplicitUnderline(node: Node | null, root: HTMLElement): boolean {
-  let element = getElementFromNode(node);
-
-  while (element) {
-    if (element.tagName === 'U') {
-      return true;
-    }
-
-    const line =
-      element.style.textDecorationLine || element.style.textDecoration || '';
-
-    if (line.includes('underline')) {
-      return true;
-    }
-
-    if (element === root) {
-      break;
-    }
-
-    element = element.parentElement;
-  }
-
-  return false;
-}
-
-function isSelectionUnderlined(range: Range, root: HTMLElement): boolean {
-  if (range.collapsed) {
-    return hasExplicitUnderline(range.startContainer, root);
-  }
-
-  const parts = getSelectedTextParts(range, root);
-
-  if (parts.length === 0) {
-    return hasExplicitUnderline(range.startContainer, root);
-  }
-
-  return parts.every((part) => hasExplicitUnderline(part.textNode, root));
-}
-
-// Exposant (lot F2) : vraie balise sup entre le texte et la racine.
-function hasSuperscript(node: Node | null, root: HTMLElement): boolean {
-  let element = getElementFromNode(node);
-
-  while (element) {
-    if (element.tagName === 'SUP') {
-      return true;
-    }
-
-    if (element === root) {
-      break;
-    }
-
-    element = element.parentElement;
-  }
-
-  return false;
-}
-
-function isSelectionSuperscript(range: Range, root: HTMLElement): boolean {
-  if (range.collapsed) {
-    return hasSuperscript(range.startContainer, root);
-  }
-
-  const parts = getSelectedTextParts(range, root);
-
-  if (parts.length === 0) {
-    return hasSuperscript(range.startContainer, root);
-  }
-
-  return parts.every((part) => hasSuperscript(part.textNode, root));
-}
-
-function readAlignment(value: string): TextAlignment {
-  if (value === 'center' || value === '-webkit-center') {
-    return 'center';
-  }
-
-  if (value === 'right' || value === 'end' || value === '-webkit-right') {
-    return 'right';
-  }
-
-  if (value === 'justify') {
-    return 'justify';
-  }
-
-  return 'left';
-}
-function getSelectionFormatting(root: HTMLElement): SelectionFormatting | null {
-  const selection = window.getSelection();
-
-  if (!selection || selection.rangeCount === 0) {
-    return null;
-  }
-
-  const range = selection.getRangeAt(0);
-
-  if (!rangeBelongsToRoot(range, root)) {
-    return null;
-  }
-
-  const fontFamilies = new Set<string>();
-  const fontSizes = new Set<number>();
-  let firstComputedStyle: CSSStyleDeclaration | null = null;
-
-  if (!range.collapsed) {
-    for (const part of getSelectedTextParts(range, root)) {
-      const element = getElementFromNode(part.textNode);
-
-      if (!element) {
-        continue;
-      }
-
-      const computedStyle = window.getComputedStyle(element);
-
-      if (!firstComputedStyle) {
-        firstComputedStyle = computedStyle;
-      }
-
-      fontFamilies.add(getReadableFontName(computedStyle.fontFamily));
-
-      const size = parseFontSize(computedStyle.fontSize);
-
-      if (size !== null) {
-        fontSizes.add(size);
-      }
-    }
-  }
-
-  if (!firstComputedStyle) {
-    const element = getElementFromNode(selection.anchorNode) ?? root;
-    const computedStyle = window.getComputedStyle(element);
-
-    firstComputedStyle = computedStyle;
-    fontFamilies.add(getReadableFontName(computedStyle.fontFamily));
-
-    const size = parseFontSize(computedStyle.fontSize);
-
-    if (size !== null) {
-      fontSizes.add(size);
-    }
-  }
-
-  const style: CSSStyleDeclaration = firstComputedStyle;
-  const fontValues = Array.from(fontFamilies);
-  const sizeValues = Array.from(fontSizes);
-  const numericWeight = Number.parseInt(style.fontWeight, 10);
-
-  return {
-    fontFamily: fontValues[0] ?? DEFAULT_FONT,
-    fontSize: sizeValues[0] ?? DEFAULT_FONT_SIZE,
-    fontMixed: fontValues.length > 1,
-    sizeMixed: sizeValues.length > 1,
-    bold:
-      style.fontWeight === 'bold' ||
-      (!Number.isNaN(numericWeight) && numericWeight >= 600),
-    italic: style.fontStyle === 'italic',
-    underline: isSelectionUnderlined(range, root),
-    superscript: isSelectionSuperscript(range, root),
-    align: readAlignment(style.textAlign)
-  };
-}
 
 // ---------------------------------------------------------------------------
 // ICÔNES
@@ -699,10 +186,13 @@ export function Toolbar({
   onToggleDrafts,
   repetitionsOpen = false,
   onToggleRepetitions,
-  onToggleFocusMode
+  onToggleFocusMode,
+  onCustomize
 }: ToolbarProps): React.ReactElement {
   const { t, lang } = useI18n();
   const status = useEditorStatus(controller.status);
+  const [menu, setMenu] = useState<ToolbarMenuPlace | null>(null);
+  const closeMenu = useCallback((): void => setMenu(null), []);
   const screenplayHistory = useScreenplayHistoryState();
 
   // World Building : les boutons annuler / rétablir suivent la zone active.
@@ -1295,17 +785,20 @@ export function Toolbar({
     event.preventDefault();
   };
 
-  return (
-    <div
-      className={`toolbar${isScreenplayMode ? ' screenplay-toolbar' : ''}`}
-      onMouseDownCapture={(event) => {
-        const target = event.target as HTMLElement;
+  const layout = toolbarLayout(controller.prefs());
 
-        if (target.closest('button, .dropdown-item, input')) {
-          rememberCurrentSelection();
-        }
-      }}
-    >
+  const openMenu = (event: React.MouseEvent<HTMLDivElement>): void => {
+    const target = event.target as HTMLElement;
+    if (target.closest('input, .dropdown-menu')) return;
+    event.preventDefault();
+    // Bloc vise : celui dont la zone contient la souris.
+    const host = target.closest<HTMLElement>('.toolbar > *');
+    setMenu({ x: event.clientX, y: event.clientY, item: host ? itemAt(event.currentTarget, host) : null });
+  };
+
+  const blocks: Record<ToolbarItemId, React.ReactNode> = {
+    history: (
+      <>
       <button
         type="button"
         title={t('undoTitle')}
@@ -1359,11 +852,11 @@ export function Toolbar({
       >
         <Icon name="redo" />
       </button>
+      </>
+    ),
 
-      <span className="toolbar-separator" aria-hidden="true" />
-
-      {isScreenplayMode && (
-        <>
+    type: isScreenplayMode && (
+      <>
           <Dropdown
             label={
               <span
@@ -1408,11 +901,11 @@ export function Toolbar({
               </>
             )}
           </Dropdown>
+      </>
+    ),
 
-          <span className="toolbar-separator" aria-hidden="true" />
-        </>
-      )}
-
+    format: (
+      <>
       <button
         type="button"
         className={formatting.bold ? 'active' : undefined}
@@ -1442,8 +935,11 @@ export function Toolbar({
       >
         <u>U</u>
       </button>
+      </>
+    ),
 
-      {!isScreenplayMode && (
+    superscript: !isScreenplayMode && (
+      <>
         <button
           type="button"
           className={formatting.superscript ? 'active' : undefined}
@@ -1453,12 +949,11 @@ export function Toolbar({
         >
           X<sup>2</sup>
         </button>
-      )}
+      </>
+    ),
 
-      <span className="toolbar-separator" aria-hidden="true" />
-
-      {!isScreenplayMode && (
-        <>
+    font: !isScreenplayMode && (
+      <>
           <Dropdown
             label={
               <span
@@ -1532,7 +1027,11 @@ export function Toolbar({
               </>
             )}
           </Dropdown>
+      </>
+    ),
 
+    size: !isScreenplayMode && (
+      <>
           <div
             className="toolbar-font-size-control"
             style={{ display: 'flex', alignItems: 'center', flex: '0 0 auto' }}
@@ -1603,15 +1102,21 @@ export function Toolbar({
               <Icon name="plus" size={14} />
             </button>
           </div>
-        </>
-      )}
+      </>
+    ),
 
+    color: (
+      <>
       <TextColorControl
         lang={lang}
         onApplyColor={applyTextColor}
         onApplyAutomatic={applyAutomaticTextColor}
       />
+      </>
+    ),
 
+    characters: (
+      <>
       <Dropdown
         label={t('specialCharsBtn')}
         buttonTitle={t('specialCharsBtnTitle')}
@@ -1657,11 +1162,11 @@ export function Toolbar({
    </>
 )}
       </Dropdown>
+      </>
+    ),
 
-      {!isScreenplayMode && (
-        <>
-          <span className="toolbar-separator" aria-hidden="true" />
-
+    align: !isScreenplayMode && (
+      <>
           <button
             type="button"
             className={formatting.align === 'left' ? 'active' : undefined}
@@ -1701,11 +1206,11 @@ export function Toolbar({
           >
             <AlignIcon path={ALIGN_JUSTIFY_PATH} />
           </button>
-        </>
-      )}
+      </>
+    ),
 
-      <span className="toolbar-separator" aria-hidden="true" />
-
+    search: (
+      <>
       <button
         type="button"
         className="toolbar-global-search-btn"
@@ -1715,7 +1220,11 @@ export function Toolbar({
       >
         <Icon name="search" />
       </button>
+      </>
+    ),
 
+    replace: (
+      <>
       <button
         type="button"
         className="toolbar-replace-btn"
@@ -1725,10 +1234,17 @@ export function Toolbar({
       >
         <Icon name="replace" />
       </button>
+      </>
+    ),
 
-      {/* Les outils d'aide sont colles au bord droit (voir .toolbar-dico-btn). */}
-      <DicoButton />
-      {onToggleRepetitions && (
+    dictionary: (
+      <>
+        <DicoButton />
+      </>
+    ),
+
+    repetitions: onToggleRepetitions && (
+      <>
         <button
           type="button"
    id="btnRepetitions"
@@ -1740,8 +1256,11 @@ export function Toolbar({
         >
           {lang === 'en' ? 'Repetitions' : 'Répétitions'}
         </button>
-      )}
-        {onToggleDrafts && (
+      </>
+    ),
+
+    drafts: onToggleDrafts && (
+      <>
           <button
             type="button"
    id="btnDrafts"
@@ -1753,9 +1272,11 @@ export function Toolbar({
    >
    {lang === 'en' ? 'Drafts' : 'Brouillons'}
    </button>
- )}
+      </>
+    ),
 
-{onToggleNotes && (
+    notes: onToggleNotes && (
+      <>
         <button
           type="button"
           className={notesOpen ? 'toolbar-notes-btn active' : 'toolbar-notes-btn'}
@@ -1768,10 +1289,19 @@ export function Toolbar({
           <Icon name="notes" size={15} />
           {notesHasContent && <span className="toolbar-notes-dot" aria-hidden="true" />}
         </button>
-      )}
+      </>
+    ),
 
-      {/* Bouton Session (place ici par Timer, via un portail), juste apres Notes. */}
-      <div className="toolbar-session-slot" ref={sessionSlotRef} />
+    // Bouton Session : place ici par Timer, via un portail. L'emplacement reste
+    // toujours present ; masque, il revient pendant une session.
+    session: (
+      <>
+        <div className={'toolbar-session-slot' + (layout.hidden.has('session') ? ' is-hidden' : '')} ref={sessionSlotRef} />
+      </>
+    ),
+
+    focus: (
+      <>
       <button
         type="button"
         className={focusMode ? 'toolbar-focus-btn active' : 'toolbar-focus-btn'}
@@ -1781,6 +1311,49 @@ export function Toolbar({
       >
         {focusMode ? t('focusModeExit') : t('focusModeBtn')}
       </button>
+      </>
+    )
+  };
+
+  const visible = (items: ToolbarItem[]): ToolbarItem[] => items.filter((item) =>
+    blocks[item.id] && (!layout.hidden.has(item.id) || item.id === 'session' || (item.id === 'focus' && focusMode)));
+
+  const renderZone = (items: ToolbarItem[]): React.ReactNode => visible(items).map((item, index, list) => (
+    <React.Fragment key={item.id}>
+      {index > 0 && list[index - 1].family !== item.family && <span className="toolbar-separator" aria-hidden="true" />}
+      <i hidden data-item={item.id} />
+      {blocks[item.id]}
+    </React.Fragment>
+  ));
+
+  return (
+    <>
+    <div
+      className={`toolbar${isScreenplayMode ? ' screenplay-toolbar' : ''}`}
+      onMouseDownCapture={(event) => {
+        const target = event.target as HTMLElement;
+
+        if (target.closest('button, .dropdown-item, input')) {
+          rememberCurrentSelection();
+        }
+      }}
+      onContextMenu={openMenu}
+    >
+      {renderZone(layout.left)}
+      <span className="toolbar-spacer" aria-hidden="true" />
+      {renderZone(layout.right)}
     </div>
+      {menu && (
+        <ToolbarMenu
+          place={menu}
+   onClose={closeMenu}
+          onCustomize={() => onCustomize?.()}
+   onHide={(id) => {
+            const prefs = controller.prefs();
+     controller.updatePrefs({ ...prefs, toolbarHidden: [...layout.hidden, id] });
+   }}
+        />
+      )}
+    </>
   );
 }

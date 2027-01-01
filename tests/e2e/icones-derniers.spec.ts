@@ -49,7 +49,8 @@ test('Derniers symboles en icones et ordre de la barre d outils', async () => {
       if (!parent) return '';
       const noms: string[] = [];
       for (const el of Array.from(parent.children)) {
-        const c = el.classList;
+               const c = el.classList;
+ if (el.hasAttribute('hidden')) continue;
         if (c.contains('toolbar-replace-btn')) {
           noms.push('replace');
         } else if (c.contains('toolbar-separator')) {
@@ -60,6 +61,8 @@ test('Derniers symboles en icones et ordre de la barre d outils', async () => {
           noms.push('session');
         } else if (c.contains('toolbar-focus-btn')) {
           noms.push('focus');
+        } else if (c.contains('toolbar-spacer')) {
+   noms.push('espace');
         } else if (el.id === 'btnRepetitions') {
    noms.push('repetitions');
  } else if (el.id === 'btnDrafts') {
@@ -71,7 +74,7 @@ test('Derniers symboles en icones et ordre de la barre d outils', async () => {
       const debut = noms.indexOf('replace');
       return debut < 0 ? '' : noms.slice(debut).join(',');
     });
-    expect(ordre).toBe('replace,autre,repetitions,brouillons,notes,session,focus');
+    expect(ordre).toBe('replace,espace,autre,repetitions,brouillons,notes,session,focus');
 
     // Session et Concentration restent colles a Notes (plus de marge automatique).
     const mesures = await page.evaluate(() => {

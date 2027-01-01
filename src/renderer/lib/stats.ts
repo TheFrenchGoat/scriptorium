@@ -1287,8 +1287,16 @@ function getCalendarIntensity(
 export function getWritingCalendarDays(
   sessions: WritingSession[],
   displayedMonth: Date,
-  metric: WritingCalendarMetric = 'words'
+  metric: WritingCalendarMetric = 'words',
+  /** Mots ecrits hors session (voir outside-words.ts). */
+  outside: WritingSession[] = []
 ): WritingCalendarDay[] {
+  const outsideByDay = new Map<string, number>();
+  outside.forEach((entry) => {
+    const key = getDateKey(new Date(entry.startedAt));
+    outsideByDay.set(key, (outsideByDay.get(key) ?? 0) + entry.wordsWritten);
+  });
+
   const normalizedMonth = new Date(
     displayedMonth.getFullYear(),
     displayedMonth.getMonth(),
@@ -1376,7 +1384,7 @@ export function getWritingCalendarDays(
       durationSeconds:
         summary.durationSeconds,
       wordsWritten:
-        summary.wordsWritten
+ summary.wordsWritten + (outsideByDay.get(key) ?? 0)
     });
 
     cursor.setDate(
@@ -1464,7 +1472,7 @@ export function getWritingCalendarMonthSummary(
     activeDays:
       monthDays.filter(
         (day) =>
-          day.sessionCount > 0
+          day.sessionCount > 0 || day.wordsWritten > 0
       ).length
   };
 }

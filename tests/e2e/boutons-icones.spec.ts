@@ -27,7 +27,7 @@ test("Les quatre boutons ont leur icone et les textes n ont plus de signe plus",
     "components/editor/modals/StatsModal.tsx"
   ];
   for (const nom of fichiers) expect(lire(nom), nom).toContain(icone);
-  const textes = lire("i18n/dict.ts");
+  const textes = lire("i18n/dict-fr.ts") + lire("i18n/dict-en.ts");
   for (const cle of ["newProject", "goalNew", "autoRepAdd", "commentAddBtn"]) {
     expect(textes).not.toContain(cle + ": " + String.fromCharCode(39) + "+ ");
   }
